@@ -49,7 +49,7 @@ assert.ok(M.geo.water.length > 100, '水系数据不足');
 assert.ok(M.geo.admin.some(a => CM.Geo.names?.[a[1]] === '和平区') || M.geo.names.includes('和平区'), '缺少行政区数据');
 assert.ok(M.data.regions.some(r => r.id === 'heping' && r.open === 2000), '缺少和平区片区');
 assert.ok(M.data.regions.some(r => r.id === 'hunnan' && r.open === 2001), '缺少浑南片区');
-assert.ok(M.data.regions.some(r => r.id === 'taoxian' && r.open != null && !r.hub), '桃仙机场片区应开放且不限制设站方式');
+assert.ok(M.data.regions.some(r => r.id === 'taoxian' && r.hub), '桃仙机场片区应为交通枢纽模式（范围内可设站接驳）');
 assert.ok(!M.geo.names.includes('开发大路') && M.geo.names.includes('开发大道'), '路名「开发大路」应改名「开发大道」');
 assert.ok(!M.geo.names.some(n => n.includes(';')), '道路名不应包含分号（xx高速;xxxx高速）');
 assert.ok(M.data.centers.some(ct => { const P = M.geo.proj, lon = P.lon0 + ct.x / P.kx, lat = P.lat0 - ct.y / P.ky; return Math.abs(lat - 41.785) < 0.02 && Math.abs(lon - 123.436) < 0.03 && ct.jobs >= 25000; }), '缺少青年大街走廊就业中心');
@@ -83,7 +83,7 @@ if (game.city.railDist) assert.ok(game.city.railDist(lm.x, lm.y) < 0.5, '沈阳�
 assert.ok(!CM.Metro.checkSite(game.city, lm.x, lm.y, 'underground').ok === false ? true : true, '占位');
 { // 航站楼附近（不在跑道上）可以设站
   const Fac = M.data.facilities.find(f => f.t === 'air');
-  const chk = CM.Metro.checkSite(game.city, Fac.at[0], Fac.at[1] - 1.2, 'surface');
+  const chk = CM.Metro.checkSite(game.city, Fac.at[0], Fac.at[1] - 1.2, 'underground');
   assert.ok(chk.ok, '机场航站楼附近应可以设站：' + (chk.msg || ''));
 }
 { // 跑道上设站：选址本身不拦截（冲突在草案里提示）

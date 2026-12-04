@@ -11,8 +11,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CFGS = {
   sy: { cache: 'sycity', LAT_S: 41.525, LAT_N: 42.180, LON_W: 122.995, LON_E: 123.865, latCuts: [41.525, 41.85, 42.180], lonCuts: [122.995, 123.43, 123.865] },
   jn: { cache: 'jinan', LAT_S: 36.315, LAT_N: 36.975, LON_W: 116.595, LON_E: 117.605, latCuts: [36.315, 36.65, 36.975], lonCuts: [116.595, 117.1, 117.605] },
+  tj: { cache: 'tianjin', LAT_S: 38.858, LAT_N: 39.505, LON_W: 116.955, LON_E: 117.789, latCuts: [38.858, 39.18, 39.505], lonCuts: [116.955, 117.37, 117.789] },
+  cq: { cache: 'chongqing', LAT_S: 29.493, LAT_N: 29.870, LON_W: 106.280, LON_E: 106.714, latCuts: [29.493, 29.68, 29.870], lonCuts: [106.280, 106.50, 106.714] },
+  cd: { cache: 'chengdu', LAT_S: 30.423, LAT_N: 30.800, LON_W: 103.820, LON_E: 104.259, latCuts: [30.423, 30.61, 30.800], lonCuts: [103.820, 104.04, 104.259] },
+  cc: { cache: 'changchun', LAT_S: 43.336, LAT_N: 44.010, LON_W: 125.080, LON_E: 125.714, latCuts: [43.336, 43.67, 44.010], lonCuts: [125.080, 125.40, 125.714] },
+  hr: { cache: 'harbin', LAT_S: 45.543, LAT_N: 45.920, LON_W: 126.200, LON_E: 126.947, latCuts: [45.543, 45.73, 45.920], lonCuts: [126.200, 126.573, 126.947] },
+  xa: { cache: 'xian', LAT_S: 34.0708, LAT_N: 34.475, LON_W: 108.640, LON_E: 109.120, latCuts: [34.0708, 34.273, 34.475], lonCuts: [108.640, 108.880, 109.120] },
 };
-const C = CFGS[which]; if (!C) throw Error('用法: node scripts/fetch-osm-city.mjs sy|jn');
+const C = CFGS[which]; if (!C) throw Error('用法: node scripts/fetch-osm-city.mjs sy|jn|tj|cq|cd|cc|hr|xa');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);
 await mkdir(cacheDir, { recursive: true });
 
@@ -49,17 +55,30 @@ async function fetchQuery(q, tag) {
   throw new Error('抓取失败：' + tag);
 }
 
-async function mergeInto(category, fresh) {
-  const file = path.join(cacheDir, category + '.json');
-  let merged = [], seen = new Set();
-  try {
-    const old = JSON.parse(await readFile(file, 'utf8')).elements;
-    for (const el of old) { const k = el.type + '/' + el.id; if (!seen.has(k)) { seen.add(k); merged.push(el); } }
-  } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  let added = 0;
-  for (const el of fresh) { const k = el.type + '/' + el.id; if (!seen.has(k)) { seen.add(k); merged.push(el); added++; } }
-  await writeFile(file, JSON.stringify({ elements: merged }));
-  return { added, total: merged.length };
+async function writeFileRetry(file, text) {
+  // 写后短时被占用（实时防护/同步代理持有句柄）时退避重试；仍失败则改用带时间戳的文件名
+  for (let i = 0; i < 4; i++) {
+    try { await writeFile(file, text); return file; } catch (e) {
+      if (e.code !== 'EPERM') throw e;
+      await sleep(5000);
+    }
+  }
+  const alt = file.replace(/\.json$/, '.' + Date.now() + '.json');
+  await writeFile(alt, text);
+  return alt;
+}
+
+// 每个 tile 单独成文件（category.li_ci.json），不对同一文件反复写入——
+// 某些环境写后短时独占文件，重写会 EPERM；生成脚本按前缀合并读取。
+// 空结果视为服务端异常（任何 tile 都不会真为空），不覆盖已有缓存。
+async function mergeInto(category, key, fresh) {
+  const file = path.join(cacheDir, category + '.' + key + '.json');
+  if (!fresh.length) {
+    try { await readFile(file, 'utf8'); return { added: 0, total: -1, file: path.basename(file) + '（空结果，保留旧缓存）' }; }
+    catch (e) { if (e.code !== 'ENOENT') throw e; }
+  }
+  const saved = await writeFileRetry(file, JSON.stringify({ elements: fresh }));
+  return { added: fresh.length, total: fresh.length, file: path.basename(saved) };
 }
 
 const PAD = 0.05;
@@ -89,8 +108,8 @@ async function worker() {
     const job = todo[idx++];
     try {
       const fresh = await fetchQuery(job.query, job.key);
-      const { added, total } = await mergeInto(job.category, fresh);
-      console.log(job.key, '+', added, '→', job.category, 'total', total);
+      const { added, total, file } = await mergeInto(job.category, job.key.replace(/^[a-z]+_/, ''), fresh);
+      console.log(job.key, '+', added, '→', file, 'total', total);
     } catch (e) { console.log('SKIP', job.key, e.message); skipped.push(job.key); }
   }
 }

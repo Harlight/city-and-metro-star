@@ -164,6 +164,8 @@
       Object.assign(at(30.2464, 120.2108), { id: 'hz_icc', name: '杭州国际会议中心', w: 120, d: 120, year: 2008, kind: 'hall' }),
       Object.assign(at(30.2906, 120.2128), { id: 'hz_east', name: '杭州东站', w: 700, d: 450, rot: 90, year: 2013, kind: 'rail' }),
       Object.assign(at(30.2290, 120.2280), { id: 'hz_olympic', name: '杭州奥体中心体育场', w: 380, d: 360, year: 2018, kind: 'stadium' }),
+      Object.assign(at(30.2472, 120.2122), { id: 'hz_raffles', name: '杭州来福士中心', w: 80, d: 80, year: 2017, kind: 'skyscraper', h: 250, style: 'west' }),
+      Object.assign(at(30.2266, 120.2405), { id: 'hz_gate', name: '杭州之门', w: 90, d: 90, year: 2022, kind: 'skyscraper', h: 310, style: 'east' }),
     ],
     // 重要设施（v1.9，见 facility.js）：位置与启用/停用年份为史实参考（位置近似）；规模均为估算。
     // 枢纽 pax：市内接驳出行（汽车 + 地铁，万人次/日）；萧山国际机场位于图内东部（v2.2）；杭州西站已纳入图内（2022 年 9 月启用）。

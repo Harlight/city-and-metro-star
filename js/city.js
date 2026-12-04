@@ -520,7 +520,7 @@
       if (this.regions[this.region[c]].park) { this.plan[c] = LU.PARK; if (this.lu[c] === LU.WATER) { this.lu[c] = LU.PARK; this.isPark[c] = 1; fresh.add(c); } continue; }
       if (this.plan[c] === LU.WATER) this.plan[c] = this.planFor(c);
       // 读档时（keepLu）用地已恢复，通常不会再有“陆地上的水域用地”；若填海年份在新版数据中提前，这里同样补成陆地
-      if (this.lu[c] === LU.WATER) { this.lu[c] = this.isAirportCell(c, year) ? LU.AIRPORT : LU.RURAL; fresh.add(c); }   // 机场范围内的填海（如启德跑道延长）成为机场用地
+      if (this.lu[c] === LU.WATER) { this.lu[c] = this.isAirportCell(c, year) ? LU.AIRPORT : LU.RURAL; this.carLuVer = (this.carLuVer || 0) + 1; fresh.add(c); }   // 机场范围内的填海（如启德跑道延长）成为机场用地
     }
     // 已落成地标场地内刚成陆的格同样受保护（不会变成普通农田再被开发）
     if (fresh.size) for (let k = 0; k < D.landmarks.length; k++) if (this.landmarkOn[k]) this.protectLandmark(k, fresh);
@@ -842,7 +842,11 @@
     for (let j = Math.floor(lm.y - R); j <= Math.ceil(lm.y + R); j++) for (let i = Math.floor(lm.x - R); i <= Math.ceil(lm.x + R); i++) {
       if (i < 0 || j < 0 || i >= this.W || j >= this.H) continue;
       const dx = i + 0.5 - lm.x, dy = j + 0.5 - lm.y, u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
-      if (Math.abs(u) <= hw + 0.15 && Math.abs(v) <= hd + 0.15) out.push(j * this.W + i);
+      if (Math.abs(u) <= hw + 0.15 && Math.abs(v) <= hd + 0.15) {
+        // ring（v3.1）：环形地标（城墙）只圈墙体本身一圈（贴近外缘 ring 格以内），墙内开放
+        if (lm.ring && Math.min(hw - Math.abs(u), hd - Math.abs(v)) > lm.ring) continue;
+        out.push(j * this.W + i);
+      }
     }
     const c0 = this.cellAt(lm.x, lm.y);
     if (c0 >= 0 && out.indexOf(c0) < 0) out.push(c0);
@@ -853,7 +857,10 @@
     const lm = D.landmarks[k]; if (!lm) return false;
     const a = (lm.rot || 0) * Math.PI / 180, dx = x - lm.x, dy = y - lm.y;
     const u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
-    return Math.abs(u) <= lm.w / 2 / CFG.CELL_M && Math.abs(v) <= lm.d / 2 / CFG.CELL_M;
+    const hu = lm.w / 2 / CFG.CELL_M, hv = lm.d / 2 / CFG.CELL_M;
+    if (Math.abs(u) > hu + 0.15 || Math.abs(v) > hv + 0.15) return false;   // 与 landmarkCells 的 0.15 格容差一致
+    if (!lm.ring) return true;
+    return Math.min(hu - Math.abs(u), hv - Math.abs(v)) <= lm.ring + 0.15;   // ring：只有墙体一圈算「场地内」
   };
   // 地标按落成年份出现；建在填海土地上的地标要等场地成陆（中心所在格为陆地）后才出现
   // 可建设范围（v2.2）：未开放区域连成一整块，不出现飞地，也不在已开放城区里夹着未开放的小块——
@@ -1099,6 +1106,7 @@
   City.prototype.protectLandmark = function (k, cells) {
     this.geoVer++;
     const lm = D.landmarks[k];
+    if (lm.noProtect) return;   // noProtect（v3.1）：线性地标（城墙、高架桥等）只留名字，不圈禁建范围
     for (const c of this.landmarkCells(lm)) {
       if (cells && !cells.has(c)) continue;
       if (this.lu[c] === LU.WATER) continue;
@@ -1456,6 +1464,7 @@
     // New pedestrian streets often leave the car graph exactly unchanged. Compare
     // all effective inputs instead of rebuilding contraction, snapping and OD links.
     const prior = this._carInputs;
+    if (prior && prior.carLuVer == null) prior.carLuVer = this.carLuVer || 0;   // 旧记录无版本号时按未裁剪处理
     const rules = CFG.CELL_M + '|' + CFG.ZONE + '|' + CFG.road.speed.join(',') + '|' + CFG.road.cap.join(',');
     let same = !!(this.car && prior && prior.rules === rules && prior.ways === this.roadWays && prior.cls.length === nTot && prior.vx.length === V);
     if (same) for (let v = 0; v < V; v++) if (prior.vx[v] !== vx[v] || prior.vy[v] !== vy[v]) { same = false; break; }
@@ -1466,12 +1475,23 @@
       const c = this.eCls[e], active = carOn(e, c);
       if (prior.cls[e] !== (active ? c : 0) || prior.name[e] !== (active ? this.eName[e] : 0) || prior.block[e] !== (active ? this.eBlock[e] : 0) || prior.det[e] !== (active ? Math.fround(detOf(e, c)) : 0)) { same = false; break; }
     }
-    if (same) { this.roadVersion++; return; }
+    if (same) return;   // 输入未变：不推进 roadVersion（v3.1 修复）。此前每次月度汽车图更新都递增版本号，
+                        // 渲染层把 roadVersion 变化当作「道路改变」信号，导致整屏地面分块全量失效重建——
+                        // 表现为确认建设后卡一下与整体帧率偏低。真正改变时在下方完整路径里递增。
+    if (same && prior.carLuVer !== (this.carLuVer || 0)) same = false;   // 用地城市化/填海成陆会改变农村道路裁剪范围
     const cDeg = new Int32Array(V);
     const carE = [];
+    const Wc = this.W, Hc = this.H, luA = this.lu;
+    const cellOf = function (v) { const i = v % VW, j = (v - i) / VW; return Math.min(j, Hc - 1) * Wc + Math.min(i, Wc - 1); };
     for (let e = 0; e < nTot; e++) {
       const c = this.eCls[e];
       if (!carOn(e, c)) continue;
+      // 深农村裁剪（v3.1）：完全落在未开发格内的次干道不进汽车图——Dijkstra 不再扫到乡下，初次加入大幅提速；
+      // 这些格城市化后 carLuVer 递增，汽车图整体重建（结果不变，只是把城市边缘的支路晚一点纳入）
+      if (c === 2) {
+        const uv = this.edgeVerts(e);
+        if (luA[cellOf(uv[0])] === LU.RURAL && luA[cellOf(uv[1])] === LU.RURAL) continue;
+      }
       carE.push(e);
       const uv = this.edgeVerts(e); cDeg[uv[0]]++; cDeg[uv[1]]++;
     }
@@ -1605,7 +1625,7 @@
         }
       }
     }
-    const inputs = { rules: rules, ways: this.roadWays, vx: Float64Array.from(vx), vy: Float64Array.from(vy), cls: new Uint8Array(nTot), name: new Int32Array(nTot), block: new Uint8Array(nTot), det: new Float32Array(nTot) };
+    const inputs = { rules: rules, ways: this.roadWays, vx: Float64Array.from(vx), vy: Float64Array.from(vy), cls: new Uint8Array(nTot), name: new Int32Array(nTot), block: new Uint8Array(nTot), det: new Float32Array(nTot), carLuVer: this.carLuVer || 0 };
     for (let e = 0; e < nTot; e++) {
       const c = this.eCls[e];
       if (!carOn(e, c)) continue;
@@ -1721,7 +1741,7 @@
   City.prototype.closeAirport = function () {
     let n = 0;
     for (let c = 0; c < this.N; c++) {
-      if (this.lu[c] === LU.AIRPORT) { this.lu[c] = LU.RURAL; this.dirty.add(c); n++; }
+      if (this.lu[c] === LU.AIRPORT) { this.lu[c] = LU.RURAL; this.carLuVer = (this.carLuVer || 0) + 1; this.dirty.add(c); n++; }
     }
     if (n) { this.version++; this.geoVer++; }
   };
@@ -1871,7 +1891,7 @@
       if (seen.has(c)) continue; seen.add(c);
       if (!this.street[c] && this.pop[c] + this.jobs[c] > 160) {
         this.street[c] = 1; this.urbanYear[c] = Math.floor(year);
-        if (this.lu[c] === LU.RURAL) this.lu[c] = this.plan[c] === LU.PARK ? LU.RES : this.plan[c];
+        if (this.lu[c] === LU.RURAL) { this.lu[c] = this.plan[c] === LU.PARK ? LU.RES : this.plan[c]; this.carLuVer = (this.carLuVer || 0) + 1; }
         newUrban++; streetsChanged = true; this.dirty.add(c); sites.set(c, mi);
       }
       const nh = this.heightFor(c, year);
@@ -2003,7 +2023,7 @@
     for (let k = 0; k < D.landmarks.length; k++) {
       if (!on[k]) continue;
       this.landmarkOn[k] = 1;
-      for (const c of this.landmarkCells(D.landmarks[k])) if (this.lu[c] === LU.LANDMARK || (D.landmarks[k].kind === 'campus' && this.lu[c] !== LU.WATER)) { this.protectedId[c] = k + 1; sited[k] = 1; }
+      for (const c of this.landmarkCells(D.landmarks[k])) if (!D.landmarks[k].noProtect && (this.lu[c] === LU.LANDMARK || (D.landmarks[k].kind === 'campus' && this.lu[c] !== LU.WATER))) { this.protectedId[c] = k + 1; sited[k] = 1; }
     }
     // v2.3 位置校正后，旧存档里地标原址留下的场地格不再属于任何地标：恢复为规划用地，之后照常开发；
     // 地标新址的格在下一次月度更新时按年份启用并受保护
@@ -2025,6 +2045,7 @@
           if (this.regions[this.region[c]].scenic) { this.lu[c] = LU.HILL; if (this.plan[c] === LU.WATER) this.plan[c] = LU.HILL; continue; }
           if (this.plan[c] === LU.WATER) this.plan[c] = this.planFor(c);
           this.lu[c] = airportOpen && this.isAirportCell(c, year) ? LU.AIRPORT : LU.RURAL;
+          this.carLuVer = (this.carLuVer || 0) + 1;
           continue;
         }
         if (!airportOpen) continue;

@@ -32,7 +32,7 @@ assert.ok(M.geo.roads.length > 4000, '道路数据不足');
 assert.ok(M.geo.water.length > 60, '水系数据不足（应含黄河）');
 assert.ok(M.geo.names.some(n => /黄河/.test(n)), '地理数据应包含黄河');
 assert.ok(M.data.regions.some(r => r.id === 'lixia'), '缺少历下区片区');
-assert.ok(M.data.regions.some(r => r.id === 'yaoqiang' && r.open != null && !r.hub), '遥墙机场片区应开放且不限制设站方式');
+assert.ok(M.data.regions.some(r => r.id === 'yaoqiang' && r.hub), '遥墙机场片区应为交通枢纽模式（范围内可设站接驳）');
 assert.ok(M.data.landmarks.some(l => l.id === 'jn_baotu'), '缺少趵突泉地标');
 assert.ok(M.data.landmarks.some(l => l.id === 'jn_daminghu'), '缺少大明湖地标');
 assert.ok(!M.geo.names.some(n => n.includes(';')), '道路名不应包含分号');
@@ -58,7 +58,7 @@ assert.ok(land > 1000, '陆地格过少');
 assert.equal(locked, 0, '仍有 ' + locked + ' 个陆地格处于锁定状态');
 // 机场航站楼附近可设站；跑道上判定 onRunway
 const air = M.data.facilities.find(f => f.t === 'air');
-assert.ok(CM.Metro.checkSite(game.city, air.at[0], air.at[1] - 1.2, 'surface').ok, '机场航站楼附近应可以设站');
+assert.ok(CM.Metro.checkSite(game.city, air.at[0], air.at[1] - 1.2, 'underground').ok, '机场航站楼附近应可以设地下站');
 const run = M.data.runways[0];
 assert.ok(CM.Metro.onRunway((run.a[0] + run.b[0]) / 2, (run.a[1] + run.b[1]) / 2, 2020), '跑道中线应判定 onRunway');
 console.log('PASS Jinan city: map registration, OSM geography with Yellow River, district fill, population/jobs, full-map unlock and airport stationing');

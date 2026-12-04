@@ -283,6 +283,9 @@
       { id: 'ctf', name: '周大福金融中心', x: 49.40, y: 41.99, w: 78, d: 70, year: 2016, kind: 'skyscraper', h: 530, style: 'east' },
       // v2.1 扩大范围新增（坐标按扩大前的格网写出，载入时与上面的地标一起加 OY）
       Object.assign((function () { const p = ll(22.9886, 113.2694); return { x: p[0], y: p[1] - OY }; })(), { id: 'gznz', name: '广州南站', w: 700, d: 460, rot: 90, year: 2010, kind: 'rail' }),
+      // 珠江新城补充超高层（坐标按经纬度换算，与广州南站同法）
+      Object.assign((function () { const p = ll(23.1170, 113.3240); return { x: p[0], y: p[1] - OY }; })(), { id: 'gz_leetow', name: '利通广场', w: 65, d: 65, year: 2012, kind: 'skyscraper', h: 302, style: 'west' }),
+      Object.assign((function () { const p = ll(23.1151, 113.3245); return { x: p[0], y: p[1] - OY }; })(), { id: 'gz_prtower', name: '珠江城大厦', w: 65, d: 65, year: 2013, kind: 'skyscraper', h: 302, style: 'east' }),
     ],
 
     // 重要设施（v1.9，见 facility.js）：位置按真实地理（近似）、启用/停用年份为史实参考；规模均为估算——

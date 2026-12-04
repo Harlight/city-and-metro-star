@@ -37,8 +37,8 @@
     }
   }
   // 同时交错执行的时段数（v2.1）：一个时段等汽车分配时，主线程先算其他时段的地铁路径与方式选择。
-  // v2.3：12 个逻辑核心以上交错 4 个时段（方式选择线程随之增至 4 个），跳月 / 跳年少等工作线程；各时段互不依赖，结果与宽度无关
-  const PIPE_W = 2;
+  // v2.8：8 逻辑核心以上交错 4 个时段（初次加入提速，玩家反馈），结果与宽度无关
+  const PIPE_W = (typeof navigator !== 'undefined' && Number(navigator.hardwareConcurrency) >= 8) ? 4 : 2;
   function carTree(G, time, origin, W, need, stamp) {
     const dist = W.dist, dkm = W.dkm, pred = W.pred, order = W.order, keys = W.heapK, values = W.heapV, mark = W.mark;
     const start = G.start, node = G.nodes, initial = G.times, km = G.km;
@@ -166,11 +166,13 @@
     const nav = typeof navigator !== 'undefined' ? navigator : {};
     const cores = Math.max(1, Number(nav.hardwareConcurrency) || 2), memory = Number(nav.deviceMemory) || 8;
     const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    const cap = memory <= 2 ? 1 : memory <= 4 || touch ? 4 : 8;
+    const cap = memory <= 2 ? 1 : memory <= 4 || touch ? 4 : 12;
     const total = Math.max(1, Math.min(cap, cores - (cores >= 4 ? 2 : 1)));
-    const mode = total >= 6 ? 2 : total >= 3 ? 1 : 0;
-    const metro = total >= 6 ? 2 : total >= 4 ? 1 : 0;
-    return { road: total - mode - metro, mode: mode, metro: metro };
+    // v2.8：方式选择 1 个线程通常够用（重头是道路分配），把线程让给道路池——初次加入更快（玩家反馈）
+    const mode = total >= 8 ? 2 : total >= 3 ? 1 : 0;
+    const metro = total >= 10 ? 2 : total >= 6 ? 1 : 0;
+    const road = Math.max(1, total - mode - metro);
+    return { road: road, mode: mode, metro: metro };
   }
   const CAR_DEPTH = 2;
   const CarPool = {
@@ -2098,9 +2100,15 @@
     const connStart = this.roadData.start;
     const zPop = this.zPop, fullSkim = !!opts.fullSkim, iters = P.iters, time = P.arcTime;
     const runList = [];
+    const pS0 = lay.start, pD0 = lay.dest;
     for (let o = 0; o < Z; o++) {
-      if (connStart[o] === connStart[o + 1] || lay.start[o] === lay.start[o + 1]) continue;
+      if (connStart[o] === connStart[o + 1] || pS0[o] === pS0[o + 1]) continue;
       if (!hasCar[o] && !(fullSkim && zPop[o] > 0) && iters > 0) continue;
+      // 微需求起点跳过（v3.1）：全月汽车需求不足 0.02 次的起点（多为深农村小区）不跑全图 Dijkstra，
+      // 行程表保持「未计算」状态由直线距离估算兜底（见 merge）。对总体流量与统计的影响可忽略，初次加入显著提速
+      let totDem = 0;
+      for (let q = pS0[o]; q < pS0[o + 1]; q++) totDem += carDem[q];
+      if (totDem < 0.02) continue;
       runList.push(o);
     }
     const nRun = runList.length, bounds = [];

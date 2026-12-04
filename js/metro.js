@@ -981,7 +981,25 @@
   const DIGIT_STATION = /\d+站$/;
   // 自动命名黑名单（玩家反馈）：不用「xx市」「xx区」这类行政区名、不含「新区」、不用「外围」一带的区域兜底名、
   // 不用「xx街道」（与「xx街」重复烦琐）、不用编号站名。真实存在的居民点 / 道路 / 特色建筑照常用。
-  const badAutoName = function (n) { return !n || DIGIT_STATION.test(n) || /市$/.test(n) || /区$/.test(n) || /新区/.test(n) || /外围/.test(n) || /市外/.test(n) || /街道$/.test(n) || /火车站$/.test(n) || /新站/.test(n); };
+  // 河流/海域名集合（玩家反馈：河流名不做默认站名）：惰性从 geo 水系收集一次
+  const EMPTY_NAMES = new Set();
+  let _riverNames = null;
+  const riverNames = function () {
+    if (_riverNames) return _riverNames;
+    const Geo = CM.Geo;
+    if (!Geo || !Geo.ready) return EMPTY_NAMES;   // 地理数据未解码时不缓存，下次再收集
+    const s = new Set();
+    if (Geo) {
+      for (const f of (Geo.water || [])) if (f && f.name) s.add(f.name);
+      for (const f of (Geo.waterLines || [])) if (f && f.name) s.add(f.name);
+    }
+    if (D.riverName) s.add(D.riverName);
+    if (D.seaName) s.add(D.seaName);
+    _riverNames = s;
+    return s;
+  };
+  // 高速公路名不做默认站名（玩家反馈）；其余沿用站名黑名单
+  const badAutoName = function (n) { return !n || DIGIT_STATION.test(n) || /市$/.test(n) || /区$/.test(n) || /新区/.test(n) || /外围/.test(n) || /市外/.test(n) || /街道$/.test(n) || /火车站$/.test(n) || /新站/.test(n) || /高速/.test(n) || riverNames().has(n); };
   const cleanNameText = function (raw) { return String(raw == null ? '' : raw).replace(NAME_INVISIBLE, '').replace(/\s+/g, ' ').trim(); };
   let railBaseCache = null;
   const railBases = function () {
@@ -999,13 +1017,34 @@
     railBaseCache = { map: CM.mapId, set: set };
     return set;
   };
+  // 无汉字的名字不做默认站名（玩家反馈：OSM 英文垃圾名「yipeng school bus station back school」、
+  // 拼音路名「Yongchun He」、道路编号「G101」都被自动命名捡走过）。外语图（纽约/东京等）的
+  // geo 里没有地名/路名数据，站名全部来自 data 文件的中文，此过滤不影响它们。
+  const hasCJK = function (n) { return /[\u4e00-\u9fff]/.test(n); };
   // 规范候选地名：编号站名、行政市名（「xx市」）、含「新区」的名字返回 null（改用其他来源），火车站名统一成「xx站」。
   M.cleanStationCandidate = function (raw) {
     let n = cleanNameText(raw).replace(/（[^（）]*）$/, '');
     if (!n) return null;
+    if (n.length < 2) return null;   // 拒绝单字名（玩家反馈：出现过「和」站）
+    if (!hasCJK(n)) return null;     // 拒绝纯英文/拼音/编号名
     n = n.replace(/火车站$/, '站');
     if (!/站$/.test(n) && railBases().has(n)) n += '站';
     return n && n !== '站' && !DIGIT_STATION.test(n) && !badAutoName(n) ? n : null;
+  };
+  // 名字等价判定：完全相同、互为包含（烈士陵园 ⊂ 广州起义烈士陵园），或短名（≥3 字）
+  // 是长名的按序子序列（哈工大 ⊂ 哈尔滨工业大学——简称不是连续子串，玩家反馈出现过两站）。
+  const isSubseq = function (short, long) {
+    let i = 0;
+    for (let j = 0; j < long.length && i < short.length; j++) if (long[j] === short[i]) i++;
+    return i === short.length;
+  };
+  const nameDup = function (a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const s = a.length <= b.length ? a : b, l = a.length <= b.length ? b : a;
+    if (s.length < 2) return false;
+    if (l.indexOf(s) >= 0) return true;
+    return s.length >= 3 && isSubseq(s, l);
   };
   // 650 m（2.6 格）半径内、尚未被占用且有名字的道路（玩家反馈：是固定半径，不是「最近的道路」——
   // 半径内没有合格道路时返回 null，由调用方落到区域兜底名，不会抓到几百格外的路）。
@@ -1014,7 +1053,7 @@
     const usedNames = used || new Set();
     const road = city.roadNear(x, y, 2.6, function (gr) {
       const n = cleanNameText(gr.name);
-      return !!n && !DIGIT_STATION.test(n) && !badAutoName(n) && !usedNames.has(n);
+      return !!n && hasCJK(n) && !DIGIT_STATION.test(n) && !badAutoName(n) && !usedNames.has(n);
     });
     return road && road.name ? cleanNameText(road.name) : null;
   };
@@ -1024,11 +1063,18 @@
     const usedNames = used || new Set();
     let best = null;
     for (const lm of D.landmarks || []) {
-      if (lm.ext) continue;
+      if (lm.ext || lm.noStationName) continue;
       const d = U.dist(x, y, lm.x, lm.y);
       if (d > 2) continue;
       const n = M.cleanStationCandidate(lm.name);
       if (!n || usedNames.has(n)) continue;
+      // 与已有站名互为包含或简称（子序列）也算重复（玩家反馈：已有实名「烈士陵园」，旁边地标
+      // 「广州起义烈士陵园」不再起名；已有「哈尔滨工业大学」，OSM 公交站「哈工大」也不再起名）。
+      let dup = false;
+      for (const u of usedNames) {
+        if (nameDup(n, u)) { dup = true; break; }
+      }
+      if (dup) continue;
       if (!best || d < best.d) best = { d: d, n: n };
     }
     return best ? best.n : null;
@@ -1054,19 +1100,31 @@
     }
     const r = city && city.roadNear ? city.roadNear(x, y, 999, function (gr) {
       const n = cleanNameText(gr.name);
-      return !!n && !DIGIT_STATION.test(n) && !badAutoName(n) && !usedNames.has(n);
+      return !!n && hasCJK(n) && !DIGIT_STATION.test(n) && !badAutoName(n) && !usedNames.has(n);
     }) : null;
-    if (r && r.name) { const n = cleanNameText(r.name); if (n && !badAutoName(n)) cands.push({ n: n, px: x, py: y }); }
+    if (r && r.name) { const n = cleanNameText(r.name); if (n && hasCJK(n) && !badAutoName(n)) cands.push({ n: n, px: x, py: y }); }
+    // 与已有站名互为包含/简称也算重复（玩家反馈：哈尔滨出现过「哈工大」「哈尔滨工业大学」两站），
+    // 重复时补方向后缀区分。
+    const freeOfDup = function (nm) {
+      if (usedNames.has(nm)) return false;
+      for (const u of usedNames) if (nameDup(nm, u)) return false;
+      return true;
+    };
     for (const c of cands) {
-      if (!usedNames.has(c.n)) return c.n;
-      for (const s of dirs(c.px, c.py)) { const nm = c.n + s; if (!usedNames.has(nm)) return nm; }
+      if (freeOfDup(c.n)) return c.n;
+      for (const s of dirs(c.px, c.py)) { const nm = c.n + s; if (freeOfDup(nm)) return nm; }
     }
-    for (const c of cands) for (const s of ['东', '西', '南', '北', '东南', '东北', '西南', '西北', '口']) { const nm = c.n + s; if (!usedNames.has(nm)) return nm; }
+    for (const c of cands) for (const s of ['东', '西', '南', '北', '东南', '东北', '西南', '西北', '口']) { const nm = c.n + s; if (freeOfDup(nm)) return nm; }
     return cands.length ? cands[0].n + '口' : '无名站';
   };
   M.fixStationName = function (raw, x, y, city, used) {
     const n = M.cleanStationCandidate(raw);
-    if (n && !(used && used.has(n))) return n;
+    if (n && !(used && used.has(n))) {
+      // 与已有站名互为包含/简称也算占用（旧档规范化时「哈工大」会被改掉重起名）
+      let dup = false;
+      if (used) for (const u of used) if (nameDup(n, u)) { dup = true; break; }
+      if (!dup) return n;
+    }
     const lm = M.landmarkStationName(x, y, used);
     if (lm) return lm;
     const road = M.roadStationName(x, y, city, used);
@@ -1088,6 +1146,12 @@
   };
   M.suggestName = function (net, x, y, city) {
     const used = new Set(Object.values(net.stations).map(function (s) { return s.name; }));
+    // 与已有站名互为包含/简称也算占用（玩家反馈：哈尔滨出现过「哈工大」「哈尔滨工业大学」两站）
+    const freeOfDup = function (nm) {
+      if (!nm || used.has(nm)) return false;
+      for (const u of used) if (nameDup(nm, u)) return false;
+      return true;
+    };
     // 特色建筑优先：500 m（2 格）内取建筑名（如「五爱市场」），名字被占用才落到村庄 / 道路
     const lm = M.landmarkStationName(x, y, used);
     if (lm) return lm;
@@ -1095,7 +1159,7 @@
     for (const c of cands) {
       if (c.d > 3.2) break;
       const nm = M.cleanStationCandidate(c.n);
-      if (nm && !used.has(nm)) return nm;
+      if (freeOfDup(nm)) return nm;
     }
     const c0 = cands.find(function (c) { return !!M.cleanStationCandidate(c.n); });
     if (c0 && c0.d < 7) {
@@ -1104,7 +1168,7 @@
         const dx = x - c0.x, dy = y - c0.y;
         const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '东' : '西') : (dy > 0 ? '南' : '北');
         const nm = n0 + dir;
-        if (!used.has(nm)) return nm;
+        if (freeOfDup(nm)) return nm;
       }
     }
     const road = M.roadStationName(x, y, city, used);
@@ -1129,7 +1193,7 @@
   };
   // 受保护的地标（v3.1 玩家建议）：校园与火车站、客运码头等交通枢纽不算受保护建筑，可以在场地里设站、修线（地面站仍不能压在铁路上）
   const OPEN_LM = { campus: 1, rail: 1, ferry: 1 };
-  M.protectedLm = function (city, c) { const k = city.protectedId[c] - 1; if (k < 0) return null; const lm = D.landmarks[k]; return lm && !OPEN_LM[lm.kind] ? lm : null; };
+  M.protectedLm = function (city, c) { const k = city.protectedId[c] - 1; if (k < 0) return null; const lm = D.landmarks[k]; return lm && !OPEN_LM[lm.kind] && !lm.noProtect ? lm : null; };
   // 修复与旧地名条目完全相同、仍在原命名范围内的错误标签。修订记在线网，之后手动填写的站名不再触发旧规则。
   M.repairStationNames = function (net, city) {
     if (!net || !net.stations) return;

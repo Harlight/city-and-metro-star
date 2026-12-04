@@ -126,16 +126,12 @@
     const n = Math.max(1, (to[0] - from[0]) * 12 + (to[1] - from[1]));
     const yv = h('span', { class: 'jp-y' }, ''), mv = h('span', { class: 'jp-m' }, '');
     const fill = h('i', { class: 'jp-fill' }), train = h('span', { class: 'jp-train' }, h('i'));
-    const stops = [];
-    for (let k = 1; k <= n; k++) {
-      const ym = from[0] * 12 + (from[1] - 1) + k, y = Math.floor(ym / 12), m = ym % 12 + 1;
-      stops.push(h('span', { class: 'jp-stop', style: { left: (k / n * 100) + '%' } }, h('i'), h('em', null, m === 1 || n <= 3 ? y + '.' + m : String(m))));
-    }
+    // 长时间推进（3/5/10 年）时逐月站点与年份刻度会挤成一团（玩家反馈），v3.1 起不再画站点，只留纯进度条与列车动画
     const pct = h('b', { class: 'jp-pct' }, '0%'), ev = h('div', { class: 'jp-ev' }), pop = h('b', null, '—'), share = h('b', null, '—');
     this.openScreen(h('div', { class: 'card jp-card' },
       h('div', { class: 'jp-kick' }, ic('calYear', 15), h('span', null, '时间推进 · ' + (n === 12 ? '1 年' : n + ' 个月'))),
       h('div', { class: 'jp-date' }, yv, mv),
-      h('div', { class: 'jp-line' }, h('span', { class: 'jp-origin' }), h('i', { class: 'jp-rail' }), fill, stops, train),
+      h('div', { class: 'jp-line' }, h('span', { class: 'jp-origin' }), h('i', { class: 'jp-rail' }), fill, train),
       h('div', { class: 'jp-stats' }, h('span', null, '人口 ', pop), h('span', null, '地铁分担率 ', share), pct),
       ev,
       h('div', { class: 'jp-foot' }, '逐日结算票款与运营费用，按月处理拨款、城市发展、区域开放与任务')), null);
@@ -147,7 +143,6 @@
       const p = J.disp;
       fill.style.transform = 'scaleX(' + p.toFixed(4) + ')'; train.style.left = (p * 100).toFixed(2) + '%';
       pct.textContent = Math.floor(p * 100) + '%';
-      for (let i = 0; i < n; i++) stops[i].classList.toggle('on', p >= (i + 1) / n - 0.004);
       const c = g.clock, ym = c.y * 12 + c.m;
       if (ym !== J.ym) {
         const first = J.ym < 0; J.ym = ym;

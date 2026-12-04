@@ -223,7 +223,7 @@
       spd('s3', '8×', 3, '8 倍速', 'speed3'), spd('s4', '24×', 4, '极速：24 倍速（列车与车流按 8× 表现）', 'speed4'),
       this.tbtns.peak = h('button', { class: 'sbtn peak', 'data-act': 'time.peakSlow', 'data-silent': '1', onclick: function () { self.togglePeakSlow(); } }, ic('hourglass'), h('span', null, '高峰慢放')));
     this.timeOptions.jump.menu = h('div', { id: 'time-options-jump', class: 'dropdown time-options off', role: 'menu', 'aria-label': '更多时间推进选项', 'aria-hidden': 'true' },
-      jmp('quarter', '+3月', 3, '推进 3 个月（结束后显示变化）', 'jumpQuarter'), jmp('year', '+1年', 12, '推进 1 年（结束后显示变化）', 'jumpYear'));
+      jmp('quarter', '+3月', 3, '推进 3 个月（结束后显示变化）', 'jumpQuarter'), jmp('year', '+1年', 12, '推进 1 年（结束后显示变化）', 'jumpYear'), jmp('y3', '+3年', 36, '推进 3 年（结束后显示变化）', 'jump3y'), jmp('y5', '+5年', 60, '推进 5 年（结束后显示变化）', 'jump5y'), jmp('y10', '+10年', 120, '推进 10 年（结束后显示变化）', 'jump10y'));
     for (const kind of Object.keys(this.timeOptions)) {
       const o = this.timeOptions[kind]; o.menu.inert = true;
       for (const b of o.menu.children) b.setAttribute('role', b === self.tbtns.peak ? 'menuitemcheckbox' : kind === 'speed' ? 'menuitemradio' : 'menuitem');

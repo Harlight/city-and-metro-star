@@ -1405,7 +1405,12 @@
         break;
       }
       case 'arch':
-        if (lm.style === 'defense') { rect(-62, -62, 62, 62, plaza, false); rect(-56, -54, 56, -36, N ? '#7a8294' : '#e4e6ea'); rect(-56, 36, 56, 54, N ? '#7a8294' : '#e4e6ea'); rect(-56, -36, 56, 36, N ? '#5e6676' : '#f0f1f3'); }
+        if (lm.style === 'wallring') { // 西安城墙 2D：双线墙体 + 四门
+          rect(-hw, -hd, hw, hd, null); rect(-hw + 2, -hd + 2, hw - 2, hd - 2, null);
+          const gcol = N ? '#3a3f48' : '#8a6f52';
+          rect(-70, hd - 3, 70, hd, gcol); rect(-70, -hd, 70, -hd + 3, gcol); rect(-hw, -70, -hw + 3, 70, gcol); rect(hw - 3, -70, hw, 70, gcol);
+        }
+        else if (lm.style === 'defense') { rect(-62, -62, 62, 62, plaza, false); rect(-56, -54, 56, -36, N ? '#7a8294' : '#e4e6ea'); rect(-56, 36, 56, 54, N ? '#7a8294' : '#e4e6ea'); rect(-56, -36, 56, 36, N ? '#5e6676' : '#f0f1f3'); }
         else { poly(ngon(0, 0, 120, 32), plaza, false); rect(-11, -22.5, 11, 22.5, N ? '#6a665e' : '#cfc6b2'); }   // 星形广场（直径约 240 m，只作底图）
         break;
       case 'colonial':
@@ -1413,7 +1418,7 @@
         if (lm.w > 500) { for (let r = 0; r < 2; r++) for (let k = 0; k < 9; k++) { if (r === 1 && k === 0) continue; const u0 = -hw + 40 + k * (lm.w - 140) / 9, v0 = [-80, 50][r]; rect(u0, v0, u0 + 52, v0 + 46, '#e6c98a'); } rect(-hw + 10, 95, -hw + 150, 140, N ? '#5a6070' : '#f4f4f0'); }
         else { rect(-60, -60, 60, -44, '#d9cfbb'); rect(-60, 44, 60, 60, '#d9cfbb'); rect(-60, -44, -44, 44, '#d9cfbb'); rect(44, -44, 60, 44, '#d9cfbb'); }
         break;
-      case 'traditional': case 'temple': rect(-hw, -hd, hw, hd, plaza, false); rect(-hw + 4, -hd + 4, hw - 4, hd - 4, null); break;
+      case 'traditional': case 'temple': rect(-hw + 4, -hd + 4, hw - 4, hd - 4, null); break;   // 不再铺满幅广场底色（玩家反馈：北陵公园这类大 Footprint 下整块米色太突兀），只留边界线
       case 'rail': case 'station2':
         rect(-hw, -hd, hw, hd, plaza, false);
         if (lm.w > 500) { for (let k = 0; k < 5; k++) rect(-hw + 40, -120 + k * 34, hw - 40, -102 + k * 34, N ? '#30363f' : '#c9cbd0', false); rect(-170, 60, 170, 110, N ? '#4a5263' : '#dcdde3'); }
@@ -1589,18 +1594,6 @@
     const padd = 6, cv = makeCanvas(maxX - minX + 2 * padd, maxY - minY + 2 * padd), ctx = cv.getContext('2d');
     const ox = -minX + padd, oy = -minY + padd;
     const pj = function (x, y, h) { return [(x - y) * ISO[0] * s + ox, (x + y) * ISO[2] * s + oy - h * HSF * s]; };
-    // 接地基影：模型底下画椭圆软阴影，即使建筑细节尚未跟上也不会显得悬空（玩家反馈）
-    {
-      const cs = [pj(lm.x - lm.w / 2 / CFG.CELL_M, lm.y - lm.d / 2 / CFG.CELL_M, 0), pj(lm.x + lm.w / 2 / CFG.CELL_M, lm.y - lm.d / 2 / CFG.CELL_M, 0), pj(lm.x + lm.w / 2 / CFG.CELL_M, lm.y + lm.d / 2 / CFG.CELL_M, 0), pj(lm.x - lm.w / 2 / CFG.CELL_M, lm.y + lm.d / 2 / CFG.CELL_M, 0)];
-      let cx = 0, cy = 0; for (const p of cs) { cx += p[0]; cy += p[1]; } cx /= 4; cy /= 4;
-      let rx = 0; for (const p of cs) rx = Math.max(rx, Math.abs(p[0] - cx)); rx = Math.max(rx * 0.66, 4);
-      const ry = Math.max(rx * 0.5, 3);
-      const base = TH.night ? 'rgba(0,0,0,0.4)' : 'rgba(62,88,118,0.3)';
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
-      g.addColorStop(0, base); g.addColorStop(0.65, base); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g; ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); ctx.translate(-cx, -cy);
-      ctx.beginPath(); ctx.arc(cx, cy, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    }
     try { this.isoLandmark(ctx, pj, lm, s); } catch (err) { console.error(err); }
     e = { cv: cv, ax: (lm.x - lm.y) * ISO[0] * s + ox, ay: (lm.x + lm.y) * ISO[2] * s + oy, px: cv.width * cv.height, used: this.frame, born: this.warmUntil ? this.time - 1 : this.time, stale: false, siteVersion: siteVersion };
     const old = this.iso.get(key); if (old) this.cachePx -= old.px;
@@ -1967,6 +1960,48 @@
       }
       case 'garden': {
         const green=N?[44,75,60]:[178,209,168];box(-hw,-hd,hw,hd,0,.7,green,green);
+        if ((lm.w >= 600 || lm.d >= 600) && detail) {
+          // 特色园林贴图 v3.2：克制的自然布局——一片带岸线的湖面、环湖小径、几组树团与一座小亭。
+          // 不再画贯穿全园的长径与巨幅水面（v3.1 玩家反馈「像河流穿过公园」）。全部画进精灵缓存，逐帧零开销。
+          let sd = 1 + Math.floor(U.hash2(Math.round(lm.x), Math.round(lm.y), 11) * 2147483646);
+          const rng = function () { sd = sd * 48271 % 2147483647; return sd / 2147483647; };
+          const water = N ? [40, 62, 84] : [150, 198, 222], shore = N ? [52, 80, 100] : [198, 224, 234];
+          const proj = function (pts, h) { return pts.map(function (p) { const w = T(p[0], p[1]); return pj(w[0], w[1], h * E); }); };
+          // 湖面：一片，园内偏一角，宽不超过短边 1/4；椭圆叠加半径扰动
+          const cu = (rng() * 0.7 - 0.35) * hw * 0.7, cv = (rng() * 0.7 - 0.35) * hd * 0.7;
+          const rw = Math.min(hw, hd) * (0.15 + rng() * 0.08), rh = rw * (0.55 + rng() * 0.45);
+          const ring = [], wtr = [];
+          for (let k = 0; k < 16; k++) {
+            const t = k / 16 * Math.PI * 2, rr = 1 + (U.hash2(k, 11, 7) - 0.5) * 0.3;
+            ring.push([cu + Math.cos(t) * rw * rr * 1.32, cv + Math.sin(t) * rh * rr * 1.32]);
+            wtr.push([cu + Math.cos(t) * rw * rr, cv + Math.sin(t) * rh * rr]);
+          }
+          fillPts(ctx, proj(ring, 0.75), U.rgb(shore));
+          fillPts(ctx, proj(wtr, 0.75), U.rgb(water));
+          // 环湖小径：贴着湖外一圈的两段浅沙色弧线（不再贯穿全园）
+          ctx.strokeStyle = U.rgb(N ? [104, 98, 88] : [226, 216, 186]); ctx.lineWidth = Math.max(1.5, s / 36);
+          for (const half of [[0, Math.PI], [Math.PI, Math.PI * 2]]) {
+            ctx.beginPath();
+            for (let k = 0; k <= 10; k++) {
+              const t = half[0] + (half[1] - half[0]) * k / 10, rr = 1.62 + (U.hash2(k, 13, 5) - 0.5) * 0.08;
+              const w = T(cu + Math.cos(t) * rw * rr, cv + Math.sin(t) * rh * rr), p = pj(w[0], w[1], 0.76 * E);
+              if (!k) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+            }
+            ctx.stroke();
+          }
+          // 小亭（一座，湖边）
+          const pu = cu + rw * 2.7 * (rng() > 0.5 ? 1 : -1), pv = cv + rh * 2.5 * (rng() > 0.5 ? 1 : -1);
+          box(pu - 6, pv - 6, pu + 6, pv + 6, 0.7, 5, stone, white); box(pu - 2.5, pv - 2.5, pu + 2.5, pv + 2.5, 5.5, 8.5, N ? [92, 78, 70] : [176, 120, 96], N ? [120, 104, 94] : [214, 156, 120]);
+          // 树团：三批，避开湖面、小径环带与亭子
+          const inWater = function (u, v) { const du = (u - cu) / (rw * 1.75), dv = (v - cv) / (rh * 1.75); return du * du + dv * dv < 1; };
+          const nearPath = function (u, v) { const du = (u - cu) / (rw * 1.95), dv = (v - cv) / (rh * 1.95); const d = du * du + dv * dv; return d > 1.55 && d < 2.45; };
+          const nearPav = function (u, v) { return Math.abs(u - pu) < 30 && Math.abs(v - pv) < 30; };
+          const clip = function (u, v) { return Math.abs(u) > hw * 0.9 || Math.abs(v) > hd * 0.9; };
+          trees(34, 41, function (u, v) { return clip(u, v) || inWater(u, v) || nearPath(u, v) || nearPav(u, v); });
+          trees(26, 87, function (u, v) { return clip(u, v) || inWater(u, v) || nearPath(u, v) || nearPav(u, v); });
+          trees(18, 153, function (u, v) { return clip(u, v) || inWater(u, v) || nearPath(u, v) || nearPav(u, v); });
+          break;
+        }
         box(-8,-hd,8,hd,.7,.9,stone,stone);box(-hw,-7,hw,7,.7,.9,stone,stone);
         if(detail)trees(28,41,(u,v)=>Math.abs(u)<14||Math.abs(v)<12);break;
       }
@@ -2242,6 +2277,28 @@
         break;
       }
       case 'arch': {
+        if (lm.style === 'wallring') { // 西安城墙：环形本体贴图——四面墙体、垛口、四角楼与四座城门楼；墙内不占用地、照常发展（ring 只圈墙体一圈）
+          const brick = N ? [74, 68, 61] : [176, 156, 130], dark = N ? [54, 50, 45] : [138, 118, 96], roofc = N ? [44, 50, 60] : [122, 104, 82];
+          const t = 18, H1 = 13;
+          ordered([
+            [0, -hd + t, function () { box(-hw, -hd, hw, -hd + t, 0, H1, brick, dark); }],
+            [-hw + t, 0, function () { box(-hw, -hd + t, -hw + t, hd - t, 0, H1, brick, dark); }],
+            [hw - t, 0, function () { box(hw - t, -hd + t, hw, hd - t, 0, H1, brick, dark); }],
+            [0, hd - t, function () { box(-hw, hd - t, hw, hd, 0, H1, brick, dark); }],
+          ]);
+          if (detail) { // 垛口：外沿每 60 m 一个凸墩
+            for (let u = -hw + 34; u < hw - 24; u += 60) { box(u, -hd, u + 22, -hd + t, H1, H1 + 3, brick, dark); box(u, hd - t, u + 22, hd, H1, H1 + 3, brick, dark); }
+            for (let v = -hd + 34; v < hd - 24; v += 60) { box(-hw, v, -hw + t, v + 22, H1, H1 + 3, brick, dark); box(hw - t, v, hw, v + 22, H1, H1 + 3, brick, dark); }
+          }
+          // 四角楼
+          for (const q of [[-hw, -hd], [hw - t, -hd], [-hw, hd - t], [hw - t, hd - t]]) { box(q[0] - 6, q[1] - 6, q[0] + t + 6, q[1] + t + 6, 0, H1 + 8, dark, brick); box(q[0] - 12, q[1] - 12, q[0] + t + 12, q[1] + t + 12, H1 + 8, H1 + 12, roofc, dark); }
+          // 四座城门楼（南门/北门/东门/西门，各边中央，歇山顶）
+          for (const g of [[-70, hd - t, 140, t], [-70, -hd, 140, t], [-hw, -70, t, 140], [hw - t, -70, t, 140]]) {
+            box(g[0], g[1], g[0] + g[2], g[1] + g[3], H1, H1 + 9, dark, brick);
+            box(g[0] - 10, g[1] - 10, g[0] + g[2] + 10, g[1] + g[3] + 10, H1 + 9, H1 + 14, roofc, dark);
+          }
+          break;
+        }
         if (lm.style === 'defense') { // 新凯旋门：近 110 m 的空心立方体（白色大理石与玻璃），开口沿历史轴线
           const c = N ? [150, 158, 174] : [240, 242, 245], gl = { lines: function (fc, q) { if (s < 16) return; ctx.strokeStyle = N ? 'rgba(255,214,140,0.35)' : 'rgba(150,164,182,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); for (let t = 0.125; t < 1; t += 0.125) { ctx.moveTo(q[0][0] + (q[1][0] - q[0][0]) * t, q[0][1] + (q[1][1] - q[0][1]) * t); ctx.lineTo(q[3][0] + (q[2][0] - q[3][0]) * t, q[3][1] + (q[2][1] - q[3][1]) * t); } ctx.stroke(); } };
           box(-62, -62, 62, 62, 0, 4, N ? [96, 100, 110] : [222, 222, 218]);

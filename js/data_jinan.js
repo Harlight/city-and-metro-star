@@ -61,7 +61,7 @@
       { id: 'changqing', name: '长清区', district: ['长清区'], open: 2003, plan: 'res', note: '西部大学城与长清老城' },
       { id: 'zhangqiu', name: '章丘区（西部）', district: ['章丘区'], open: 2003, plan: 'res', note: '章丘西部与主城之间的连片发展带' },
       { id: 'qianshan', name: '千佛山风景区', scenic: true, open: null, relief: 280, poly: poly([[36.66, 117.005], [36.66, 117.075], [36.595, 117.075], [36.595, 117.005]]), note: '千佛山、佛慧山林区，不开发，地铁可地下穿越' },
-      { id: 'yaoqiang', name: '遥墙机场', poly: poly([[36.885, 117.170], [36.885, 117.240], [36.830, 117.240], [36.830, 117.170]]), open: 1980, empty: true, note: '济南遥墙国际机场：航站楼一带可以设站接驳，跑道范围内不能设站' },
+      { id: 'yaoqiang', name: '遥墙机场', poly: poly([[36.885, 117.170], [36.885, 117.240], [36.830, 117.240], [36.830, 117.170]]), open: null, hub: true, lockNote: '民用机场照常运营，范围内可以设站接驳，跑道范围内不能设站', note: '济南遥墙国际机场：航站楼一带可以设站接驳，跑道范围内不能设站' },
     ],
     defaultRegion: { id: 'outer', name: '济南近郊（齐河、滨州方向）', open: 2019, plan: 'res' },
     plans: CM.DATA.plans,
@@ -99,6 +99,8 @@
       Object.assign(at(36.6670, 117.0220), { id: 'jn_sdu', name: '山东大学', w: 600, d: 450, year: 1901, kind: 'campus' }),
       Object.assign(at(36.6560, 117.1180), { id: 'jn_aoti', name: '济南奥体中心', w: 520, d: 480, year: 2009, kind: 'stadium', h: 60 }),
       Object.assign(at(36.6520, 117.1000), { id: 'jn_museum', name: '山东博物馆', w: 380, d: 260, year: 2010, kind: 'museum', h: 32 }),
+      Object.assign(at(36.6520, 117.0390), { id: 'jn_greenland', name: '绿地山东国际金融中心', w: 78, d: 78, year: 2021, kind: 'skyscraper', h: 303, style: 'citic' }),
+      Object.assign(at(36.6447, 117.1262), { id: 'jn_yunding', name: '汉峪金谷·云鼎大厦', w: 75, d: 75, year: 2019, kind: 'skyscraper', h: 339, style: 'east' }),
     ],
     facilities: [
       { id: 'jn_station_f', n: '济南站', t: 'rail', lm: 'jn_station', pax: [[2000, 3.5], [2012, 5], [2020, 6], [2030, 6.6]] },

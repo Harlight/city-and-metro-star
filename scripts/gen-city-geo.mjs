@@ -2,7 +2,7 @@
 // 从 OpenStreetMap 生成城市级地图数据：沈阳单独图 / 济南单独图。
 // 用法：node scripts/gen-city-geo.mjs sy|jn
 // 原始响应缓存在 scripts/.osm-cache/sycity|jinan/，配合 scripts/fetch-osm-city.mjs 使用。
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,8 +21,38 @@ const CFGS = {
     latMid: 36.65, title: '济南（济南主城、长清、遥墙机场与章丘西部）',
     rename: {},
   },
+  tj: {
+    cache: 'tianjin', key: 'tianjin', W: 288, H: 288, LON0: 116.955, LAT0: 39.505,
+    latMid: 39.178, title: '天津（天津市区、环城四区、滨海国际机场与滨海新区塘沽核心）',
+    rename: {},
+  },
+  cq: {
+    cache: 'chongqing', key: 'chongqing', W: 168, H: 168, LON0: 106.280, LAT0: 29.870,
+    latMid: 29.68, title: '重庆（主城九区、江北国际机场与两江新区核心）',
+    rename: {},
+  },
+  cd: {
+    cache: 'chengdu', key: 'chengdu', W: 168, H: 168, LON0: 103.820, LAT0: 30.800,
+    latMid: 30.61, title: '成都（主城五区+高新南、双流国际机场、温江与天府新区北部）',
+    rename: {},
+  },
+  cc: {
+    cache: 'changchun', key: 'changchun', W: 204, H: 168, LON0: 125.080, LAT0: 44.010,
+    latMid: 43.673, title: '长春（主城六区、净月潭、汽车开发区与龙嘉国际机场）',
+    rename: {},
+  },
+  hr: {
+    cache: 'harbin', key: 'harbin', W: 232, H: 168, LON0: 126.200, LAT0: 45.920,
+    latMid: 45.7315, title: '哈尔滨（主城六区、松北太阳岛、群力新区与太平国际机场）',
+    rename: {},
+  },
+  xa: {
+    cache: 'xian', key: 'xian', W: 176, H: 180, LON0: 108.640, LAT0: 34.475,
+    latMid: 34.275, title: '西安（主城六区、高新、曲江、浐灞、咸阳城区与咸阳国际机场）',
+    rename: {},
+  },
 };
-const C = CFGS[which]; if (!C) throw Error('用法: node scripts/gen-city-geo.mjs sy|jn');
+const C = CFGS[which]; if (!C) throw Error('用法: node scripts/gen-city-geo.mjs sy|jn|tj|cq|cd|cc');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);
 const outFile = path.join(root, 'js/geo_' + C.key + '.js');
 const KX = +(111320 * Math.cos(C.latMid * Math.PI / 180) / 250).toFixed(3), KY = 445.28;
@@ -40,9 +70,18 @@ const QUERIES = {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function get(category) {
-  const file = path.join(cacheDir, category + '.json');
-  try { return JSON.parse(await readFile(file, 'utf8')).elements; } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  throw new Error('缓存缺失：' + file + '（先运行 scripts/fetch-osm-city.mjs ' + which + '）');
+  // 缓存布局：旧式单文件 category.json + 新式分片 category.<tile>.json（fetch 脚本按 tile 各写各的，避免写后短时 EPERM）
+  const out = [];
+  const seen = new Set();
+  const add = els => { for (const el of els) { const k = el.type + '/' + el.id; if (!seen.has(k)) { seen.add(k); out.push(el); } } };
+  const files = await readdir(cacheDir);
+  for (const f of files.sort()) {
+    if (f !== category + '.json' && !f.startsWith(category + '.')) continue;
+    if (!f.endsWith('.json')) continue;
+    try { add(JSON.parse(await readFile(path.join(cacheDir, f), 'utf8')).elements); } catch (e) { console.error('跳过损坏缓存 ' + f + '：' + e.message); }
+  }
+  if (!out.length) throw new Error('缓存缺失：' + path.join(cacheDir, category + '.json') + '（先运行 scripts/fetch-osm-city.mjs ' + which + '）');
+  return out;
 }
 
 const BAD = /军区|部队|营区|军用|军事|保密|看守所|监狱/;
@@ -50,7 +89,10 @@ function zh(tags) {
   let s = tags['name:zh'] || tags['name'] || tags['name:zh-Hans'] || '';
   s = String(s).trim();
   if (!s || BAD.test(s)) return '';
+  if (!/[\u4e00-\u9fff]/.test(s)) return '';   // 无汉字的名字（OSM 英文垃圾名/拼音/编号）不进地名表
   if (s.includes(';')) s = s.split(';')[0].trim();   // 「xx高速;xxxx高速」只留一个
+  s = s.replace(/（[^（）]*）/g, '').replace(/\([^()]*\)/g, '').trim();   // 「京滨线（津塘公路）」→「京滨线」
+  s = s.replace(/[（(][^）)]*$/, '').trim();   // 未闭合括号：从开括号截断到结尾
   if (C.rename[s]) s = C.rename[s];
   return s.length > 40 ? s.slice(0, 40) : s;
 }
@@ -259,14 +301,15 @@ for (const w of ways) {
   const row = polyRow(zh(t), [ring || []]); if (!row) continue;
   G.admin.push([level, row[0], ...row.slice(1)]);
 }
-// 地名与车站：0=铁路车站，1=城镇，2=片区
+// 地名与车站：0=铁路车站，1=城镇，2=片区；村庄/农庄等地名剔除（玩家反馈：农村地名无建筑意义且拖慢生成）
 for (const n of nodes) {
   const t = n.tags || {}, name = zh(t); if (!name) continue;
   const [x, y] = xy(n.lat, n.lon);
   if (x < 0 || y < 0 || x > W || y > H) continue;
+  if (/^(village|hamlet|farm|isolated_dwelling|locality)$/.test(t.place || '')) continue;
   let type = 2;
   if (t.railway === 'station' || t.public_transport === 'station') type = 0;
-  else if (/^(city|town|village)$/.test(t.place || '')) type = 1;
+  else if (/^(city|town|borough|suburb|quarter|neighbourhood)$/.test(t.place || '')) type = 1;
   G.places.push([name, +x.toFixed(2), +y.toFixed(2), type]);
 }
 

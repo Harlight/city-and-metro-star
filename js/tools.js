@@ -999,6 +999,9 @@
       case 'jumpMonth': ui.jump(1); break;
       case 'jumpQuarter': ui.jump(3); break;
       case 'jumpYear': ui.jump(12); break;
+      case 'jump3y': ui.jump(36); break;
+      case 'jump5y': ui.jump(60); break;
+      case 'jump10y': ui.jump(120); break;
       case 'tool.select': this.setTool('select'); break;
       case 'tool.station': this.setTool('station'); break;
       case 'tool.line': this.setTool('line'); break;

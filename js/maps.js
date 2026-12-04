@@ -449,12 +449,21 @@
       });
     }));
   };
-  // 图片元素先空着，缩略图就绪后淡入（列表、城市海报、简报共用）
+  // 图片元素先空着，缩略图就绪后淡入（列表、城市海报、简报共用）。
+  // 失败自动重试（玩家反馈：占位深灰蓝一直挂着像背景图坏了）——地图数据载入失败或画图抛错时最多再试两次
   CM.thumbInto = function (img, id, theme) {
     const u = CM.mapThumbReady(id, theme);
     if (u) { img.src = u; return img; }
     img.classList.add('thumb-wait');
-    CM.mapThumbAsync(id, theme).then(function (url) { if (url) { img.src = url; img.classList.remove('thumb-wait'); } });
+    let tries = 0;
+    const attempt = function () {
+      CM.mapThumbAsync(id, theme).then(function (url) {
+        if (url) { img.src = url; img.classList.remove('thumb-wait'); return; }
+        if (++tries <= 2) setTimeout(attempt, 2500);
+        else console.warn('缩略图生成失败：' + id + '（' + theme + '）');
+      });
+    };
+    attempt();
     return img;
   };
   // 主菜单只预绘默认地图和教程，其他缩略图打开选图页时生成。
