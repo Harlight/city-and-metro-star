@@ -227,7 +227,7 @@
     const nav = typeof navigator !== 'undefined' ? navigator : {};
     const cores = Math.max(1, Number(nav.hardwareConcurrency) || 2), memory = Number(nav.deviceMemory) || 8;
     const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    const cap = memory <= 2 ? 1 : memory <= 4 || touch ? 4 : 12;
+    const cap = memory <= 2 ? 1 : memory <= 4 || touch ? 4 : 8;
     const total = Math.max(1, Math.min(cap, cores - (cores >= 4 ? 2 : 1)));
     const mode = total >= 6 ? 2 : total >= 3 ? 1 : 0;
     const metro = total >= 6 ? 2 : total >= 4 ? 1 : 0;

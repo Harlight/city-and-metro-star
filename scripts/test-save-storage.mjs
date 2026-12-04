@@ -8,6 +8,13 @@ const config = await readFile(new URL('../js/config.js', import.meta.url), 'utf8
 const util = await readFile(new URL('../js/util.js', import.meta.url), 'utf8');
 const fault = name => Object.assign(new Error(name), { name });
 
+// Star：导出为 .msmf 二进制（带缩略图头）。测试统一解包出正文 JSON 文本再断言。
+async function unpackExport(h, data) {
+  if (typeof data === 'string') return data;
+  const unp = await h.S.unpackMsmf(new Uint8Array(await data.arrayBuffer()));
+  return unp.text;
+}
+
 function setup() {
   const data = new Map(), memory = new Map(), connections = [];
   const state = { opens: 0, transactions: 0, failOpen: 0, failTransaction: null, before: null, after: null, failIndex: false, failLocal: false, fastTimeouts: false, hangOpen: 0, hangTransaction: 0 };
@@ -63,6 +70,7 @@ function setup() {
     removeItem: k => memory.delete(k),
   };
   const context = { CM: {}, console, indexedDB, localStorage, clearTimeout, atob, btoa,
+    TextEncoder, TextDecoder, Blob,
     setTimeout: (work, ms) => setTimeout(work, state.fastTimeouts && ms >= 5000 ? 10 : ms) };
   context.window = context;
   vm.createContext(context);
@@ -217,9 +225,9 @@ for (const indexFailure of [false, true]) {
   h.game.clock.m = 2;
   const result = await h.S.save(h.game, 'manual', { slotId: first.slotId });
   assert.equal(result.ok, false); assert.equal(h.memory.get('cm1.index'), original);
-  let exported; h.S.download = text => { exported = JSON.parse(text); };
-  h.S.exportGame(h.game);
-  assert.equal(JSON.parse(exported.body).clock.m, 2);
+  let exported; h.S.download = data => { exported = data; };
+  await h.S.exportGame(h.game);
+  assert.equal(JSON.parse(JSON.parse(await unpackExport(h, exported)).body).clock.m, 2);
   assert.equal((await h.S.load(first.slotId)).clock.m, 1);
 }
 
@@ -229,9 +237,11 @@ for (const indexFailure of [false, true]) {
   const bytes = h.data.get(key); h.connections[0].close();
   await checkLoad(h, first.slotId);
   h.connections.at(-1).close();
-  let exported; h.S.download = text => { exported = text; };
+  let exported; h.S.download = data => { exported = data; };
   await h.S.exportSlot(first.slotId);
-  assert.equal(exported, bytes); assert.equal(h.data.get(key), bytes);
+  // Star：导出为 .msmf；解包后正文应与存档正文一致
+  const unp = JSON.parse(await unpackExport(h, exported)), stored = JSON.parse(bytes);
+  assert.deepEqual(unp, stored); assert.equal(h.data.get(key), bytes);
 }
 
 // A store that never fires an event must release the UI and subsequent operations.
@@ -372,9 +382,9 @@ for (const indexFailure of [false, true]) {
   assert.ok(upgraded.__backupSlot);
   assert.equal(h.data.get(h.S.slotInfo(upgraded.__backupSlot).key), original);
   let exported;
-  h.S.download = text => { exported = text; };
+  h.S.download = data => { exported = data; };
   await h.S.exportSlot(first.slotId);
-  const renamed = JSON.parse(JSON.parse(exported).body);
+  const renamed = JSON.parse(JSON.parse(await unpackExport(h, exported)).body);
   assert.equal(renamed.meta.name, upgraded.meta.name);
   assert.equal(renamed.meta.mapVersion, 1);
   assert.equal(renamed.mapUpgrade, undefined);
@@ -416,9 +426,9 @@ for (const indexFailure of [false, true]) {
   assert.equal(h.data.get(h.S.slotInfo(loaded.__backupSlot).key), raw);
   assert.equal(h.data.get(slot.key), raw);
   let exported;
-  h.S.download = text => { exported = text; };
+  h.S.download = data => { exported = data; };
   await h.S.exportSlot(slot.slotId);
-  assert.equal(h.S.parseEnvelope(exported).payload.clock.y, 2004);
+  assert.equal(h.S.parseEnvelope(await unpackExport(h, exported)).payload.clock.y, 2004);
   await h.S.exportSlot(slot.slotId, true);
   assert.equal(exported, raw);
   const index = JSON.parse(h.memory.get('cm1.index'));
