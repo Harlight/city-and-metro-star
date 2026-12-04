@@ -15,7 +15,7 @@
 Thumbs.db
 
 # Generated deployment files and tooling
-dist/
+dist*/
 node_modules/
 .wrangler/
 .tools/
