@@ -946,6 +946,27 @@
       const pick = function (i0, i1) { const out = []; let last = cum[i0]; for (let i = i0 + 1; i < i1; i++) { if (cum[i] - cum[i0] < 0.8 || cum[i1] - cum[i] < 0.8) continue; if (cum[i] - last >= 1.6) { out.push([pts[i][0], pts[i][1]]); last = cum[i]; } } return out; };
       before = pick(0, si); after = pick(si + 1, pts.length - 1); curve = undefined;
     }
+    // 重建自校验（玩家反馈「插站后线路打结」）：插站后两段各自重建几何，若与原线偏差过大（发卡弯处转弯点分边错、
+    // 平滑曲线重建走样等），就在相邻的分法里挑偏差最小的一种。偏差小时保持现行算法，行为完全不变
+    if (bends.length && g.pts.length > 8) {
+      const A0 = [net.stations[seg.a].x, net.stations[seg.a].y], B0 = [net.stations[seg.b].x, net.stations[seg.b].y];
+      const ref = []; for (let i = 0; i < g.pts.length; i += 3) ref.push(g.pts[i]);
+      const segDist = function (p, a, b) { const vx = b[0] - a[0], vy = b[1] - a[1], wx = p[0] - a[0], wy = p[1] - a[1]; const L = vx * vx + vy * vy; if (L < 1e-9) return Math.hypot(wx, wy); let t = (wx * vx + wy * vy) / L; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(wx - t * vx, wy - t * vy); };
+      const polyDev = function (X, Y) { let m = 0; for (const p of X) { let dm = Infinity; for (let i = 0; i + 1 < Y.length; i++) { const dd = segDist(p, Y[i], Y[i + 1]); if (dd < dm) dm = dd; } if (dm > m) m = dm; } return m; };
+      const evalGeom = function (fromPt, bl, toPt, cv) { const c = [[fromPt[0], fromPt[1]]].concat(bl.map(function (p) { return [p[0], p[1]]; }), [[toPt[0], toPt[1]]]); c.plat = false; if (cv === 'smooth') c.smooth = true; return M.geomFromControl(c, seg.type, city).pts; };
+      const devOf = function (c) { const p1 = evalGeom(A0, c.b, [px, py], c.c), p2 = evalGeom([px, py], c.a, B0, c.c); const comb = p1.concat(p2.slice(1)); return Math.max(polyDev(comb, ref), polyDev(ref, comb)); };
+      const cands = [{ b: before, a: after, c: curve }];
+      if (seg.curve !== 'smooth') {
+        for (const nb2 of [nb - 1, nb + 1]) { const v = U.clamp(nb2, 0, bends.length); if (v !== nb) cands.push({ b: bends.slice(0, v), a: bends.slice(v), c: curve }); }
+      } else {
+        // 平滑曲线备选：转弯点按跨度直接分给两段并保留平滑线形（控制柄不变，曲线自然贴近原线）
+        cands.push({ b: bends.slice(0, nb), a: bends.slice(nb), c: 'smooth' });
+      }
+      const dCur = devOf(cands[0]);
+      let best = cands[0], bd = dCur;
+      for (let i = 1; i < cands.length; i++) { const dv = devOf(cands[i]); if (dv < bd) { bd = dv; best = cands[i]; } }
+      if (best !== cands[0] && dCur > 0.5 && bd < dCur * 0.6) { before = best.b; after = best.a; curve = best.c === 'smooth' ? 'smooth' : undefined; }
+    }
     const co = M.coTrackSegs(net, seg);   // 共线轨道上插站：共用这段轨道的线路一起停靠新站
     const railSource = function (s) {
       if (!s.tk) return null;

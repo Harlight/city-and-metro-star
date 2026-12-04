@@ -1150,12 +1150,22 @@
     const g = game(); if (!g || !root) return;
     M.withSegIndex([g.net, g.draft && g.draft.net], function () { renderNow(keepView); });
   }
+  // 重建签名缓存（玩家反馈「打开线网图卡」）：线网与显示模式都没变时（关闭后再开、跨月刷新）直接复用已绘制的 DOM，
+  // 排版与水系变形只在真正变化时才算一遍
+  let lastSig = null;
+  function renderSig(g, net, hasDraft) {
+    return [g.id, useDraft, geographic, showTerrain, g.clock.y, g.clock.m, hasDraft ? g.draft.ver : g.buildSeq,
+      Object.keys(net.segments).length, Object.keys(net.stations).length, CM.NetReplay && CM.NetReplay.playing ? 'r' : '', window.innerWidth].join('|');
+  }
   function renderNow(keepView) {
     const g = game(); if (!g || !root) return;
     const savedView = keepView && view ? Object.assign({}, view) : null;
     const hasDraft = !!(g.draft && g.draftEval() && g.draftEval().changed);
     if (!hasDraft) useDraft = false;
     const net = useDraft && g.draft ? g.draft.net : g.net;
+    const sig = renderSig(g, net, hasDraft);
+    if (!keepView && sig === lastSig && root.childElementCount) return;   // 内容没变，复用现有画面
+    lastSig = sig;
     if (CM.NetReplay) CM.NetReplay.stop(true);
     root.innerHTML = '';
     root.appendChild(h('style', { html: mapCSS() }));
@@ -1227,7 +1237,7 @@
         requestAnimationFrame(function () { setTimeout(function () { if (job === openJob && NetMap.isOpen()) render(); }, 0); });
       } else render();
     },
-    close: function () { tgt = null; ++openJob; if (CM.NetReplay) CM.NetReplay.stop(true); if (root) { root.classList.add('hidden'); root.innerHTML = ''; } },
+    close: function () { tgt = null; ++openJob; if (CM.NetReplay) CM.NetReplay.stop(true); if (root) root.classList.add('hidden'); },   // DOM 保留：签名未变时重开直接复用
     exportPNG: function () { exportPNG(); },
     paper: function () { return palette().paper; },
     // 当前线网的线路图缩略图（城市总评的海报用）：不打开窗口，也不改变窗口里正在看的内容
