@@ -19,11 +19,12 @@ if(errors.length)throw Error('Browser errors:\n'+[...new Set(errors)].join('\n')
 async function runMobileChecks({evaluate:E,send,screenshot,delay,task,fs,path,until}){
  const inputOnly=!!(process.env.CM_MOBILE_INPUT_ONLY||process.env.CM_MOBILE_PATCH_ONLY),report={scope:process.env.CM_MOBILE_PATCH_ONLY?'patch and input':inputOnly?'input':process.env.CM_MOBILE_FAST?'panels and input':'all',groups:[],states:0,hits:0};
  await E('(()=>{const s=document.createElement("style");s.id="mobile-test-motion";s.textContent="*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}";document.head.appendChild(s);return true})()');
- await E(`window.mobileAudit=function(selector,required){const ui=CM.ui,v=ui.viewport(),out={hits:0,bad:[]},rname=e=>e.getAttribute('data-act')||e.getAttribute('aria-label')||e.getAttribute('data-tip')||e.textContent.trim().slice(0,30);for(const e of document.querySelectorAll(selector)){if(e.disabled)continue;let visible=true;for(let p=e;p;p=p.parentElement){const s=getComputedStyle(p);if(s.display==='none'||s.visibility==='hidden'||Number(s.opacity)===0){visible=false;break;}}const r=e.getBoundingClientRect(),must=e.matches(required||':not(*)');if(!visible||!r.width||!r.height){if(must)out.bad.push({name:rname(e),reason:'hidden'});continue;}let a={left:Math.max(r.left,v.left),top:Math.max(r.top,v.top),right:Math.min(r.right,v.right),bottom:Math.min(r.bottom,v.bottom)};const modal=e.closest('dialog:modal');for(let p=e.parentElement;p&&p!==modal?.parentElement;p=p.parentElement){const s=getComputedStyle(p),b=p.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(s.overflowX)){a.left=Math.max(a.left,b.left);a.right=Math.min(a.right,b.right);}if(/auto|scroll|hidden|clip/.test(s.overflowY)){a.top=Math.max(a.top,b.top);a.bottom=Math.min(a.bottom,b.bottom);}}if(a.right-a.left<8||a.bottom-a.top<8){if(must)out.bad.push({name:rname(e),reason:'outside',r:[r.x,r.y,r.width,r.height]});continue;}if(must&&(a.right-a.left<r.width-1||a.bottom-a.top<r.height-1))out.bad.push({name:rname(e),reason:'clipped',r:[r.x,r.y,r.width,r.height],a});const n=document.elementFromPoint((a.left+a.right)/2,(a.top+a.bottom)/2);out.hits++;if(n!==e&&!e.contains(n))out.bad.push({name:rname(e),reason:'covered',point:[(a.left+a.right)/2,(a.top+a.bottom)/2],a,by:n?.closest('button,aside,nav,.ops-pop,#layerPanel')?.outerHTML.slice(0,150)||n?.tagName,r:[r.x,r.y,r.width,r.height]});}if(selector.includes('#coach')){const c=document.getElementById('coach'),t=document.getElementById('coachTip');if(c&&t&&getComputedStyle(t).visibility!=='hidden'&&getComputedStyle(t).display!=='none'){const a=c.getBoundingClientRect(),b=t.getBoundingClientRect();if(a.width&&b.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)out.bad.push({name:'tutorial hint',reason:'covers tutorial card'});}}if(selector.includes('#hudTop')){const x=ui.pills.money.v,r=x.getBoundingClientRect(),m=ui.top.querySelector('.metrics').getBoundingClientRect();if(r.width&&(x.scrollWidth>x.clientWidth+1||r.right>m.right+1||r.left<m.left-1))out.bad.push({name:'funds text',reason:'clipped',width:x.clientWidth,needed:x.scrollWidth});}if(selector.includes('#hudTop')){const sb=ui.scaleBar;if(sb&&sb.offsetWidth&&getComputedStyle(sb).opacity!=='0'&&getComputedStyle(sb).visibility!=='hidden'){const a=sb.getBoundingClientRect();for(const b of document.querySelectorAll('#toolbar,.br-dock,#hudTop,#rightPanel,#coach,#legendCard,#dock')){const st=getComputedStyle(b);if(st.display==='none'||st.visibility==='hidden'||st.opacity==='0')continue;const r=b.getBoundingClientRect();if(r.width&&r.height&&a.left<r.right-1&&a.right>r.left+1&&a.top<r.bottom-1&&a.bottom>r.top+1)out.bad.push({name:'scale bar',reason:'overlaps '+b.id});}}}return out};true`);
+ await E(`window.mobileAudit=function(selector,required){const ui=CM.ui,v=ui.viewport(),out={hits:0,bad:[]},rname=e=>e.getAttribute('data-act')||e.getAttribute('aria-label')||e.getAttribute('data-tip')||e.textContent.trim().slice(0,30);for(const e of document.querySelectorAll(selector)){if(e.disabled)continue;let visible=true;for(let p=e;p;p=p.parentElement){const s=getComputedStyle(p);if(s.display==='none'||s.visibility==='hidden'||Number(s.opacity)===0){visible=false;break;}}const r=e.getBoundingClientRect(),must=e.matches(required||':not(*)');if(!visible||!r.width||!r.height){if(must)out.bad.push({name:rname(e),reason:'hidden'});continue;}let a={left:Math.max(r.left,v.left),top:Math.max(r.top,v.top),right:Math.min(r.right,v.right),bottom:Math.min(r.bottom,v.bottom)};const modal=e.closest('dialog:modal');for(let p=e.parentElement;p&&p!==modal?.parentElement;p=p.parentElement){const s=getComputedStyle(p),b=p.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(s.overflowX)){a.left=Math.max(a.left,b.left);a.right=Math.min(a.right,b.right);}if(/auto|scroll|hidden|clip/.test(s.overflowY)){a.top=Math.max(a.top,b.top);a.bottom=Math.min(a.bottom,b.bottom);}}if(a.right-a.left<8||a.bottom-a.top<8){if(must)out.bad.push({name:rname(e),reason:'outside',r:[r.x,r.y,r.width,r.height]});continue;}if(must&&(a.right-a.left<r.width-1||a.bottom-a.top<r.height-1))out.bad.push({name:rname(e),reason:'clipped',r:[r.x,r.y,r.width,r.height],a});const n=document.elementFromPoint((a.left+a.right)/2,(a.top+a.bottom)/2);out.hits++;if(n!==e&&!e.contains(n))out.bad.push({name:rname(e),reason:'covered',point:[(a.left+a.right)/2,(a.top+a.bottom)/2],a,by:n?.closest('button,aside,nav,#layerPanel')?.outerHTML.slice(0,150)||n?.tagName,r:[r.x,r.y,r.width,r.height]});}if(selector.includes('#coach')){const c=document.getElementById('coach'),t=document.getElementById('coachTip');if(c&&t&&getComputedStyle(t).visibility!=='hidden'&&getComputedStyle(t).display!=='none'){const a=c.getBoundingClientRect(),b=t.getBoundingClientRect();if(a.width&&b.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)out.bad.push({name:'tutorial hint',reason:'covers tutorial card'});}}if(selector.includes('#hudTop')){const x=ui.pills.money.v,r=x.getBoundingClientRect(),m=ui.top.querySelector('.metrics').getBoundingClientRect();if(r.width&&(x.scrollWidth>x.clientWidth+1||r.right>m.right+1||r.left<m.left-1))out.bad.push({name:'funds text',reason:'clipped',width:x.clientWidth,needed:x.scrollWidth});}if(selector.includes('#hudTop')){const sb=ui.scaleBar;if(sb&&sb.offsetWidth&&getComputedStyle(sb).opacity!=='0'&&getComputedStyle(sb).visibility!=='hidden'){const a=sb.getBoundingClientRect();for(const b of document.querySelectorAll('#toolbar,.br-dock,#hudTop,#rightPanel,#coach,#legendCard,#dock')){const st=getComputedStyle(b);if(st.display==='none'||st.visibility==='hidden'||st.opacity==='0')continue;const r=b.getBoundingClientRect();if(r.width&&r.height&&a.left<r.right-1&&a.right>r.left+1&&a.top<r.bottom-1&&a.bottom>r.top+1)out.bad.push({name:'scale bar',reason:'overlaps '+b.id});}}}return out};true`);
  const audit=async(label,sel='#hudTop button,#toolbar button,.br-dock button,#dock button',must='#toolbar button,.br-dock button')=>{let r=await E('mobileAudit('+JSON.stringify(sel)+','+JSON.stringify(must)+')');if(r.bad.length){await delay(350);r=await E('mobileAudit('+JSON.stringify(sel)+','+JSON.stringify(must)+')');}report.states++;report.hits+=r.hits;if(r.bad.length){await screenshot('failure');throw Error(label+' '+JSON.stringify(r.bad));}};
  const tap=async(exp)=>{const p=await E('(()=>{const r=('+exp+').getBoundingClientRect();const p={x:r.x+r.width/2,y:r.y+r.height/2},n=document.elementFromPoint(p.x,p.y);if(!r.width||!r.height||!(n===('+exp+')||('+exp+').contains(n)))throw Error("Touch target covered: "+('+JSON.stringify(exp)+')+" by "+n?.outerHTML.slice(0,160));return p})()');await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await delay(80);};
  const wait=async()=>{await send('Page.bringToFront');await E('CM.ui.layoutHud();CM.ui.measureLayout();true');await delay(180);await E('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))');};
  const sizes=[[320,568],[360,740],[375,667],[390,844],[430,932],[568,320],[667,375],[844,390]],langs=['zh-CN','zh-TW','en'];
+ await runBuildOptionsChecks({E,send,tap,wait,audit,delay});
  if(process.env.CM_MOBILE_GESTURES_ONLY){await runGestureChecks({E,send,tap,wait,audit,delay,until});await fs.writeFile(path.join(task,'report.json'),JSON.stringify(report));return;}
  await runGestureChecks({E,send,tap,wait,audit,delay,until});
  await runNewsChecks({E,send,tap,wait,audit,screenshot,langs});
@@ -40,11 +41,21 @@ async function runMobileChecks({evaluate:E,send,screenshot,delay,task,fs,path,un
  }
  if(!inputOnly)console.log('PASS draft, details and layers');
  await E('CM.game.cancelDraft();CM.ui.tools.setTool("select");CM.ui.closePanel(true);true');
- // Overload notice uses the remaining map area, including safe insets and zoom.
- if(!inputOnly)for(const lang of langs)for(const[w,h]of[[320,568],[390,844],[568,320],[844,390]]){
-  await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:true});await E('CM.Settings.set("language",'+JSON.stringify(lang)+');CM.Settings.set("uiScale",1.15);CM.ui.showOpsPop({kind:"station",id:layoutStation,level:"bad",title:"车站持续过载",sub:"高峰负荷超过设计容量，需要升级或分流"});true');await wait();await audit([lang,w,h,'overload notice'].join('/'),'#toolbar button,.br-dock button,.ops-pop button','#toolbar button,.br-dock button');await E('CM.ui._opsPop.scrollTop=CM.ui._opsPop.scrollHeight;true');await audit('overload actions at bottom','.ops-pop button');await E('CM.ui.hideOpsPop();true');
+ // Overload reminders open the task inbox, where all actions remain reachable.
+ if(!inputOnly){
+  await E('window.originalOpsScan=CM.OpsAlerts.scan;window.layoutAlert={key:"s:layout",kind:"station",id:layoutStation,level:"bad",title:"车站持续过载",sub:"高峰负荷超过设计容量，需要升级或分流"};CM.OpsAlerts.scan=()=>[layoutAlert];CM.game.opsNote={streak:{"s:layout":2},snooze:{},lastPop:0,ym:CM.game.ym()};true');
+  for(const lang of langs)for(const[w,h]of[[320,568],[390,844],[568,320],[844,390]]){
+   await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:true});
+   await E('CM.Settings.set("language",'+JSON.stringify(lang)+');CM.Settings.set("uiScale",1.15);CM.ui.toasts.replaceChildren();CM.ui.showOpsPop(layoutAlert);true');
+   await wait();await audit([lang,w,h,'overload reminder'].join('/'),'#toolbar button,.br-dock button,.toast-act','#toolbar button,.br-dock button');
+   await tap('document.querySelector(".toast-act")');
+   if(!await E('CM.ui.taskTab==="todo"&&!!document.querySelector(".td-item.lv-urgent .td-acts button")'))throw Error('Overload did not open the task inbox');
+   await wait();await audit('overload inbox actions','.td-acts button');
+   await E('CM.ui.closePanel(true);true');
+  }
+  await E('CM.OpsAlerts.scan=window.originalOpsScan;delete window.originalOpsScan;delete window.layoutAlert;delete CM.game.opsNote;CM.ui._todoCnt=null;true');
+  console.log('PASS overload reminder and task inbox actions');
  }
- if(!inputOnly)console.log('PASS overload notice');
  await send('Emulation.setDeviceMetricsOverride',{width:375,height:667,deviceScaleFactor:1,mobile:true});await E('CM.Settings.set("language","en");CM.Settings.set("uiScale",1.15);for(const[k,v]of Object.entries({"--safe-top":"24px","--safe-bottom":"24px","--safe-left":"18px","--safe-right":"18px"}))document.documentElement.style.setProperty(k,v);true');await wait();await audit('safe area with enlarged UI');await screenshot('after-safe-area');
  await E('for(const k of ["--safe-top","--safe-bottom","--safe-left","--safe-right"])document.documentElement.style.removeProperty(k);CM.Settings.set("uiScale",1);true');
  // App switches and immersive restore are real pointer targets.
@@ -179,6 +190,52 @@ async function runPatchChecks({E,send,tap,wait,audit,until,delay,screenshot,repo
   report.patchScale=true;console.log('PASS physical scale in both views/grid units and Beijing terminal previews');
 }
 
+async function runBuildOptionsChecks({E,send,tap,wait,audit,delay}) {
+ const opts='CM.ui.toolopts', finish='#toolopts [data-act="build.finish"]';
+ const essentials='#toolbar button,.br-dock button,#draftbar button,#rightPanel .p-head button:last-child,'+finish;
+ await E(`(()=>{
+  const g=CM.game,ui=CM.ui,t=ui.tools,id=Object.keys(g.net.stations)[0];
+  CM.Settings.set("language","en");CM.Settings.set("uiScale",1.15);CM.Settings.set("grid",true);
+  g.edit(n=>{const s=n.stations[id];s.size=s.size==="L"?"M":"L";});
+  t.setTool("line");t.chain=id;t.lineChoice="new";ui.renderToolOpts();
+  ui.openPage("station",id,{root:true});ui.toasts.replaceChildren();return true;
+ })()`);
+ for(const [width,height,mobile] of [[1000,650,false],[320,568,true],[568,250,true]]){
+  await send('Emulation.setTouchEmulationEnabled',{enabled:mobile});
+  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});await wait();
+  const size=await E(`(()=>{
+   const e=${opts},r=e.getBoundingClientRect(),toolbar=CM.ui.toolbar.getBoundingClientRect(),draft=CM.ui.draftbar.getBoundingClientRect();
+   const rows=e.lastElementChild.getBoundingClientRect().top-e.firstElementChild.getBoundingClientRect().top;
+   return {width:e.clientWidth,height:r.height,extraWidth:e.scrollWidth-e.clientWidth,extraHeight:e.scrollHeight-e.clientHeight,rowSpan:rows,
+    overlap:draft.bottom>r.top+1&&draft.left<r.right-1,toolbarGap:toolbar.top-r.bottom,
+    hud:[...CM.ui.top.children].map(x=>[x.className,x.getBoundingClientRect().height]),hudBottom:CM.ui.top.getBoundingClientRect().bottom,
+    optsTop:r.top,draft:[draft.top,draft.height],panel:[CM.ui.right.getBoundingClientRect().top,CM.ui.right.getBoundingClientRect().bottom]};
+  })()`);
+  if(!size.width||size.height<34||size.extraWidth>1||size.overlap||size.toolbarGap<4||(!mobile&&size.extraHeight>1)||size.rowSpan<20)throw Error('Construction toolbar layout '+width+'×'+height+' '+JSON.stringify(size));
+  await audit('construction with station details '+width+'×'+height+' '+JSON.stringify(size),'#hudTop button,'+essentials,essentials);
+  for(const selector of ['#toolopts select','#toolopts [data-act="view.gridSnap"]']){
+   await E(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:"nearest"});true`);
+   await audit('lower construction option '+width+'×'+height,selector,selector);
+  }
+  await E(`${opts}.scrollTop=0;true`);
+  if(mobile&&size.extraHeight>8){
+   const point=await E(`(()=>{const r=${opts}.getBoundingClientRect();return{x:r.left+r.width/2,y:r.bottom-10,id:41}})()`);
+   await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+   for(let i=1;i<=5;i++)await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...point,y:point.y-i*16}]});
+   await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await delay(280);
+   if(!await E(`${opts}.scrollTop>8`))throw Error('Construction options did not scroll by touch');
+   const snap='document.querySelector("#toolopts [data-act=\'view.gridSnap\']")';
+   await E(`${snap}.scrollIntoView({block:"nearest"});true`);await tap(snap);
+   if(!await E(`${opts}.scrollTop>8`))throw Error('Updating a construction option reset its scroll position');
+   await E(`${opts}.scrollTop=0;true`);
+  }
+ }
+ await tap(`document.querySelector(${JSON.stringify(finish)})`);
+ if(await E('!!CM.ui.tools.chain'))throw Error('Finishing from the wrapped toolbar did not end the drawing chain');
+ await E('CM.game.cancelDraft();CM.ui.closePanel(true);CM.ui.tools.setTool("select");CM.Settings.set("grid",false);CM.Settings.set("gridSnap",false);CM.ui.toasts.replaceChildren();true');
+ console.log('PASS wrapped construction options, draft and toolbar hit targets, short landscape details and touch scrolling');
+}
+
 async function runGestureChecks({E,send,tap,wait,audit,delay,until}) {
  const touch=(type,touchPoints)=>send('Input.dispatchTouchEvent',{type,touchPoints});
  await E('CM.ui.closePanel(true);CM.Settings.set("language","en");CM.Settings.set("uiScale",1.15);true');
@@ -282,7 +339,7 @@ async function runFinanceChecks({E,send,tap,wait,audit,until,delay}) {
  const X='document.querySelector(".mc-fin-table")';
  await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:true});await wait();
  await until('CM.Finance.compute(CM.game).lines.length>0');
- await E('CM.ui.opsApp.go("finance");true');await wait();
+ await E('CM.ui.toasts.replaceChildren();CM.ui.opsApp.go("finance");true');await wait();
  if(await E('Array.from(document.querySelectorAll(".mc-kpi b,.mc-kpi span")).some(e=>e.scrollWidth>e.clientWidth+1)')) throw Error('Finance cards crop their values or descriptions on a narrow screen');
  await E(X+'.scrollIntoView({block:"start"});true');
  const point=await E('(()=>{const r='+X+'.getBoundingClientRect();return{x:r.right-24,y:r.top+70,id:11}})()');

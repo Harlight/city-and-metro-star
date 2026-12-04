@@ -153,7 +153,7 @@
     let any = false;
     if (s.city !== c) {
       msg.base = { W: c.W, H: c.H, N: c.N, FS: c.FS, FW: c.FW, FH: c.FH, BS: c.BS, BW: c.BW, BH: c.BH, uid: c.uid, region: c.region, scenicHost: c.scenicHost, airportBox: c.airportBox, regions: c.regions.map(function (r) { return { scenic: !!r.scenic, relief: r.relief }; }) };
-      s.city = c; s.roads = null; s.geoVer = null; s.terrainVer = null; s.version = null; s.roadVersion = null; s.lk = null; s.facm = undefined; s.mt = undefined; s.viewKey = null; any = true;
+      s.city = c; s.roads = null; s.geoVer = null; s.terrainVer = null; s.version = null; s.roadVersion = null; s.roadGrowthVersion = null; s.lk = null; s.facm = undefined; s.mt = undefined; s.viewKey = null; any = true;
     }
     if (s.roads !== c.roadGroups) {
       // 线程已解码同一份地理数据：道路只发序号与分组（复制全部折线要几百毫秒），新开局第一帧不再卡一下
@@ -164,7 +164,8 @@
       msg.roads = { cls: cls, flags: flags, synthetic: synthetic, wayRoad: wayRoad, wayGroup: wayGroup, extra: extra };
       s.roads = c.roadGroups; any = true;
     }
-    if (s.geoVer !== c.geoVer || s.terrainVer !== c.terrainVer) {
+    const growthChanged = s.roadGrowthVersion !== c.roadGrowthVersion;
+    if (growthChanged || s.geoVer !== c.geoVer || s.terrainVer !== c.terrainVer) {
       msg.terrain = { wmask: c.wmask, bmask: c.bmask, landFrac: c.landFrac, wood: c.wood, terrainVer: c.terrainVer, terrainYear: c.terrainYear, reclaim: c.reclaimWater ? c.reclaimWater() : [] };
       if (s.terrainVer !== c.terrainVer) {
         msg.terrain.wsdf = c.wsdf;
@@ -176,9 +177,12 @@
       msg.cells = { version: c.version, lu: c.lu, street: c.street, taken: c.taken, bh: c.bh, pop: c.pop, jobs: c.jobs, urbanYear: c.urbanYear, protectedId: c.protectedId, landmarkOn: c.landmarkOn };
       s.version = c.version; any = true;
     }
-    if (s.roadVersion !== c.roadVersion) { msg.built = c.roadsBuilt; msg.roadVersion = c.roadVersion; s.roadVersion = c.roadVersion; any = true; }
+    if (growthChanged || s.roadVersion !== c.roadVersion) {
+      msg.built = c.roadsBuilt; msg.roadVersion = c.roadVersion; msg.roadGrowthVersion = c.roadGrowthVersion;
+      s.roadVersion = c.roadVersion; s.roadGrowthVersion = c.roadGrowthVersion; any = true;
+    }
     const LK = c.lockState();
-    if (s.lk !== LK) { msg.lock = { mask: LK.mask, info: LK.info.map(function (f) { return { n: f.n, b: f.b }; }) }; s.lk = LK; any = true; }
+    if (s.lk !== LK) { msg.lock = { mask: LK.mask, over: LK.over, info: LK.info.map(function (f) { return { n: f.n, b: f.b }; }) }; s.lk = LK; any = true; }
     const fm = R._facm && R._facm.city === c ? R._facm : null;
     if (s.facm !== fm) {
       const pick = function (it) { return { lm: it.lm, x: it.x, y: it.y, fac: it.fac }; };
@@ -240,9 +244,12 @@
 
   Renderer.prototype.noteFrameTime = function (ms) { this.lastFrameMs = ms; };
   Renderer.prototype.cacheLimit = function () {
-    const memory = Number(navigator.deviceMemory) || 8;
+    const memory = Number(navigator.deviceMemory);
     const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    return Math.min(CFG.perf.cacheMaxPx, memory <= 2 ? 8e6 : memory <= 4 || touch ? 12e6 : CFG.perf.cacheMaxPx);
+    const base = CFG.perf.cacheMaxPx;
+    if (memory > 0 && memory <= 2) return Math.min(base, 8e6);
+    if (touch || (memory > 0 && memory <= 4)) return Math.min(base, 12e6);
+    return memory >= 8 ? Math.min(base * 2, 48e6) : base;
   };
   Renderer.prototype.adaptDetail = function (dt) {
     const d = this.detail, elapsed = Math.min(0.1, dt || 1 / 60);
@@ -518,6 +525,29 @@
     this.fx.push({ kind: kind, x: x, y: y, o: o, t: -(o.delay || 0), dur: o.dur || FX_DUR[kind] || 1, seed: Math.random() * 1000 });
     if (this.fx.length > 160) this.fx.shift();
   };
+  // 活动开幕和闭幕的烟花随游戏时间播放，暂停时停在当前帧。
+  Renderer.prototype.drawEventFireworks = function (ctx) {
+    const g = this.game, minute = g.clock.minute;
+    if (g.preview || this.z < 8 || minute < 19 * 60 || minute >= 22 * 60 || CM.Settings.reducedMotion()) return;
+    const venues = CM.SimPlan?.fireworks(g); if (!venues) return;
+    const colors = ['#f5bb64', '#ff8c85', '#bcd9ff'], point = {}, offset = (minute - 19 * 60) / 5;
+    ctx.save();
+    for (const [x, y] of venues) {
+      this.P(x, y, 0, point);
+      if (!this.screenVisible(point.x, point.y, 1, 1, 120)) continue;
+      for (let b = 0; b < 3; b++) {
+        const p = (offset + b / 3) % 1, seed = Math.floor(offset + b / 3) + b * 17;
+        const dx = (U.hash2(x | 0, y | 0, seed) - 0.5) * 55, rise = 35 + b * 13;
+        ctx.fillStyle = colors[b]; ctx.globalAlpha = 1 - p;
+        for (let j = 0; j < 16; j++) {
+          const a = Math.PI * 2 * j / 16, r = p * (12 + 21 * U.hash2(j, seed, b));
+          const cx = point.x + dx + Math.cos(a) * r, cy = point.y - rise + Math.sin(a) * r + 15 * p * p;
+          ctx.fillRect(cx, cy, 1.8, 1.8);
+        }
+      }
+    }
+    ctx.restore();
+  };
   Renderer.prototype.fxRing = function (ctx, x, y, rw, h) {
     const tmp = {};
     ctx.beginPath();
@@ -722,7 +752,8 @@
   Renderer.prototype.setUnder = function (on) { this.cam.tu = on ? 1 : 0; };
   Renderer.prototype.clampCam = function () {
     const c = this.cam;
-    c.cx = U.clamp(c.cx, -2, CFG.W + 2); c.cy = U.clamp(c.cy, -2, CFG.H + 2);
+    const b = CM.Twin.camBounds(this.game) || [0, 0, CFG.W, CFG.H];
+    c.cx = U.clamp(c.cx, b[0] - 2, b[2] + 2); c.cy = U.clamp(c.cy, b[1] - 2, b[3] + 2);
   };
   Renderer.prototype.updateCamera = function (dt) {
     const c = this.cam;
@@ -900,6 +931,24 @@
     if (city.roadReclaimMask !== undefined) return city.roadReclaimMask;
     return D.reclaim?.length ? city.reclaimGeom().mask : null;
   }
+  Renderer.prototype.roadTilePath = function (way, box) {
+    const [x0, y0, x1, y1] = box, b = way.bbox;
+    if (b && (b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1)) return null;
+    if (b && b[0] >= x0 && b[1] >= y0 && b[2] <= x1 && b[3] <= y1) return this.featurePath(way, false);
+    const p = way.p, out = new Path2D();
+    let continuous = false, visible = false;
+    for (let i = 2; i < p.length; i += 2) {
+      const ax = p[i - 2], ay = p[i - 1], bx = p[i], by = p[i + 1];
+      if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) {
+        continuous = false;
+        continue;
+      }
+      if (!continuous) out.moveTo(ax, ay);
+      out.lineTo(bx, by);
+      continuous = visible = true;
+    }
+    return visible ? out : null;
+  };
   Renderer.prototype.roadParts = function (city, way) {
     let cache = this._roadParts;
     if (!cache || cache.city !== city || cache.version !== city.terrainVer) {
@@ -958,7 +1007,7 @@
   // 两端都接上已通车道路、总长不足 150 m 的断口可先铺在底图上。
   Renderer.prototype.roadGaps = function (city) {
     const previous = this._roadGaps;
-    if (previous && previous.city === city && previous.road === city.roadVersion && previous.terrain === city.terrainVer) return previous.groups;
+    if (previous && previous.city === city && previous.road === city.roadVersion && previous.growth === city.roadGrowthVersion && previous.terrain === city.terrainVer) return previous.groups;
     const groups = new Set(), endpoints = new Map(), pending = new Map();
     const key = (x, y) => Math.floor(x / 0.08) + ',' + Math.floor(y / 0.08);
     const put = function (x, y) {
@@ -993,7 +1042,7 @@
       });
       if (joined) groups.add(id);
     }
-    this._roadGaps = { city, road: city.roadVersion, terrain: city.terrainVer, groups };
+    this._roadGaps = { city, road: city.roadVersion, growth: city.roadGrowthVersion, terrain: city.terrainVer, groups };
     return groups;
   };
 
@@ -1057,17 +1106,17 @@
     // 林地（真实范围）
     ctx.fillStyle = GROUND.wood;
     const wp = new Path2D();
-    for (const f of Geo.woods) if (inBox(f.bbox, 0.5)) wp.addPath(this.featurePath(f, true));
+    for (const f of Geo.view('woods')) if (inBox(f.bbox, 0.5)) wp.addPath(this.featurePath(f, true));
     ctx.fill(wp, 'nonzero');
     // 风景区山体：雾蓝绿色
     // 逐个填充：风景区内常有嵌套的子景区，合在一条路径里用奇偶规则会互相抵消成空洞
     ctx.fillStyle = GROUND.hill[0]; ctx.globalAlpha = 0.85;
-    for (const f of Geo.reserves) if (inBox(f.bbox, 0.5)) ctx.fill(this.featurePath(f, true), 'evenodd');
+    for (const f of Geo.view('reserves')) if (inBox(f.bbox, 0.5)) ctx.fill(this.featurePath(f, true), 'evenodd');
     ctx.globalAlpha = 1;
     if (CM.Settings.get('lighting') !== false) this.drawTerrainLight(ctx);
     // 公园（真实范围）
     const pp = new Path2D();
-    for (const f of Geo.parks) if (inBox(f.bbox, 0.5)) pp.addPath(this.featurePath(f, true));
+    for (const f of Geo.view('parks')) if (inBox(f.bbox, 0.5)) pp.addPath(this.featurePath(f, true));
     ctx.fillStyle = GROUND.park; ctx.fill(pp, 'nonzero');
     if (lvl >= 16) { ctx.strokeStyle = GROUND.parkEdge; ctx.lineWidth = px * 1.2; ctx.stroke(pp); }
     // 旧机场跑道
@@ -1105,8 +1154,8 @@
       if (city.landmarkOn[k] && CM.Sites.complex(lm) && inBox([lm.x - Math.hypot(lm.w, lm.d) / CFG.CELL_M, lm.y - Math.hypot(lm.w, lm.d) / CFG.CELL_M, lm.x + Math.hypot(lm.w, lm.d) / CFG.CELL_M, lm.y + Math.hypot(lm.w, lm.d) / CFG.CELL_M], 0)) this.drawSiteFloor(ctx, lm);
     }
     // 水系（真实岸线）
-    const wpth = new Path2D(), bankPath = new Path2D();
-    for (const f of Geo.water) if (inBox(f.bbox, 0.5)) { wpth.addPath(this.featurePath(f, true)); bankPath.addPath(this.bankPath(f)); }
+    const wpth = new Path2D(), bankPath = new Path2D(), displayWater = Geo.view('water');
+    for (const f of displayWater) if (inBox(f.bbox, 0.5)) { wpth.addPath(this.featurePath(f, true)); bankPath.addPath(this.bankPath(f)); }
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     // 历史海岸线：尚未填海成陆的区域仍画成水面（单独以 nonzero 填充，避免与海域多边形的奇偶规则抵消）
     // v2.1：填海范围按平滑后的实际水面（city.reclaimWater），岸线只描旧海岸一侧
@@ -1228,8 +1277,10 @@
       }
     }
     // 主要道路（已通车）
-    const ways = city.roadWayBk ? Geo.query(city.roadWayBk, X0 - 0.5, Y0 - 0.5, X1 + 0.5, Y1 + 0.5) : [];
-    const lay = { 1: [], 2: [], 3: [], 4: [] }, links = [], tunnels = [];
+    const pad = Math.max(0.6, px * 2.5 + 0.1);
+    const outer = [X0 - pad, Y0 - pad, X1 + pad, Y1 + pad];
+    const ways = city.roadWayBk ? Geo.query(city.roadWayBk, ...outer) : [];
+    const lay = { 2: [], 3: [], 4: [] }, links = [], tunnels = [];
     const gaps = ways.length ? this.roadGaps(city) : null;
     for (const k of ways) {
       const w = city.roadWays[k];
@@ -1237,11 +1288,20 @@
       const gr = city.roadGroups[w.g], list = gr.flags & 2 ? tunnels : gr.flags & 4 ? links : (lay[gr.cls] || lay[2]);
       for (const part of this.roadParts(city, w)) list.push(part);
     }
-    // 沈阳等地图把居住区道路记为 cls=1：并入支路样式，避免旧版 lay 没有 1 号分组时地面瓦片绘制中断、路网消失。
-    for (const w of lay[1]) st.addPath(this.featurePath(w, false));
-    const path = (arr) => { const p = new Path2D(); for (const w of arr) p.addPath(this.featurePath(w, false)); return p; };
-    const bridgePath = (arr) => { const p = new Path2D(); for (const w of arr) if (city.roadGroups[w.g].flags & 1) p.addPath(this.featurePath(w, false)); return p; };
-    const P2 = path(lay[2]), P3 = path(lay[3]), P4 = path(lay[4]), PL = path(links), PT = path(tunnels);
+    // 把可见道路段汇总一次，路面与桥缘复用；虚线隧道保留整条路径的虚线起点。
+    // （Star：沈阳等地图把居住区道路记为 cls=1，由上方 lay[gr.cls] || lay[2] 兜底并入支路样式。）
+    const path = (arr, clip = true) => {
+      const line = new Path2D(), bridge = new Path2D();
+      for (const w of arr) {
+        const visible = clip ? this.roadTilePath(w, outer) : this.featurePath(w, false);
+        if (!visible) continue;
+        line.addPath(visible);
+        if (city.roadGroups[w.g].flags & 1) bridge.addPath(visible);
+      }
+      return [line, bridge];
+    };
+    const [P2, B2] = path(lay[2]), [P3, B3] = path(lay[3]), [P4, B4] = path(lay[4]);
+    const [PL] = path(links), [PT] = path(tunnels, false);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // 路缘（桥梁加深）
     ctx.strokeStyle = RD.localCase; ctx.lineWidth = Math.max(0.05, px * 2.2); ctx.stroke(st);
@@ -1250,8 +1310,8 @@
     ctx.strokeStyle = RD.expCase; ctx.lineWidth = Math.max(0.065, px * 2.4); ctx.stroke(PL);
     ctx.lineWidth = Math.max(0.16, px * 4.2); ctx.stroke(P4);
     ctx.strokeStyle = RD.bridgeCase;
-    ctx.lineWidth = Math.max(0.12, px * 3.6); ctx.stroke(bridgePath(lay[3])); ctx.stroke(bridgePath(lay[2]));
-    ctx.lineWidth = Math.max(0.17, px * 4.4); ctx.stroke(bridgePath(lay[4]));
+    ctx.lineWidth = Math.max(0.12, px * 3.6); ctx.stroke(B3); ctx.stroke(B2);
+    ctx.lineWidth = Math.max(0.17, px * 4.4); ctx.stroke(B4);
     // 路面
     ctx.strokeStyle = RD.local; ctx.lineWidth = Math.max(0.03, px * 1.1); ctx.stroke(st);
     ctx.strokeStyle = RD.coll; ctx.lineWidth = Math.max(0.055, px * 1.7); ctx.stroke(P2);
@@ -1273,17 +1333,11 @@
       if (it.x < X0 - r || it.x > X1 + r || it.y < Y0 - r || it.y > Y1 + r) continue;
       this.drawLandmark2D(ctx, it.lm, lvl);
     }
-    // 未开放区域：底色与斜线先画在临时图层上，再用按格掩膜（3×3 平均后双线性放大）裁出范围，
-    // 与山体、风景区相邻处是柔和的边缘，不再是一格一格的方块。水面格按所在区域计入（随后按真实岸线裁掉水面）
-    const state = city.lockState();
-    const locked = function (i, j) {
-      const c = U.clamp(j, 0, H - 1) * W + U.clamp(i, 0, W - 1);
-      if (city.landFrac[c] >= 0.5) return state.mask[c];
-      const region = state.info[city.lockRegion(c)];
-      return region.n && !region.b ? 1 : 0;
-    };
+    // 陆地与近岸水面共用平滑后的开放边界。水面只画斜线，保留原有水色。
+    const state = city.lockState(), cover = state.over || state.mask;
+    const locked = function (i, j) { return cover[U.clamp(j, 0, H - 1) * W + U.clamp(i, 0, W - 1)]; };
     let anyLock = false;
-    for (let j = j0; j < j1 && !anyLock; j++) for (let i = i0; i < i1; i++) if (locked(i, j) && city.lu[j * W + i] !== LU.WATER) { anyLock = true; break; }
+    for (let j = j0; j < j1 && !anyLock; j++) for (let i = i0; i < i1; i++) if (locked(i, j)) { anyLock = true; break; }
     if (anyLock) {
       const mw = i1 - i0 + 2, mh = j1 - j0 + 2, mc = makeCanvas(mw, mh), mx = mc.getContext('2d'), img = mx.createImageData(mw, mh), d = img.data;
       for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
@@ -1299,18 +1353,28 @@
       // 先画区域遮罩，再分别扣除现代水面、历史水面与河道。
       // 矩形叠加水面不能用 nonzero 作反向裁剪；改回 evenodd 也会让重叠水面相互抵消。
       lx.fillStyle = TH.lockFill; lx.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+      // 先合成不透明的水域遮罩，再统一扣除，避免重复混合留下抗锯齿色边。
+      const water = makeCanvas(cv.width, cv.height), wx = water.getContext('2d');
+      wx.setTransform(tf); wx.fillStyle = wx.strokeStyle = '#000'; wx.lineCap = wx.lineJoin = 'round';
+      wx.fill(wpth, 'nonzero');
+      // 平滑岸线可能向内移动少量。原始水域也从锁区遮罩扣除，保留近岸的水陆规则。
+      if (displayWater.some((f, i) => f !== Geo.water[i] && inBox(Geo.water[i].bbox, 0.5))) {
+        const original = new Path2D();
+        for (const f of Geo.water) if (inBox(f.bbox, 0.5)) original.addPath(this.featurePath(f, true));
+        wx.fill(original, 'nonzero');
+      }
+      if (anyRc) wx.fill(rpth, 'nonzero');
+      for (const l of Geo.waterLines) {
+        const width = Math.max(l.w, px * 1.5);
+        if (!inBox(l.bbox, width / 2 + px)) continue;
+        wx.lineWidth = width; wx.stroke(this.featurePath(l, false));
+      }
+      lx.save(); lx.setTransform(1, 0, 0, 1, 0, 0);
+      lx.globalCompositeOperation = 'destination-out'; lx.drawImage(water, 0, 0); lx.restore();
       lx.strokeStyle = TH.lockHatch; lx.lineWidth = Math.max(px, 0.04);
       lx.beginPath();
       for (let k = Math.floor((X0 + Y0) / 0.6) * 0.6; k < X1 + Y1; k += 0.6) { lx.moveTo(k - Y0, Y0); lx.lineTo(k - Y1, Y1); }
       lx.stroke();
-      lx.globalCompositeOperation = 'destination-out'; lx.fillStyle = '#000'; lx.fill(wpth, 'nonzero');
-      if (anyRc) lx.fill(rpth, 'nonzero');
-      lx.strokeStyle = '#000'; lx.lineCap = 'round'; lx.lineJoin = 'round';
-      for (const l of Geo.waterLines) {
-        const width = Math.max(l.w, px * 1.5);
-        if (!inBox(l.bbox, width / 2 + px)) continue;
-        lx.lineWidth = width; lx.stroke(this.featurePath(l, false));
-      }
       lx.globalCompositeOperation = 'destination-in'; lx.imageSmoothingEnabled = true; lx.imageSmoothingQuality = 'high';
       lx.drawImage(mc, 0, 0, mw, mh, i0 - 1, j0 - 1, mw, mh);
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(layer, 0, 0); ctx.restore();
@@ -3094,6 +3158,72 @@
   };
 
   // ---------------- 每帧绘制 ----------------
+  // 用同一套网页地面画法逐块补全邻城，只在对方属地和本图图幅外绘制。
+  Renderer.prototype.drawTwinGround = function (ctx, alpha) {
+    const g = this.game, nb = g.twin?.nb;
+    if (!nb) return;
+    const v = this.view, x0 = Math.max(0, Math.floor(v.x0 - nb.ox)), y0 = Math.max(0, Math.floor(v.y0 - nb.oy));
+    const x1 = Math.min(nb.W, Math.ceil(v.x1 - nb.ox)), y1 = Math.min(nb.H, Math.ceil(v.y1 - nb.oy));
+    if (x0 >= x1 || y0 >= y1) return;
+    const theme = this.themeName + ':' + (CM.Settings.get('lighting') !== false);
+    let cache = nb.webGround;
+    if (!cache || cache.theme !== theme) {
+      const clip = new Path2D(), W = g.city.W, H = g.city.H;
+      const belongs = (i,j) => {
+        const x=i+nb.ox,y=j+nb.oy;
+        return x < 0 || y < 0 || x >= W || y >= H || nb.mask[y*W+x];
+      };
+      for (let j = 0; j < nb.H; j++) {
+        let i = 0;
+        while (i < nb.W) {
+          if (!belongs(i,j)) { i++; continue; }
+          const start = i++;
+          while (i < nb.W && belongs(i,j)) i++;
+          clip.rect(start, j, i-start, 1);
+        }
+      }
+      const painter = Object.create(Renderer.prototype);
+      painter.game = { city: nb.city, clock: nb.clock, mapId: nb.map };
+      painter.th = this.th;
+      painter.geoPaths = new WeakMap();
+      const base = makeCanvas(nb.W,nb.H), x = base.getContext('2d');
+      x.fillStyle = GROUND.land; x.fillRect(0,0,nb.W,nb.H);
+      for (let c = 0; c < nb.city.N; c++) {
+        const type = nb.city.lu[c];
+        x.fillStyle = type === LU.WATER ? GROUND.water : type === LU.HILL ? GROUND.hill[0] : nb.city.street[c] ? GROUND.urban[type] || GROUND.land : GROUND.land;
+        x.fillRect(c % nb.W, Math.floor(c / nb.W), 1, 1);
+      }
+      cache = nb.webGround = { theme, clip, painter, base, belongs, tiles:new Map(), coverage:new Map() };
+    }
+    ctx.save(); ctx.translate(nb.ox, nb.oy); ctx.clip(cache.clip); ctx.globalAlpha = alpha;
+    ctx.drawImage(cache.base, 0, 0);
+    const tileSize = 24, scale = this.z >= 13 ? 12 : 4, missing = [];
+    for (let y = Math.floor(y0 / tileSize) * tileSize; y < y1; y += tileSize) {
+      for (let x = Math.floor(x0 / tileSize) * tileSize; x < x1; x += tileSize) {
+        const area = x + ':' + y;
+        if (!cache.coverage.has(area)) {
+          let visible = false;
+          for (let j=y; j<Math.min(nb.H,y+tileSize)&&!visible; j++) for(let i=x;i<Math.min(nb.W,x+tileSize);i++) if(cache.belongs(i,j)){visible=true;break;}
+          cache.coverage.set(area,visible);
+        }
+        if (!cache.coverage.get(area)) continue;
+        const key = scale + ':' + area, cv = cache.tiles.get(key);
+        if (cv) ctx.drawImage(cv, x, y, cv.width / scale, cv.height / scale);
+        else missing.push({ key, x, y });
+      }
+    }
+    ctx.restore();
+    if (!missing.length || g.jumping || g.pending || this.interacting) return;
+    missing.sort((a,b) => Math.hypot(a.x + 12 + nb.ox - this.cam.cx, a.y + 12 + nb.oy - this.cam.cy) -
+      Math.hypot(b.x + 12 + nb.ox - this.cam.cx, b.y + 12 + nb.oy - this.cam.cy));
+    const { key, x, y } = missing[0], w = Math.min(tileSize, nb.W - x), h = Math.min(tileSize, nb.H - y);
+    const tile = makeCanvas(w * scale, h * scale), paint = tile.getContext('2d');
+    paint.setTransform(scale,0,0,scale,-x*scale,-y*scale);
+    CM.Twin.withPartner(g, () => cache.painter.drawGround(paint,x,y,x+w,y+h,scale), true);
+    if (cache.tiles.size >= 176) cache.tiles.delete(cache.tiles.keys().next().value);
+    cache.tiles.set(key,tile);
+  };
+
   Renderer.prototype.render = function (dt, ui) {
     const frameStart = performance.now();
     this.frame++; this.time += dt; this.dt = dt;
@@ -3171,7 +3301,9 @@
         if (e.lvl !== lvl) ctx.restore();
       }
     }
-    // 矢量底图：配准到世界格网，叠在矢量地面之上；线路、建筑与标注仍按原顺序绘制在其上
+    // 广佛双城：绘制相邻城地面（上游 v3.1）
+    this.drawTwinGround(ctx, groundAlpha);
+    // Star 矢量底图：配准到世界格网，叠在矢量地面之上；线路、建筑与标注仍按原顺序绘制在其上
     if (this.showReal && this.realImg && this.realImg.complete && this.realImg.naturalWidth) {
       setWorld();
       ctx.save();
@@ -3272,6 +3404,7 @@
     this.drawMetro(ctx, ui);
     if (t > 0.05 && this.layer === "none") this.drawStationModels(ctx, g.draft && g.draft.compiled || g.compiled, under);
     this.drawVirtualNodes(ctx, g.draft && g.draft.compiled || g.compiled, ui, under);
+    CM.Twin.draw(this, ctx, (1 - under) * (1 - this.layerFade));
     CM.CityLink.draw(this, ctx, (1 - under) * (1 - this.layerFade));
     this.drawPortals(ctx, (1 - under) * (1 - this.layerFade));
     if (CM.BgTransit && this.game === CM.game) CM.BgTransit.draw2D(ctx, this, agentAlpha);
@@ -3282,6 +3415,7 @@
     if (this.layer === 'gap') this.drawGapOverload(ctx);
     if (this.layer === 'fac' || this.layer === 'gap') this.drawFacilities(ctx);
     if (this.fx.length) this.drawFx(ctx, dt);
+    if (under < 0.5) this.drawEventFireworks(ctx);
     if (under < 0.5) this.drawAtmosphere(ctx);
     // ---- 标注 ----
     this.drawLabels(ctx, ui);
@@ -3451,22 +3585,10 @@
     const g = this.game, mnet = g.model && g.model.net, sig = this.themeName + '|' + 'standard' + '|' + AX.flag() + '|' + this.dpr;
     let rs = ix.rs;
     if (rs && rs.mnet === mnet && rs.sig === sig) return rs;
-    // 站外换乘：两座不同线路的运营车站之间可步行换乘（虚线连接，两站都按换乘站标示）
     const xfer = new Set(), xLinks = [];
-    if (mnet && mnet.acc) {
-      const MC = mnet.C;
-      for (const tr of mnet.acc.transfers) {
-        if (tr.a > tr.b) continue;
-        const ia = C.sIndex.get(MC.stations[tr.a].id), ib = C.sIndex.get(MC.stations[tr.b].id);
-        if (ia === undefined || ib === undefined) continue;
-        // 草案里已移动的车站不能继续沿用原位置的换乘结果。
-        if(U.dist(C.stations[ia].x,C.stations[ia].y,MC.stations[tr.a].x,MC.stations[tr.a].y)>1e-7||U.dist(C.stations[ib].x,C.stations[ib].y,MC.stations[tr.b].x,MC.stations[tr.b].y)>1e-7)continue;
-        const la = C.stationLines[ia], lb = C.stationLines[ib];
-        if (!la.size || !lb.size) continue;
-        let share = false; la.forEach(function (l) { if (lb.has(l)) share = true; });
-        if (share) continue;
-        xfer.add(ia); xfer.add(ib); xLinks.push([ia, ib]);
-      }
+    for (const L of C.links || []) {
+      xLinks.push([L.a, L.b, L.id]);
+      if (C.serviced[L.a] && C.serviced[L.b] && CM.Metro.isXfer(C, L.a)) { xfer.add(L.a); xfer.add(L.b); }
     }
     const n = C.stations.length, inter = new Uint8Array(n), keys = new Array(n);
     for (let i = 0; i < n; i++) {
@@ -3583,7 +3705,7 @@
         }
         ctx.globalAlpha = 1; batch = new Map();
       }
-      for (const a of direct) this.drawTrack(ctx, a[0], a[1], a[2], a[3], a[4], under, t, this._tunBatch && !(hlLine && hlLine !== a[0].seg.line));
+      for (const a of direct) this.drawTrack(ctx, a[0], a[1], a[2], a[3], a[4], under, t, this._tunBatch && !(hlLine && hlLine !== a[0].seg.line), a[5]);
       direct = [];
     };
     for (const q of list) {
@@ -3606,7 +3728,7 @@
         let e = batch.get(key);
         if (!e) { e = { type: s.type, col: col, alpha: alpha, width: width, arrs: [] }; batch.set(key, e); }
         e.arrs.push(arr);
-      } else direct.push([cs, arr, col, alpha, width]);
+      } else direct.push([cs, arr, col, alpha, width, CM.Metro.sysId(line) === 'mono']);
       if (draft && ix.changed && ix.changed.has(s.id)) marks.push([arr, width]);
     }
     flush();
@@ -3617,10 +3739,10 @@
     }
     const stH = function (s) { let hh = CFG.metro.height[s.type]; if (hh < 0) hh = hh * under * UNDER_DEPTH; return hh; };
     if (rs.xLinks.length) {
-      ctx.strokeStyle = TH.stInter; ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(2, lw * 0.45); ctx.setLineDash([3, 4]); ctx.lineCap = 'round';
+      ctx.strokeStyle = TH.stInter; ctx.lineWidth = Math.max(5, lw * 0.7); ctx.lineCap = 'round';
       ctx.beginPath();
       for (const l of rs.xLinks) { const A = C.stations[l[0]], B = C.stations[l[1]]; if (!A || !B) continue; const pa = this.P(A.x, A.y, stH(A)), pb = this.P(B.x, B.y, stH(B)); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); }
-      ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      ctx.stroke(); ctx.strokeStyle = TH.stFill || '#fff'; ctx.lineWidth = Math.max(2, lw * 0.3); ctx.stroke();
     }
     // 车站
     const R0 = U.clamp(z * 0.11, 3.2, 9), portalA = (1 - under) * (1 - (this.layerFade || 0)), tmp = this._stTmp || (this._stTmp = { x: 0, y: 0 }), dpr = this.dpr;
@@ -3770,7 +3892,6 @@
       const cs = C.segs.get(sel.id), L = cs && C.net.lines[cs.seg.line];
       if (L) { ctx.globalAlpha = 0.35; ctx.strokeStyle = AX.line(L); ctx.lineWidth = lw + 8; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; this.strokeArr(ctx, this.segPx.arr(cs)); ctx.globalAlpha = 1; }
     }
-    this.drawWalkTransferHints(ctx, C, ui, rs.xLinks);
     // 草案新站与选中车站的动态标记
     if (draft || (sel && sel.kind === 'station')) {
       const stPx = this.stPx;
@@ -3866,35 +3987,7 @@
     const n = arr.length / 2, a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
     return Math.atan2(arr[b * 2 + 1] - arr[a * 2 + 1], arr[b * 2] - arr[a * 2]);
   }
-  Renderer.prototype.drawWalkTransferHints = function (ctx,C,ui,existing) {
-    this.walkTransferHints=[];const g=this.game,T=CM.tools,model=g.model;
-    if(this.cam.under>.5||g.preview||g.pending||g.jumping||!model||!model.walkTransferPreview||!T||T.tool!=='line'||(ui&&ui.blocking()))return;
-    const walk=g.city.walk,rules=CFG.walk.transferMaxM+':'+CFG.metro.minSpacingM;
-    let cache=this._walkHintCache;
-    if(!cache||cache.C!==C||cache.walk!==walk||cache.rules!==rules||cache.chain!==T.chain){cache=this._walkHintCache={C,walk,rules,chain:T.chain,links:[]};
-      const seen=new Set((existing||[]).map(p=>[C.stations[p[0]].id,C.stations[p[1]].id].sort().join('|')));
-      if(g.draft)for(let i=0;i<C.stations.length;i++){
-        const s=C.stations[i],old=g.net.stations[s.id];
-        if(old&&U.dist(old.x,old.y,s.x,s.y)<1e-7&&g.compiled.serviced[g.compiled.sIndex.get(s.id)])continue;
-        const lines=C.stationLines[i];if(!C.serviced[i]&&T.chain!==s.id)continue;
-        const targets=C.stations.filter((b,k)=>b.id!==s.id&&C.serviced[k]&&!Array.from(lines).some(l=>C.stationLines[k].has(l))&&U.dist(s.x,s.y,b.x,b.y)*CFG.CELL_M+1e-6>=CFG.metro.minSpacingM);
-        for(const link of model.walkTransferPreview(s,targets)){const key=[s.id,link.station].sort().join('|');if(seen.has(key))continue;seen.add(key);cache.links.push({from:s.id,to:link.station,metres:link.metres,path:link.path});}
-      }
-    }
-    const hints=cache.links.slice(),cursor=T.snapPt||T.cursor;
-    if(cursor&&Number.isFinite(cursor.x+cursor.y)&&T.hover?.kind!=='station'){
-      const key=[cursor.x,cursor.y,T.lineChoice,T.buildType,T.chain].join(':');
-      if(cache.hoverKey!==key){cache.hoverKey=key;cache.hover=[];
-        const valid=CM.Metro.checkSite(g.city,cursor.x,cursor.y,T.buildType).ok&&!C.stations.some(s=>U.dist(s.x,s.y,cursor.x,cursor.y)*CFG.CELL_M+1e-6<CFG.metro.minSpacingM);
-        if(valid){const targets=C.stations.filter((s,i)=>C.serviced[i]&&!C.stationLines[i].has(T.lineChoice));for(const link of model.walkTransferPreview(cursor,targets))cache.hover.push({from:'@cursor',to:link.station,metres:link.metres,path:link.path,hover:true});}
-      }hints.push(...cache.hover);
-    }
-    this.walkTransferHints=hints;if(!hints.length)return;
-    ctx.save();ctx.strokeStyle=TH.stInter;ctx.globalAlpha=.3;ctx.lineWidth=1.4;ctx.setLineDash([3,5]);ctx.lineCap='round';ctx.beginPath();
-    for(const h of hints){for(let i=0;i<h.path.length;i++){const p=this.P(h.path[i][0],h.path[i][1],0);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);}}ctx.stroke();ctx.restore();
-  };
-  // batched：隧道外廓与越江隧道已在 drawMetro 中合并描边
-  Renderer.prototype.drawTrack = function (ctx, cs, arr, col, alpha, width, under, t, batched) {
+  Renderer.prototype.drawTrack = function (ctx, cs, arr, col, alpha, width, under, t, batched, mono) {
     const s = cs.seg, z = this.z;
     if (z < 12 || under >= 0.5) {
       // 远景与地下视图：原有画法（衬边 + 线路色 + 地面虚线 / 地下点线）
@@ -3933,8 +4026,14 @@
       for (const r of d.high) strokeRange(ctx, arr, r);
     }
     ctx.lineCap = 'round';
+    if (mono && near) {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = TH.night ? '#87939f' : '#bac2ca';
+      ctx.lineWidth = width + 1.5;
+      for (const r of d.high) strokeRange(ctx, arr, r);
+    }
     // 线路本色：地下段略透明
-    ctx.strokeStyle = col; ctx.lineWidth = width;
+    ctx.strokeStyle = col; ctx.lineWidth = mono && near && d.high.length ? Math.max(1.5, width * 0.6) : width;
     if (d.buried.length === 1 && d.buried[0][0] === 0 && d.buried[0][1] === arr.length / 2 - 1) { ctx.globalAlpha = alpha * U.lerp(0.82, 1, under); this.strokeArr(ctx, arr); }
     else {
       ctx.globalAlpha = alpha; this.strokeArr(ctx, arr);
@@ -4422,7 +4521,7 @@
     for (let i = 0; i < N; i++) {
       const a = sd.inn[i] || 0, b = sd.out[i] || 0, x = sd.xfer[i] || 0;
       val[i] = kind === 'in' ? a : (kind === 'out' ? b : (kind === 'xfer' ? x : a + b + x));
-      ratio[i] = (sd.peak[i] || 0) / CFG.metro.stationCap[C.stations[i].size];
+      ratio[i] = CM.Model.stRatio(sd, i, C);
     }
     const W = CFG.trips.weekWeights, dts = dt === 'avg' ? [['wd', W.wd], ['we', W.we]] : [[dt, 1]];
     const segLoad = new Map(), segLF = new Map();
@@ -5078,7 +5177,7 @@
     ctx.restore();
   };
   // ---------------- 车站简易模型（v2.1 第二轮） ----------------
-  // 立体视图中按站台层画简易模型，沿站台方向、长度按车站规模：地下站为站体轮廓与两处出入口亭，地面站为站台、雨棚与站房，
+  // 立体视图中按站台层画简易模型，沿站台方向、长度按站台规格：地下站为站体轮廓与两处出入口亭，地面站为站台、雨棚与站房，
   // 高架站为桥墩上的站房与地面出入口；屋面带一道线路色。设置「车站模型」可关闭；地下视图与远景不画。
   // 画在Canvas 地图叠加层上：按屏幕空间判断只画朝向镜头的侧面
   const SM_LEN = { S: 0.28, M: 0.36, L: 0.46, XL: 0.58 }, SM_M = EX;   // 半长（格）；米 → 世界单位
@@ -5207,7 +5306,7 @@
     for (const m of list) {
       const s = m.s;
       const E = ERA_ST[m.pal] || ERA_ST[m.era] || ERA_ST.current, glass = E.glass ? dim(E.glass) : glass0, roof = E.roof ? dim(E.roof) : roof0, slab = E.slab ? dim(E.slab) : slab0, pier = E.pier ? dim(E.pier) : pier0, wall = E.wall ? dim(E.wall) : glass;
-      const len = SM_LEN[s.size] || 0.36, ca = Math.cos(m.a), sa = Math.sin(m.a), off = m.off || 0;
+      const len = SM_LEN[CM.Metro.platKey(s)] || 0.36, ca = Math.cos(m.a), sa = Math.sin(m.a), off = m.off || 0;
       // 以站台方向为轴的矩形：沿轴 along ± hl，横向 side ± hw（换乘站的并排站台整体横移 off）
       const R4 = function (along, side, hl, hw) { side += off; const cx = s.x + ca * along - sa * side, cy = s.y + sa * along + ca * side; return [[cx - ca * hl + sa * hw, cy - sa * hl - ca * hw], [cx + ca * hl + sa * hw, cy + sa * hl - ca * hw], [cx + ca * hl - sa * hw, cy + sa * hl + ca * hw], [cx - ca * hl - sa * hw, cy - sa * hl + ca * hw]]; };
       const bc = m.tc || m.col, band = E.glow ? bc : mixRgb(roof, bc, m.tc ? 0.9 : 0.75);   // 屋面色带：主题色优先，否则线路色
@@ -5276,7 +5375,7 @@
         // 换乘站每条线路的地面 / 高架站台都占地（v2.3，与车站模型的站台一致）
         for (const p of Renderer.platformsOf(net, st, MT.stationLines(net, id))) {
           if (p.t === 'underground') continue;
-          const a = p.a, ca = Math.cos(a), sa = Math.sin(a), len = ST_LEN[st.size] || 0.4, n = Math.ceil(len * 2 / MT_STEP);
+          const a = p.a, ca = Math.cos(a), sa = Math.sin(a), len = ST_LEN[CM.Metro.platKey(st)] || 0.4, n = Math.ceil(len * 2 / MT_STEP);
           for (let q = 0; q <= n; q++) { const s = -len + 2 * len * q / n; mark(st.x + ca * s - sa * p.off, st.y + sa * s + ca * p.off, ST_HALF); }
         }
       }
@@ -5388,7 +5487,7 @@
     }
     if (!sd || model.dailyStale) return;
     for (let i = 0; i < C.stations.length; i++) {
-      const ratio = (sd.peak[i] || 0) / CFG.metro.stationCap[C.stations[i].size]; if (ratio <= 1) continue;
+      const ratio = CM.Model.stRatio(sd, i, C); if (ratio <= 1) continue;
       const k = DC.sIndex.get(C.stations[i].id); if (k === undefined) continue;
       const sp = this.stPx[k]; if (!sp) continue;
       ctx.fillStyle = 'rgba(239,138,58,0.55)'; ctx.strokeStyle = 'rgba(190,90,20,0.95)'; ctx.lineWidth = 2;
@@ -5499,6 +5598,21 @@
       for (const p of hl.ways) for (let q = 0; q < p.length; q += 2) { this.P(p[q], p[q + 1], 0, tmp); if (q) ctx.lineTo(tmp.x, tmp.y); else ctx.moveTo(tmp.x, tmp.y); }
       ctx.strokeStyle = U.rgb(col, 0.25 + 0.2 * pulse); ctx.lineWidth = 14; ctx.stroke();
       outline(4);
+    } else if (hl.kind === 'trip') {
+      // 行程（v3.4 地铁圈的导航与市民故事）：乘车段为线路色粗线，步行与站外换乘为虚线，开车为灰蓝线；起终点为带字的标记
+      for (const L of hl.legs) {
+        path(L.pts);
+        if (L.k === 'ride') { ctx.setLineDash([]); ctx.strokeStyle = TH.halo; ctx.lineWidth = 11; ctx.stroke(); ctx.strokeStyle = L.color; ctx.lineWidth = 7; ctx.stroke(); }
+        else if (L.k === 'car') { ctx.setLineDash([]); ctx.strokeStyle = TH.halo; ctx.lineWidth = 8; ctx.stroke(); ctx.strokeStyle = U.rgb([96, 120, 156], 0.9); ctx.lineWidth = 4.5; ctx.stroke(); }
+        else { ctx.setLineDash([7, 6]); ctx.lineDashOffset = -age * 14; ctx.strokeStyle = TH.halo; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = TH.night ? '#e2e8f0' : '#334155'; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]); }
+      }
+      for (const pn of hl.pins || []) {
+        const p = this.P(pn.x, pn.y, 0, tmp), x = p.x, y = p.y;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x - 11, y - 15, x - 11, y - 29, x, y - 29); ctx.bezierCurveTo(x + 11, y - 29, x + 11, y - 15, x, y);
+        ctx.fillStyle = pn.color || U.rgb(col, 1); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pn.ch || '', x, y - 19.5);
+        if (pn.label) { ctx.font = '600 12.5px ' + FONT; ctx.textAlign = 'left'; ctx.lineWidth = 3.5; ctx.strokeStyle = TH.halo; ctx.strokeText(pn.label, x + 14, y - 19); ctx.fillStyle = TH.night ? '#f1f5f9' : '#1a202c'; ctx.fillText(pn.label, x + 14, y - 19); }
+      }
     }
     // 名称标签
     if (hl.label) {
@@ -5767,8 +5881,9 @@
     return best;
   };
   Renderer.prototype.fitAllSmooth = function () {
-    const z = U.clamp(Math.min(this.w / (CFG.W + 4), this.h / (CFG.H + 4)) * 1.05, 5, 96);
-    this.flyTo(CFG.W / 2, CFG.H / 2, z); this.cam.fly.duration = 0.9;
+    const b = CM.Twin.camBounds(this.game) || [0, 0, CFG.W, CFG.H];
+    const z = U.clamp(Math.min(this.w / (b[2] - b[0] + 4), this.h / (b[3] - b[1] + 4)) * 1.05, 5, 96);
+    this.flyTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, z); this.cam.fly.duration = 0.9;
   };
   CM.RENDER_CONST = { EX: EX, HSF: HSF, ISO: ISO, UNDER_DEPTH: UNDER_DEPTH };
 })(window.CM);

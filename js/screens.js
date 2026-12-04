@@ -115,7 +115,7 @@
       title, h('div', { html: TITLE_DECO }), h('div', { class: 'start-disclaimer' }, 'Star 社区版 · 与官方版无关联'),
       h('div', { class: 'start-menu' },
         btn('play', '开始游戏', function () { self.showMapSelect(null, 'fwd'); }, { primary: true, sub: '选择地图' }),
-        btn('clock', '继续游戏', function () { if (latest) self.loadSlot(latest.slotId); }, { disabled: !latest, sub: latest ? ((CM.MAPS[latest.map || 'gz'] || {}).name || '') + ' · ' + latest.date[0] + '年' + latest.date[1] + '月' : '暂无存档' }),
+        btn('clock', '继续游戏', function () { if (latest) self.loadSlot(latest.slotId); }, { disabled: !latest, sub: latest ? CM.mapDisplayName(latest.map || 'gz') + ' · ' + latest.date[0] + '年' + latest.date[1] + '月' : '暂无存档' }),
         btn('gear', '设置', function () { self.showSettings(); }),
         btn('power', '退出', function () { self.quitGame(); })),
       CM.MAPS.tutorial ? h('button', { class: 'start-learn', onclick: function () { self.showMapSelect('tutorial'); } }, ic('help', 16), h('span', null, '第一次玩？先试试'), h('b', null, '新手教程 · 青湾'), ic('chev', 14)) : null,
@@ -135,13 +135,20 @@
   UI.prototype.showMapSelect = function (selId, tr) {
     const self = this, all = [], added = new Set();
     const linked = id => CM.MAPS[id].data.cityLink?.map;
-    for (const id of CM.MAP_ORDER) {
+    for (const id of CM.MAP_LIST) {
       if (added.has(id)) continue;
       all.push(id); added.add(id);
       const other = linked(id);
       if (other && CM.MAPS[other] && !added.has(other)) { all.push(other); added.add(other); }
     }
-    let sel = selId && CM.MAPS[selId] ? selId : (this._mapSel && CM.MAPS[this._mapSel] ? this._mapSel : all[0]);
+    const combined = { ...CM.MAPS.gf, id: 'gz', difficulty: CM.MAPS.gz.difficulty, tags: ['双城', ...CM.MAPS.gf.tags],
+      tagline: '珠江两岸与佛山专业镇，双城经营',
+      intro:'广州和佛山共用日期与存档。移动地图即可切换城市，两地各自经营，也能跨市建线。',
+      features:[['bridge','跨市线路','越过市界连续绘线，两地同时确认，跨市票款按乘车里程分账。'], ...CM.MAPS.gf.features.slice(1)] };
+    const catalog = id => id === 'gz' ? combined : CM.MAPS[id];
+    const thumb = id => id === 'gz' ? 'gf' : id;
+    let sel = CM.mapSelectionId(selId || this._mapSel);
+    if (!all.includes(sel)) sel = all[0];
     const F = this._mapFilter || (this._mapFilter = { q: '', era: 'all', region: 'all' }), freeOpts = this._freeOpts || (this._freeOpts = {});
     if (selId) { F.q = ''; F.era = 'all'; F.region = 'all'; }
     const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
@@ -177,7 +184,7 @@
     const items = {};
     const text = function (mp) { const s = [mp.title, mp.name, mp.sub, mp.tagline, mp.region, eraName(eraOf(mp)), String(mp.cfg.START.y), (mp.tags || []).join(' '), mp.data.city].join(' '); return CM.I18n ? CM.I18n.search(s) : s.toLowerCase(); };
     const match = function (id) {
-      const mp = CM.MAPS[id];
+      const mp = catalog(id);
       if (F.era !== 'all' && String(eraOf(mp)) !== F.era) return false;
       if (F.region !== 'all' && mp.region !== F.region) return false;
       if (F.q) { const t = text(mp); for (const w of F.q.toLowerCase().split(/\s+/)) if (w && t.indexOf(w) < 0) return false; }
@@ -185,9 +192,12 @@
     };
     all.forEach(function (id, k) {
       const other = CM.MAPS[linked(id)];
-      const mp = CM.MAPS[id], n = CM.Save.list(id).length;
+      const mp = catalog(id), n = CM.Save.list(id).length;
+      const badge = mp.tutorial ? h('span', { class: 'ms2-flag' }, '教程')
+        : CM.Twin.info(id) ? h('span', { class: 'ms2-flag twin' }, '双城')
+        : other ? h('span', { class: 'ms2-flag link', 'data-tip': '与' + other.name + '口岸相连' }, '口岸') : null;
       const it = h('button', { class: 'ms2-item', role: 'option', 'data-id': id, style: { animationDelay: (0.03 * Math.min(k, 8)) + 's' }, onclick: function () { pick(id); }, ondblclick: function () { pick(id); goPrimary(); } },
-        h('span', { class: 'ms2-thumb' }, CM.thumbInto(h('img', { alt: '' }), id, theme), mp.tutorial ? h('span', { class: 'ms2-flag' }, '教程') : other ? h('span', { class: 'ms2-flag link', 'data-tip': '与' + other.name + '口岸相连' }, '口岸') : null),
+        h('span', { class: 'ms2-thumb' }, CM.thumbInto(h('img', { alt: '' }), thumb(id), theme), badge),
         h('span', { class: 'ms2-it' },
           h('span', { class: 'ms2-name' }, h('b', null, mp.tutorial ? (mp.data.city || mp.name) : mp.name), h('em', null, String(mp.cfg.START.y))),
           h('small', null, mp.tagline || mp.sub),
@@ -209,14 +219,14 @@
     const fmtDate = function (sl) { return sl.date[0] + '年' + sl.date[1] + '月'; };
     const goPrimary = function () { const p = stage.querySelector('.map-mode.primary'); if (p) p.click(); };
     const buildStage = function () {
-      const mp = CM.MAPS[sel], games = CM.Save.list(sel), latest = CM.Save.latest(sel), y0 = mp.cfg.START.y;
-      // 自由建造选项：起始年份（默认开局年份至史料截止年份，逐年可选）；全图默认解锁（Star 社区版）
-      const fo = freeOpts[sel] || (freeOpts[sel] = { year: y0 });
+      const mp = catalog(sel), games = CM.Save.list(sel), latest = CM.Save.latest(sel), y0 = mp.cfg.START.y;
+      // 自由建造选项（v2.2）：起始年份（默认开局年份至史料截止年份，逐年可选）与解锁全图；按地图记住本次选择
+      const fo = freeOpts[sel] || (freeOpts[sel] = { year: y0, unlock: false });
       let poster = null;
       const start = function (mode) {
         snd('build');
         const free = mode === 'free', yr = free ? fo.year : y0, r = poster && poster.getBoundingClientRect();
-        self.stageBg(CM.mapThumb(sel, theme), r && r.width > 40 ? r : null);   // 地图画面放大成载入背景
+        self.stageBg(CM.mapThumb(thumb(sel), theme), r && r.width > 40 ? r : null);   // 地图画面放大成载入背景
         if (mp.tutorial) CM.newGame({ map: sel, mode: 'free', tutorial: true, name: '新手教程 · ' + mp.data.city });
         else CM.newGame({ map: sel, mode: mode, name: (free ? '自由建造' : '经营挑战') + ' · ' + mp.data.city + ' ' + yr, startYear: free && yr > y0 ? yr : null });
       };
@@ -276,7 +286,7 @@
       const mc = mp.cfg.macro && mp.cfg.macro !== 'auto' ? mp.cfg.macro : null;
       if (mc && mc.gdp0) { const mo = mp.cfg.money, v = mc.gdp0; fl.push(['开局 GDP', '约 ' + (v >= 1e8 ? (v / 1e8).toFixed(2) + ' 万' + mo.yi : U.fmtMoney(v, 0, mo))]); }
       poster = h('div', { class: 'ms2-poster' },
-        CM.thumbInto(h('img', { alt: '' }), sel, theme),
+        CM.thumbInto(h('img', { alt: '' }), thumb(sel), theme),
         h('div', { class: 'ms2-ptx' },
           h('div', { class: 'msel-kicker' }, h('span', null, mp.region || ''), h('i'), h('span', null, y0 + ' 年起'), h('i'), h('span', null, mp.kind === 'fictional' || mp.tutorial ? '虚构城市' : '真实地理')),
           h('h2', null, mp.title || mp.name),
@@ -436,7 +446,7 @@
       { sketch: 'fleetCost', title: '列车也是一笔账', lines: ['列车按车型整列购买，买车计入建设支出；不用的列车可以调到别的线，或按残值出售。', '运营费按车厢公里算：投入的列车越多、编组越长越贵，新车型更省，超过设计寿命 ×1.25。', '运行速度越高运营费越贵，所以不是每条线都要跑得快。'] },
       { sketch: 'fare', title: '票价的取舍', lines: ['票价高，每位乘客付得多，但坐地铁的人会变少，满意度也会下降。', '默认按里程计费：长途多付，短途便宜。', '缺钱时小步上调，调完看看客流变化。'] },
       { sketch: 'tod', title: '车站商业（TOD）', lines: ['接入运营的车站可以逐级开发：广告与便利店、站内商业街、站城一体。', '收入随客流和经济周期涨落；开发后每年有运营与维护成本，客流太少会亏损。', '大客流的换乘站回本最快，也会吸引周边的人口与岗位。'], note: '车站详情和地铁芯都能开发，每一级都标出收入、成本与回本年数；财政页列出亏损的车站。' },
-      { sketch: 'contract', title: '政府合同（PPP）', lines: ['开局满 3 年、线网超过 12 km，并到了本城开放合同的年份后，政府开始招标：新线、铁路＋物业和扩容改造。', '可以投标、放弃或自己建：中标先交保证金，自己出资建设，按期完工收补助并退保证金。', '运营期按服务水平收可用性付费，客流差额双方分担；违约会扣钱、打折拨款、降低信誉。'], note: '三档报价越便宜越容易中标，风险也越大；履约信誉影响中标率和每月拨款。在任务页的「合同」分页投标。' },
+      { sketch: 'contract', title: '政府合同（PPP）', lines: ['开局满 3 年、线网超过 12 km，并到了本城开放合同的年份后，政府开始招标：新线 PPP 和铁路＋物业。', '可以投标、放弃或自己建：中标先交保证金，自己出资建设，按期完工收补助并退保证金。', '运营期按服务水平收可用性付费，客流差额双方分担；违约会扣钱、打折拨款、降低信誉。'], note: '三档报价越便宜越容易中标，风险也越大；履约信誉影响中标率和每月拨款。在任务页的「合同」分页投标。' },
       { sketch: 'econ', title: '城市经济', lines: ['真实城市模拟 GDP、经济周期和历史上的经济危机，每年 1 月结算。', '上一年财政好，今年拨款的财力系数就高（×0.70–1.30）；衰退时车站商业收入也会下降。', '好的地铁能小幅提高生产率，但抵消不了外部危机。'] },
       { sketch: 'bonds', title: '债券融资', lines: ['地方债利率低、额度大；城投债利率高、额度小。', '借来的钱进入「建设专项资金」，只能修地铁和买车，不能付运营费或利息。', '期限 3 年或 6 年，利率发行时锁定，每年付息、到期还本。'] },
       { sketch: 'overdue', title: '还不上会怎样', lines: ['利息和本金从一般资金付，不够的部分记为逾期。', '逾期每月加收费用并暂停城投债；满 6 个月暂停全部发债。', '一般资金有余额时会自动还清；失败只看长期负余额、负债下限与满意度。'] },

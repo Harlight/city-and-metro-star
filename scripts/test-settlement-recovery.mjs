@@ -19,6 +19,29 @@ const C = sandbox.CM;
 C.useMap('tutorial');
 const makeGame = () => C.Game.create({ mode: 'challenge', tutorial: true, seed: 20000101 });
 const clockEnd = 1440 - 0.001;
+const warming = makeGame(), trafficReady = warming.model.trafficReady.bind(warming.model);
+let ready = false, liveSteps = 0;
+warming.model.trafficReady = () => ready && trafficReady();
+warming.model.step = () => liveSteps++;
+warming.setSpeed(1);
+const opening = warming.clock.minute;
+warming.update(0.05);
+assert.ok(warming.clock.minute > opening, 'Play advances before the traffic solve finishes');
+warming.clock.minute = clockEnd;
+warming.update(0.05);
+const midnight = warming.clock.minute;
+warming.update(0.05);
+assert.ok(warming.clockWaitingForTraffic() && warming.clock.minute === midnight && midnight < 1440);
+assert.equal(warming.clock.d, 1);
+assert.equal(warming.econ.cur.days, 0);
+assert.equal(liveSteps, 3, 'Live traffic must keep solving while the clock waits at midnight');
+ready = true;
+warming.update(0.05);
+assert.equal(warming.clock.d, 2);
+assert.equal(warming.econ.cur.days, 1);
+assert.ok(!warming.pending && !warming.clockWaitingForTraffic());
+console.log('PASS live playback starts while traffic warms and bills the day once when data is ready');
+
 const g = makeGame();
 const endDay = g.endDay;
 let attempts = 0, days = 0;
@@ -61,6 +84,34 @@ assert.equal(g.clock.d, 1);
 assert.equal(g.econ.cur.days, 0);
 assert.ok(g.econ.cur.grant > 0 && g.speed === 1);
 console.log('PASS normal clock retries both daily and monthly charges while preserving speed and save safety');
+
+const paused = makeGame();
+const realMonthly = paused.monthGen;
+let pauseAttempts = 0;
+paused.monthGen = function* () {
+  if (++pauseAttempts === 1) {
+    yield;
+    throw Error('Fault after pause during monthly billing');
+  }
+  return yield* realMonthly.call(this);
+};
+paused.clock.d = C.U.daysInMonth(paused.clock.y, paused.clock.m);
+paused.econ.cur.days = paused.clock.d - 1;
+paused.clock.minute = clockEnd;
+paused.setSpeed(1);
+paused.update(0.05);
+assert.ok(paused.pending);
+paused.setSpeed(0);
+for (let i = 0; paused.pending && i < 5000; i++) paused.update(0);
+assert.ok(!paused.pending && !paused.settlementError);
+assert.equal(pauseAttempts, 2);
+assert.equal(paused.econ.ledger.length, 1);
+assert.equal(paused.speed, 0, 'A rollback must preserve the player pause');
+const pausedMinute = paused.clock.minute;
+paused.update(0.05);
+assert.equal(paused.clock.minute, pausedMinute);
+assert.doesNotThrow(() => paused.serialize());
+console.log('PASS pausing during a monthly settlement survives the automatic retry and preserves a complete save');
 
 const loss = makeGame();
 loss.econ.funds = -1e9;
@@ -105,3 +156,99 @@ try {
 } finally {
   Object.assign(pool, savedPool);
 }
+
+const damaged = makeGame(), previousModel = damaged.model;
+previousModel.setNetwork(damaged.compiled);
+let partialCalls = 0;
+previousModel.solveGen = function* () {
+  partialCalls++;
+  this.fn = null;
+  throw Error('Fault leaves the traffic model partially refreshed');
+};
+const oldYear = damaged.clock.y, oldMonth = damaged.clock.m;
+const co = damaged.ensureSettlementTraffic();
+for (let r = co.next(); !r.done; r = co.next()) {}
+assert.equal(partialCalls, 1, 'Recovery should discard the partial model');
+assert.notEqual(damaged.model, previousModel);
+assert.ok(previousModel.retired && damaged.model.trafficReady());
+assert.equal(damaged.econ.cur.days, 0);
+assert.equal(damaged.clock.y, oldYear);
+assert.equal(damaged.clock.m, oldMonth);
+console.log('PASS a partial traffic failure is rebuilt before any day is billed');
+
+
+const stranded = makeGame(), openModel = stranded.model;
+const from = stranded.ym(), before = stranded.econ.funds, refreshCity = C.Model.prototype.refreshCityGen;
+openModel.setNetwork(stranded.compiled);
+openModel.solveGen = function* () { throw Error('Fault in live traffic'); };
+let rebuilds = 0;
+C.Model.prototype.refreshCityGen = function* (...args) {
+  if (++rebuilds === 1) throw Error('Fault while rebuilding traffic');
+  return yield* refreshCity.apply(this, args);
+};
+try {
+  assert.ok(stranded.startJump(1));
+  for (let i = 0; stranded.jumping && i < 5000; i++) stranded.stepJump();
+  assert.match(stranded.settlementError?.message, /while rebuilding traffic/);
+  assert.equal(stranded.model, openModel);
+  assert.ok(!openModel.retired && stranded._settlementTrafficNeedsRebuild);
+  assert.equal(stranded.ym(), from);
+  assert.equal(stranded.serialize().econ.funds, before);
+  stranded.retrySettlement();
+  for (let i = 0; stranded.jumping && i < 5000; i++) stranded.stepJump();
+  assert.ok(!stranded.settlementError && stranded.model.trafficReady());
+  assert.equal(stranded.ym(), from + 1);
+  assert.equal(stranded.econ.ledger.length, 1);
+  assert.ok(stranded.econ.cur.grant > 0);
+  console.log('PASS failed traffic rebuild leaves a saveable date and retries the original jump once');
+} finally {
+  C.Model.prototype.refreshCityGen = refreshCity;
+}
+
+const boundary = makeGame();
+boundary.clock.d = C.U.daysInMonth(boundary.clock.y, boundary.clock.m);
+boundary.econ.cur.days = boundary.clock.d - 1;
+assert.equal(boundary.endDay(), true);
+const input = JSON.parse(JSON.stringify(boundary.serialize()));
+const archived = JSON.stringify(input), balance = input.econ.funds;
+const restored = C.Game.restore(input);
+assert.equal(restored.clock.d, 1);
+assert.equal(restored.econ.cur.m, restored.clock.m, 'Legacy closed opening must not keep billing into the old month');
+assert.equal(restored.econ.cur.y, restored.clock.y);
+assert.equal(restored.econ.cur.days, 0);
+assert.equal(restored.econ.cur.closed, undefined);
+assert.equal(restored.econ.ledger.length, 1);
+assert.ok(restored.econ.cur.grant > 0 && Math.abs(restored.econ.funds - balance - restored.econ.cur.grant) < 1e-6);
+assert.equal(JSON.stringify(restored.econ.ledger[0]), JSON.stringify(JSON.parse(archived).econ.ledger[0]));
+const second = C.Game.restore(JSON.parse(JSON.stringify(restored.serialize())));
+assert.equal(second.econ.funds, restored.econ.funds);
+assert.equal(second.econ.flow.filter(r => r.kind === 'grant' && r.y === second.clock.y && r.m === second.clock.m).length,
+  restored.econ.flow.filter(r => r.kind === 'grant' && r.y === restored.clock.y && r.m === restored.clock.m).length);
+assert.ok(second.startJump(1));
+for (let i = 0; second.jumping && i < 5000; i++) second.stepJump();
+assert.equal(second.settlementError, undefined);
+assert.equal(second.ym(), restored.ym() + 1);
+assert.equal(second.econ.ledger.length, 2);
+console.log('PASS a closed legacy opening restores the missing month and grant once and advances normally');
+
+// A year jump may group minor refreshes, but it must still post every monthly grant.
+C.UI = { fareText: () => '' };
+const annual = makeGame();
+const solves = [];
+annual.tasks.active = [];
+annual.tasks.monthly = () => [];
+annual.trafficDue = () => true;
+const solveAnnual = annual.model.solveGen;
+annual.model.solveGen = function* (rounds, dayTypes) {
+  solves.push(dayTypes?.[0] || 'full');
+  yield* solveAnnual.call(this, rounds, dayTypes);
+};
+assert.ok(annual.startJump(12));
+for (const _ of annual.jumping.gen) { /* Drain the standard settlement generator. */ }
+assert.deepEqual([annual.clock.y, annual.clock.m, annual.clock.d], [2001, 1, 1]);
+assert.equal(annual.econ.ledger.filter(m => m.closed && m.grant > 0).length, 12);
+assert.ok(annual.econ.ledger.every(m => Number.isFinite(m.fare) && Number.isFinite(m.ops)));
+assert.ok(annual.model.trafficReady());
+assert.ok(solves.includes('wd') && solves.length < 12);
+assert.equal(solves.at(-1), 'full');
+console.log('PASS 12-month jump groups traffic refreshes, finishes all periods and posts every grant');

@@ -51,13 +51,15 @@
   Economy.opsOf = function (row) { return (row.ops || 0) + (row.todCost || 0); };
 
   Economy.prototype.isFree = function () { return this.mode === 'free'; };
-  Economy.prototype.spend = function (kind, amount) {
+  Economy.prototype.spend = function (kind, amount, account) {
     if (amount <= 0) return;
     this.cur[kind] = (this.cur[kind] || 0) + amount;
+    if (this.cityAccounts) { CM.Guangfo.align(this); CM.Guangfo.booking(this, kind, amount, false, account); }
     if (!this.isFree()) this.funds -= amount;
   };
-  Economy.prototype.income = function (kind, amount) {
+  Economy.prototype.income = function (kind, amount, account) {
     this.cur[kind] = (this.cur[kind] || 0) + amount;
+    if (this.cityAccounts) { CM.Guangfo.align(this); CM.Guangfo.booking(this, kind, amount, true, account); }
     if (!this.isFree()) this.funds += amount;
   };
   // ======================== 车站商业开发（TOD，v2.3） ========================
@@ -92,11 +94,13 @@
     daily: function (g, dt) {
       const m = g.model, C = m.net ? m.net.C : null, sd = dt === 'we' ? m.stDailyWe : m.stDailyWk, out = { rev: 0, cost: 0 }; if (!C) return out;
       const y = g.clock.y, live = sd && !m.dailyStale;
+      if (g.econ.cityAccounts) { out.revBy = { gz: 0, fs: 0 }; out.costBy = { gz: 0, fs: 0 }; }
       for (let i = 0; i < C.stations.length; i++) {
         const s = g.net.stations[C.stations[i].id], lv = s && s.tod; if (!lv) continue;
         const hub = C.stationLines[i].size >= 2;
-        if (live && i < sd.inn.length) out.rev += TOD.stationDaily(lv, sd.inn[i] + sd.out[i] + sd.xfer[i], hub, y, g);
-        out.cost += TOD.stationCost(lv, y, s.size, hub);
+        const rev = live && i < sd.inn.length ? TOD.stationDaily(lv, sd.inn[i] + sd.out[i] + sd.xfer[i], hub, y, g) : 0, cost = TOD.stationCost(lv, y, s.size, hub);
+        out.rev += rev; out.cost += cost;
+        if (out.revBy) { const id = CM.Guangfo.cityAt(g.city, s.x, s.y); out.revBy[id] += rev; out.costBy[id] += cost; }
       }
       return out;
     },
@@ -107,24 +111,41 @@
 
   // 每日结算：票款与运营费用，按当天的日类型（工作日 / 周末）的模拟结果逐日累计（v1.9 起；之前按典型工作日）
   // cross：当天的跨境附加费（元，v2.7），计入票款，并单独记一笔供账目显示
-  Economy.prototype.day = function (daily, compiled, year, dt, cross) {
+  Economy.prototype.day = function (daily, compiled, year, dt, cross, weights) {
     const crossWan = daily && daily.ready && cross > 0 ? cross / 10000 : 0;
     const fareWan = daily && daily.ready ? daily.fare / 10000 + crossWan : 0;
     if (crossWan) this.cur.crossFee = (this.cur.crossFee || 0) + crossWan;
     const ops = this.dailyOps(daily, compiled, year);
-    this.income('fare', fareWan);
-    this.spend('ops', ops);
+    this.income('fare', fareWan, weights?.fare);
+    this.spend('ops', ops, weights?.ops);
     this.cur.days++;
     if (dt === 'we') this.cur.weDays = (this.cur.weDays || 0) + 1; else if (dt === 'wd') this.cur.wdDays = (this.cur.wdDays || 0) + 1;
     this.lastDay = { fare: fareWan, ops: ops, dt: dt || null };
   };
 
+  const stationOpTotals = new WeakMap();
+  // 预测、报表和结算共用同一车站费用口径，通道费用平分给两端。
+  Economy.prototype.stationDailyOps = function (compiled, year, byStation) {
+    if (!compiled) return 0;
+    let costs = stationOpTotals.get(compiled);
+    if (!costs) {
+      const stations = compiled.stations.map(s => CM.Metro.stationOpsBase(s) * CM.Metro.sysStationOpsK(compiled.net, s.id));
+      for (const link of compiled.links || []) {
+        const half = CM.Metro.linkOpsBase(link) / 2;
+        stations[link.a] += half;
+        stations[link.b] += half;
+      }
+      costs = { stations, total: stations.reduce((a, b) => a + b, 0) };
+      stationOpTotals.set(compiled, costs);
+    }
+    const index = this.opsIndex(year);
+    if (byStation) costs.stations.forEach((cost, i) => { byStation[i] = cost * index; });
+    return costs.total * index;
+  };
   Economy.prototype.dailyOps = function (daily, compiled, year) {
     if (!daily || !compiled) return 0;
-    // 车厢公里按车型运营成本系数加权，旧的统计结果回退到普通车厢公里。
     const km = daily.carKmW ?? daily.carKm ?? 0;
-    const stationCost = compiled.stations.reduce(function (cost, station) { return cost + CFG.ops.stationDaily[station.size]; }, 0);
-    return (km * CFG.ops.carKmCost + stationCost) * this.opsIndex(year);
+    return km * CFG.ops.carKmCost * this.opsIndex(year) + this.stationDailyOps(compiled, year);
   };
 
   // 拨款与满意度调整（mods）：until 为最后一个生效的月份（含当月），N 个月的效果记为 ym + N − 1
@@ -138,11 +159,17 @@
     if (!R || t <= R.he) return U.interp(CFG.economy.grantBase, t) * (CM.Eras ? CM.Eras.finance(t).grant : 1);
     return U.interp(CFG.economy.grantBase, R.he) * R.f(t);
   };
-  Economy.prototype.grantFor = function (y, m) {
+  Economy.prototype.baseGrantFor = function (y, m) {
     const ym = U.ymIndex(y, m);
     let f = 0.6 + 0.8 * this.sat / 100, mf = 1;
-    for (const md of this.mods) if (md.kind === 'grant' && md.until >= ym) mf *= md.factor;
+    for (const md of this.mods) if (md.kind === 'grant' && md.until >= ym && (!this.cityAccounts || !md.account)) mf *= md.factor;
     return this.grantQuota(y, m) * this.fiscalFactor() * f * this.rateFactor() * Math.max(CFG.economy.grantModFloor || 0.6, mf);
+  };
+  Economy.prototype.grantFor = function (y, m) {
+    const total = this.baseGrantFor(y, m);
+    if (!this.cityAccounts) return total;
+    const A = CM.Guangfo.grants(this, y, m, total);
+    return A.gz + A.fs;
   };
   // 履约信誉系数（v2.5，corp.js）：政府合同开放后，拨款随地铁公司的履约信誉 ×0.95–1.05；开放前为 1
   Economy.prototype.rateFactor = function () { return this.rate && isFinite(this.rate.f) ? this.rate.f : 1; };
@@ -156,19 +183,32 @@
     return list;
   };
   // 新月份：先开新账（期初 = 上月期末），任务奖励等记入新月；再发放本月拨款
-  Economy.prototype.openMonth = function (y, m) { this.cur = blankMonth(y, m, this.funds, this.capex); };
+  Economy.prototype.openMonth = function (y, m) { this.cur = blankMonth(y, m, this.funds, this.capex); if (this.cityAccounts) CM.Guangfo.openMonth(this, y, m); };
   Economy.prototype.payGrant = function (y, m) {
     if (!this.isFree()) {
-      const v = this.grantFor(y, m); this.income('grant', v); this.log('grant', v, 'gen', '政府拨款', { y: y, m: m, d: 1 });
-      const sub = this.opsSubsidy();
-      if (sub > 0) { this.income('grant', sub); this.cur.opsSub = sub; this.log('grant', sub, 'gen', '运营补贴（上月运营缺口的 ' + U.fmtPct(Economy.opsSubRate(), 0) + '）', { y: y, m: m, d: 1 }); }
+      const parts = this.cityAccounts && CM.Guangfo.grants(this, y, m, this.baseGrantFor(y, m));
+      const v = parts ? parts.gz + parts.fs : this.grantFor(y, m); this.income('grant', v, parts || null); this.log('grant', v, 'gen', '政府拨款', { y: y, m: m, d: 1 });
+      const prev = this.cityAccounts?.ledger.at(-1), f = Economy.opsSubRate() * this.fiscalFactor();
+      const subsidy = prev ? { gz: Math.max(0, prev.gz.ops - prev.gz.fare) * f, fs: Math.max(0, prev.fs.ops - prev.fs.fare) * f } : null;
+      const sub = subsidy ? subsidy.gz + subsidy.fs : this.opsSubsidy();
+      if (sub > 0) { this.income('grant', sub, subsidy); this.cur.opsSub = sub; this.log('grant', sub, 'gen', '运营补贴（上月运营缺口的 ' + U.fmtPct(Economy.opsSubRate(), 0) + '）', { y: y, m: m, d: 1 }); }
     }
     else this.cur.grant = 0;
   };
   // 早期网页版可能把未发完拨款的月初当作推进完成并保存。
   Economy.prototype.restoreOpeningGrant = function (clock) {
-    const { y, m, d } = clock, cur = this.cur, last = this.ledger[this.ledger.length - 1];
-    if (this.mode !== 'challenge' || this.failed || d !== 1 || cur.y !== y || cur.m !== m ||
+    const { y, m, d } = clock, last = this.ledger[this.ledger.length - 1];
+    if (d !== 1) return;
+    const prior = this.cur;
+    // 旧版可能在上月封账后、新月开账前保存。只有能确认当前行是同一张已封账的账单时才补开新月。
+    if (last?.closed && prior.closed && prior.y === last.y && prior.m === last.m &&
+        U.ymIndex(last.y, last.m) + 1 === U.ymIndex(y, m) &&
+        last.days === U.daysInMonth(last.y, last.m) && Number.isFinite(this.funds) && last.end === this.funds &&
+        (last.capexEnd || 0) === this.capex && JSON.stringify(last) === JSON.stringify(prior)) {
+      this.openMonth(y, m);
+    }
+    const cur = this.cur;
+    if (this.mode !== 'challenge' || this.failed || cur.recovered || cur.y !== y || cur.m !== m ||
         cur.closed || cur.days !== 0 || cur.grant !== 0 || !last?.closed ||
         U.ymIndex(last.y, last.m) + 1 !== U.ymIndex(y, m)) return;
     if (this.flow.some(function (entry) { return entry.kind === 'grant' && entry.y === y && entry.m === m; })) return;
@@ -210,6 +250,7 @@
   };
 
   Economy.prototype.closeMonth = function () {
+    if (this.cityAccounts) CM.Guangfo.closeMonth(this);
     this.cur.end = this.funds;
     this.cur.capexEnd = this.capex;
     this.cur.debtEnd = this.debtTotal();
@@ -262,8 +303,16 @@
     this.negMonths = this.funds < 0 ? this.negMonths + 1 : 0;
     this.lowSatMonths = this.sat < E.satFail ? (protect ? this.lowSatMonths : this.lowSatMonths + 1) : 0;
     const reasons = [];
-    if (this.funds < limit) reasons.push('资金低于负债下限（' + U.fmtMoney(this.funds) + '，下限 ' + U.fmtMoney(limit) + '）');
-    if (this.negMonths >= E.negMonthsLimit) reasons.push('连续 ' + this.negMonths + ' 个月负余额（上限 ' + E.negMonthsLimit + ' 个月）');
+    if (this.cityAccounts) {
+      const A = this.cityAccounts; CM.Guangfo.align(this);
+      for (const id of CM.Guangfo.ids) {
+        const debtLimit = (id === 'fs' ? -110000 : CFG.economy.debtLimit + 110000) * this.costIndex(y);
+        A.negative[id] = A.cash[id] < 0 ? A.negative[id] + 1 : 0;
+        if (A.cash[id] < debtLimit) reasons.push(CM.Guangfo.names[id] + '资金低于负债下限（' + U.fmtMoney(debtLimit) + '）');
+        else if (A.negative[id] >= E.negMonthsLimit) reasons.push(CM.Guangfo.names[id] + '连续 ' + A.negative[id] + ' 个月负余额');
+      }
+    } else if (this.funds < limit) reasons.push('资金低于负债下限（' + U.fmtMoney(this.funds) + '，下限 ' + U.fmtMoney(limit) + '）');
+    if (!this.cityAccounts && this.negMonths >= E.negMonthsLimit) reasons.push('连续 ' + this.negMonths + ' 个月负余额（上限 ' + E.negMonthsLimit + ' 个月）');
     if (this.lowSatMonths >= E.satFailMonths) reasons.push('居民满意度连续 ' + this.lowSatMonths + ' 个月低于 ' + E.satFail + '，交通持续恶化');
     if (reasons.length) { this.failed = { reasons: reasons, funds: this.funds }; return this.failed; }
     return null;
@@ -329,14 +378,39 @@
 
   // ======================== 建设支出：先用建设专项资金，不足部分用一般资金 ========================
   // 零费用操作（如拆除既有设施）在负余额时也允许，便于止损。
-  Economy.prototype.canAffordBuild = function (amount) { return this.isFree() || amount <= MONEY_EPS || Math.max(0, this.funds) + Math.max(0, this.capex) >= amount; };
-  Economy.prototype.spendBuild = function (byKind, note, when, side) {
+  Economy.prototype.canAffordBuild = function (amount, accounts) {
+    if (this.isFree() || amount <= MONEY_EPS) return true;
+    if (!this.cityAccounts) return Math.max(0, this.funds) + Math.max(0, this.capex) >= amount;
+    return !this.shortBuildAccount(amount, accounts);
+  };
+  Economy.prototype.shortBuildAccount = function (amount, accounts) {
+    const A = this.cityAccounts;
+    if (!A || this.isFree()) return null;
+    CM.Guangfo.align(this);
+    return CM.Guangfo.ids.find(id => {
+      const cost = accounts ? BUILD_KINDS.reduce((v, k) => v + (accounts[id]?.[k] || 0), 0) : (id === A.active ? amount : 0);
+      return cost > MONEY_EPS && cost > Math.max(0, A.cash[id]) + A.capital[id] + MONEY_EPS;
+    }) || null;
+  };
+  Economy.prototype.spendBuild = function (byKind, note, when, side, accounts) {
     let total = 0; for (const k of BUILD_KINDS) total += byKind[k] || 0;
     if (total <= 0) return { total: 0, capex: 0, gen: 0 };
     for (const k of BUILD_KINDS) if (byKind[k] > 0) this.cur[k] = (this.cur[k] || 0) + byKind[k];
-    if (!side) this.built = (this.built || 0) + total;   // 累计建设支出（v2.3，含自由建造）：预算类挑战按接受后的增量计算；车站商业开发（side）不计入
+    if (!side) this.built = (this.built || 0) + total;   // 累计建设支出（含自由建造），也供未结算的旧预算任务沿用。车站商业开发不计入。
+    const A = this.cityAccounts;
+    let use = 0;
+    if (A) {
+      CM.Guangfo.align(this);
+      for (const id of CM.Guangfo.ids) {
+        const cost = accounts ? BUILD_KINDS.reduce((v, k) => v + (accounts[id]?.[k] || 0), 0) : (id === A.active ? total : 0);
+        const credit = this.isFree() ? 0 : Math.min(A.capital[id], cost);
+        A.capital[id] -= credit; use += credit;
+        A.cur[id].build += cost;
+        if (!this.isFree()) A.cash[id] -= cost - credit;
+      }
+    } else if (!this.isFree()) use = Math.min(Math.max(0, this.capex), total);
     if (this.isFree()) return { total: total, capex: 0, gen: 0 };
-    const use = Math.min(Math.max(0, this.capex), total), gen = total - use;
+    const gen = total - use;
     this.capex -= use; this.funds -= gen; this.cur.capexUse = (this.cur.capexUse || 0) + use;
     if (use > 0.5) this.log('build', -use, 'capex', (note || '地铁建设') + '（专项资金）', when);
     if (gen > 0.5) this.log('build', -gen, 'gen', (note || '地铁建设') + (use > 0.5 ? '（专项不足部分）' : ''), when);
@@ -384,6 +458,13 @@
     return null;
   };
   Economy.prototype.bondRoom = function (kind, y) {
+    if (this.cityAccounts) {
+      const id = this.cityAccounts.active, w = CM.Guangfo.grantWeights(y), fraction = w[id] / (w.gz + w.fs);
+      const bonds = this.bonds.filter(b => b.kind === kind && (b.account || 'gz') === id);
+      const issued = bonds.reduce((sum, b) => sum + (b.issued[0] === y ? b.amount : 0), 0);
+      const outstanding = bonds.reduce((sum, b) => sum + (b.done ? b.principalArrears || 0 : b.amount), 0);
+      return Math.max(0, Math.min(this.bondQuota(kind, y) * fraction - issued, this.bondCap(kind, y) * fraction - outstanding));
+    }
     return Math.max(0, Math.min(this.bondQuota(kind, y) - this.issuedIn(kind, y), this.bondCap(kind, y) - this.principalDebt(kind)));
   };
   Economy.prototype.issueBond = function (kind, term, amount, when) {
@@ -397,25 +478,29 @@
     if (amount > room + MONEY_EPS) return { ok: false, error: '超出本年度可发行额度（剩余 ' + U.fmtMoney(room) + '）' };
     const q = this.bondQuote(kind, y, term), rate = q.rate;
     // 合同利率在发行时固定，并记录当时的报价构成（之后的市场与财政变化不影响已发行债券）
-    const b = { id: 'B' + (this.bondSeq++), kind: kind, amount: amount, rate: rate, term: term, issued: [when.y, when.m, when.d || 1], ym0: U.ymIndex(when.y, when.m), paidYears: 0, interestPaid: 0, interestArrears: 0, principalArrears: 0, done: false,
+    const b = { id: 'B' + (this.bondSeq++), account: this.cityAccounts?.active, kind: kind, amount: amount, rate: rate, term: term, issued: [when.y, when.m, when.d || 1], ym0: U.ymIndex(when.y, when.m), paidYears: 0, interestPaid: 0, interestArrears: 0, principalArrears: 0, done: false,
       quote: q.parts.map(function (p) { return [p.label, Math.round(p.v * 1e6) / 1e6]; }) };
     this.bonds.push(b);
     (this.bondIssued[y] || (this.bondIssued[y] = { local: 0, ct: 0 }))[kind] += amount;
     this.capex += amount;
+    if (this.cityAccounts) CM.Guangfo.align(this);
     this.cur.bond = (this.cur.bond || 0) + amount;
     this.log('bond', amount, 'capex', BOND_DEF[kind].name + ' ' + term + ' 年期 · 年利率 ' + (rate * 100).toFixed(2) + '%', when);
     return { ok: true, bond: b };
   };
   // 从一般资金付款：只用正的余额；不足部分记为逾期
-  Economy.prototype.payFromFunds = function (kind, amount, note, when, bond) {
+  Economy.prototype.payFromFunds = function (kind, amount, note, when, bond, account) {
     if (amount <= 0) return 0;
-    const paid = Math.min(Math.max(0, this.funds), amount);
-    if (paid > 0) { this.funds -= paid; this.cur[kind] = (this.cur[kind] || 0) + paid; this.log(kind, -paid, 'gen', note, when); }
+    const A = this.cityAccounts, id = account || bond?.account || 'gz';
+    if (A) CM.Guangfo.align(this);
+    const paid = Math.min(Math.max(0, A ? A.cash[id] : this.funds), amount);
+    if (paid > 0) { if (A) CM.Guangfo.booking(this, 'debt', paid, false, id); this.funds -= paid; this.cur[kind] = (this.cur[kind] || 0) + paid; this.log(kind, -paid, 'gen', note, when); }
     const short = amount - paid;
     if (bond && kind === 'interest') bond.interestPaid = (bond.interestPaid || 0) + paid;
     if (short > MONEY_EPS) {
       const P = this.odParts(); this.overdue += short; P[kind] = (P[kind] || 0) + short;
       if (bond) bond[kind + 'Arrears'] = (bond[kind + 'Arrears'] || 0) + short;
+      if (A && kind === 'penalty') A.penalties[id] += short;
       this.log('overdue', -short, 'gen', note + '：资金不足，转为逾期', when);
     }
     return paid;
@@ -428,7 +513,8 @@
     if (this._svc === ym) return;
     this._svc = ym;
     // 偿还旧逾期：按费用、利息、本金的顺序，分别记入对应科目
-    if (this.overdue > MONEY_EPS && this.funds > 0) {
+    if (this.overdue > MONEY_EPS && this.cityAccounts) CM.Guangfo.repayArrears(this, when);
+    else if (this.overdue > MONEY_EPS && this.funds > 0) {
       const P = this.odParts();
       for (const k of ['penalty', 'interest', 'principal']) {
         const pay = Math.min(Math.max(0, this.funds), P[k] || 0); if (pay <= 0) continue;
@@ -467,7 +553,9 @@
     if (this.overdue > MONEY_EPS) {
       this.overdueMonths++;
       const rate = this.overdueMonths >= 12 ? 0.02 : (this.overdueMonths >= 6 ? 0.015 : 0.01);
-      this.payFromFunds('penalty', this.overdue * rate, '逾期费用（月 ' + (rate * 100).toFixed(1) + '%，已逾期 ' + this.overdueMonths + ' 个月）', when);
+      const note = '逾期费用（月 ' + (rate * 100).toFixed(1) + '%，已逾期 ' + this.overdueMonths + ' 个月）';
+      if (this.cityAccounts) for (const id of CM.Guangfo.ids) this.payFromFunds('penalty', CM.Guangfo.overdue(this, id) * rate, note, when, null, id);
+      else this.payFromFunds('penalty', this.overdue * rate, note, when);
     } else { this.overdue = 0; this.overdueMonths = 0; this.overdueParts = { interest: 0, principal: 0, penalty: 0 }; }
   };
   // 未来偿债预测：按年汇总已发行债券的利息与到期本金（不含尚未发生的逾期费用）
@@ -497,11 +585,34 @@
   Economy.prototype.serialize = function () {
     return { mode: this.mode, funds: this.funds, fare: this.fare, cross: this.cross, cur: this.cur, ledger: this.ledger, sat: this.sat, mods: this.mods, negMonths: this.negMonths, lowSatMonths: this.lowSatMonths, failed: this.failed, satFactors: this.satFactors, lastDay: this.lastDay,
       capex: this.capex, bonds: this.bonds, bondIssued: this.bondIssued, overdue: this.overdue, overdueParts: this.overdueParts || null, overdueMonths: this.overdueMonths, flow: this.flow, bondSeq: this.bondSeq, svc: this._svc == null ? null : this._svc,
-      fisc: this.fisc || null, built: this.built || 0, rate: this.rate || undefined, fareMark: this.fareMark != null ? this.fareMark : undefined, fareAuto: this.fareAuto || undefined, fareNote: this.fareNote || undefined };
+      fisc: this.fisc || null, built: this.built || 0, rate: this.rate || undefined, fareMark: this.fareMark != null ? this.fareMark : undefined, fareAuto: this.fareAuto || undefined, fareNote: this.fareNote || undefined, cityAccounts: this.cityAccounts };
   };
-  Economy.restore = function (s) {
-    const e = new Economy(s.mode, s.cur.y, s.cur.m);
-    Object.assign(e, { funds: s.funds, fare: Economy.normFare(s.fare), cross: {}, cur: s.cur, ledger: s.ledger || [], sat: s.sat, mods: s.mods || [], negMonths: s.negMonths || 0, lowSatMonths: s.lowSatMonths || 0, failed: s.failed || null, satFactors: s.satFactors || null, lastDay: s.lastDay || null,
+  // 当前账本日期缺失时使用存档时钟。同一条已封账记录还能恢复旧版的月末断点。
+  Economy.recoverMonth = function (s, clock) {
+    const cur = s.cur;
+    if (cur?.y != null && cur?.m != null) return cur;
+    if (!clock || !Number.isFinite(s.funds)) throw new Error('存档当月账本缺少可核实的日期或余额');
+    const last = s.ledger?.at(-1);
+    const previous = clock.d === 1 && last?.closed && Number.isSafeInteger(last.y) && Number.isSafeInteger(last.m) &&
+      U.ymIndex(last.y, last.m) + 1 === U.ymIndex(clock.y, clock.m) && last.days === U.daysInMonth(last.y, last.m) &&
+      last.end === s.funds && (last.capexEnd || 0) === (s.capex || 0);
+    if (previous && !cur) return { ...last };
+    const date = previous && cur?.closed ? last : clock;
+    const y = cur?.y ?? date.y, m = cur?.m ?? date.m;
+    const row = blankMonth(y, m, s.funds, s.capex);
+    if (cur) return { ...row, ...cur, y, m };
+    // 账本已遗失时只取仍存在的记录。原余额已包含历史收支，不能再次发款。
+    const flow = Array.isArray(s.flow) ? s.flow : [];
+    row.grant = flow.reduce((total, entry) => total + (entry?.kind === 'grant' && entry.y === y && entry.m === m && Number.isFinite(entry.amount) ? entry.amount : 0), 0);
+    row.start -= row.grant;
+    row.days = Math.max(0, clock.d - 1);
+    row.recovered = true;
+    return row;
+  };
+  Economy.restore = function (s, clock) {
+    const cur = Economy.recoverMonth(s, clock);
+    const e = new Economy(s.mode, cur.y, cur.m);
+    Object.assign(e, { funds: s.funds, fare: Economy.normFare(s.fare), cross: {}, cur, ledger: s.ledger || [], sat: s.sat, mods: s.mods || [], negMonths: s.negMonths || 0, lowSatMonths: s.lowSatMonths || 0, failed: s.failed || null, satFactors: s.satFactors || null, lastDay: s.lastDay || null,
       capex: s.capex || 0, bonds: s.bonds || [], bondIssued: s.bondIssued || {}, overdue: s.overdue || 0, overdueParts: s.overdueParts || null, overdueMonths: s.overdueMonths || 0, flow: s.flow || [], bondSeq: s.bondSeq || 1, built: s.built || 0 });
     for (const id of Object.keys(s.cross || {})) if (Number.isFinite(s.cross[id]) && s.cross[id] >= 0) e.cross[id] = s.cross[id];
     e._svc = s.svc == null ? null : s.svc;
@@ -606,15 +717,16 @@
     let pkmT = 0, ckmT = 0; for (let r = 0; r < net.R; r++) { pkmT += pkm[r]; ckmT += ckm[r]; }
     const fareM = (day.fare || 0) / 10000 * 30.4, trainM = ckmT * CFG.ops.carKmCost * oi * 30.4;
     // 车站
-    const byId = new Map();
+    const byId = new Map(), stationCosts = [];
+    out.tot.station = g.econ.stationDailyOps(C, g.clock.y, stationCosts) * 30.4;
     C.stations.forEach(function (st, k) {
       if (!C.serviced[k]) return;
       const s = g.net.stations[st.id]; if (!s) return;
       const I = ui.todInfo(st.id), lv = s.tod || 0, nL = Math.max(1, C.stationLines[k].size);
-      const fare = (sd.inn[k] || 0) * avgFare * 30.4 / 10000, com = I && lv ? I.month(lv) : 0, ops = (CFG.ops.stationDaily[s.size] || 0) * oi * 30.4, todCost = I && lv ? I.cost(lv) : 0;
+      const fare = (sd.inn[k] || 0) * avgFare * 30.4 / 10000, com = I && lv ? I.month(lv) : 0, ops = stationCosts[k] * 30.4, todCost = I && lv ? I.cost(lv) : 0;
       const row = { id: st.id, name: s.name, size: s.size, lines: Array.from(C.stationLines[k]), flow: (sd.inn[k] || 0) + (sd.out[k] || 0) + (sd.xfer[k] || 0), inn: sd.inn[k] || 0, lv: lv, fare: fare, com: com, ops: ops, todCost: todCost, net: fare + com - ops - todCost, nL: nL };
       out.stations.push(row); byId.set(st.id, row);
-      out.tot.com += com; out.tot.station += ops; out.tot.todCost += todCost;
+      out.tot.com += com; out.tot.todCost += todCost;
     });
     // 线路
     const lines = new Map();
@@ -681,6 +793,7 @@
       case 'ridership': return t.basis || 'avg';
       case 'recovery': return 'ledger';
       case 'facShare': return t.basis || 'avg';
+      case 'eventShare': return 'avg';
       default: return null;
     }
   };
@@ -692,9 +805,21 @@
   };
   // 设施能否由玩家接驳（v2.2 修正）：场地边缘约 600 m 内存在可以合法设站的位置（含风景区景区站与未开放区域规则）；
   // 只为能完成的设施发布接驳任务。结果按设施与年份缓存
-  const servCache = new Map();
-  Tasks.facServable = function (city, f) {
+  // v3.3 玩家反馈（珠海渔女的任务修不了地铁）：能设站还不够，那里还要有步行道路（与客流模型的进站规则一致：车站所在格的四角
+  // 或 2 格内有步行路口），设施的出入口也要接上道路（fn.link：立在海中礁石上的雕像、没有街道的农田里的区域设施都接不上）
+  const servCache = new Map(); let servWalk = null;
+  const walkable = function (city, x, y) {
+    const w = city.walk; if (!w) return true;
+    const VW = city.VW, ci = Math.floor(x), cj = Math.floor(y), lim = CM.CFG.walk.maxAccessM * 0.5;
+    const deg = function (i, j) { return i < 0 || j < 0 || i >= VW || j * VW + i >= w.deg.length ? 0 : w.deg[j * VW + i]; };
+    if (deg(ci, cj) || deg(ci + 1, cj) || deg(ci, cj + 1) || deg(ci + 1, cj + 1)) return true;
+    for (let j = cj - 2; j <= cj + 3; j++) for (let i = ci - 2; i <= ci + 3; i++) if (deg(i, j) && U.dist(x, y, i, j) * CM.CFG.CELL_M * 1.3 <= lim) return true;
+    return false;
+  };
+  Tasks.facServable = function (city, f, fn) {
     if (f.ext) return true;
+    if (servWalk !== city.walk) { servCache.clear(); servWalk = city.walk; }   // 街道随城市发展增加：步行网络重建后重新判断
+    if (fn && fn.link && fn.ids) { const k = fn.ids.indexOf(f.id); if (k >= 0 && !fn.link[k]) return false; }
     const key = city.uid + ':' + f.id + ':' + city.terrainVer + ':' + city.lockVer + ':' + (city.unlockAll ? 1 : 0);
     if (servCache.has(key)) return servCache.get(key);
     const lm = f.lmK >= 0 ? CM.DATA.landmarks[f.lmK] : null;
@@ -702,7 +827,7 @@
     let ok = false;
     for (let dy = -R; dy <= R && !ok; dy += 0.5) for (let dx = -R; dx <= R && !ok; dx += 0.5) {
       if (dx * dx + dy * dy > R * R) continue;
-      if (CM.Metro.checkSite(city, f.x + dx, f.y + dy, 'underground').ok) ok = true;
+      if (CM.Metro.checkSite(city, f.x + dx, f.y + dy, 'underground').ok && walkable(city, f.x + dx, f.y + dy)) ok = true;
     }
     if (servCache.size > 400) servCache.clear();
     servCache.set(key, ok);
@@ -710,7 +835,7 @@
   };
   // 票价门槛（v2.4 玩家反馈：把票价临时调到 0 再调回来，就能完成拥堵与设施接驳任务）：按 10 km 行程的票价比较；
   // 这两类任务记下发布时的票价水平，票价低于它的月份不计入样本与连续月数——任务要靠线网完成
-  Tasks.FARE_GATED = { zoneCong: 1, facShare: 1 };
+  Tasks.FARE_GATED = { zoneCong: 1, facShare: 1, eventShare: 1 };
   Tasks.fareLevel = function (f) {
     if (!f) return 0;
     let v = f.flat || 0;
@@ -743,7 +868,11 @@
     if (yr < f.open) return 'wait';
     return g.model.facIndex(f.id) >= 0 ? 'on' : 'idle';
   };
-  // 任务要考核的设施在截止时间之后（或临近截止）才启用：把截止时间放到启用后 FAC_SETTLE 个月。发布时和旧存档的进行中任务都走这里，只往后放
+  Tasks.facUnavailable = function (f, g) {
+    const m = g.model;
+    return !!(g.city.walk && m.fn && m.trafficReady() && !Tasks.facServable(g.city, f, m.fn));
+  };
+  // 截止时间至少放到设施启用后 FAC_SETTLE 个月，发布和旧档都只往后调。
   Tasks.alignFacDeadline = function (t) {
     if (!t.deadline || !CM.Fac) return;
     const list = t.type === 'facShare' ? [t] : (t.type === 'combo' ? t.parts.filter(function (p) { return p.type === 'facShare'; }) : []);
@@ -933,6 +1062,7 @@
       if (st === 'gone' || st === 'closed') return { ok: false, na: true, value: 0, text: (f ? f.name + ' 已停用' : '设施已不存在') + '，这一项不再考核' };
       if (st === 'wait') return { ok: false, wait: true, value: 0, text: f.name + ' 将于 ' + ymWords(ymOf(f.open)) + '启用，启用后开始统计' };
       if (st === 'idle') return { ok: false, wait: true, value: 0, text: f.name + ' 还没有投入使用，投入后开始统计' };
+      if (Tasks.facUnavailable(f, g)) return { ok: false, na: true, value: 0, text: f.name + ' 附近暂无法接驳，这一项不再考核' };
       const r = Tasks.facShareOf(model, f, t.basis);
       if (!r) return { ok: false, value: 0, text: '客流计算中' };
       const cheap = Tasks.fareCheap(t, g);
@@ -945,9 +1075,26 @@
       return { ok: v >= t.target, value: v / t.target, text: '上月（票款 + 车站商业）/ 运营费用 ' + U.fmtPct(v, 0) + ' / 目标 ' + U.fmtPct(t.target, 0) + (t.sustain ? '（需连续 ' + t.sustain + ' 个月，已 ' + (t.streak || 0) + ' 个月）' : '') };
     }
     // ---- v2.3 可选挑战与城市策略难题 ----
+    // 大型活动（v3.5，simplan.js）：活动期间（win）观众乘地铁的比例，取最好的一个月（票价低于发布时的月份不计）；活动前提示场馆附近有没有车站
+    if (t.type === 'eventShare') {
+      const f = CM.Fac && CM.Fac.byId(t.fac), ym = g.ym(), a = U.ymIndex(t.win[0][0], t.win[0][1]), b = U.ymIndex(t.win[1][0], t.win[1][1]), tg = U.fmtPct(t.target, 0);
+      if (ym < a) {
+        const d = t.spot ? Tasks.netDist(g, t.spot.x, t.spot.y) * CFG.CELL_M : Infinity;
+        return { ok: false, value: 0, text: '活动 ' + ymWords(a) + '开幕，开幕期间统计观众乘地铁的比例（目标 ' + tg + '）；' + (d <= 800 ? '场馆 800 m 内已有运营车站' : (isFinite(d) ? '场馆附近还没有运营车站（最近约 ' + U.fmtNum(d / 1000, 1) + ' km）' : '还没有运营车站')) };
+      }
+      if (ym <= b && f && model.facIndex(f.id) >= 0) {
+        const r = Tasks.facShareOf(model, f, 'avg'), cheap = Tasks.fareCheap(t, g);
+        if (r && r.vol > 0) {
+          return { ok: (t.best || 0) >= t.target, sample: r.share, cheap: cheap, value: U.clamp(Math.max(t.best || 0, cheap ? 0 : r.share) / t.target, 0, 1),
+            text: '本月观众乘地铁 ' + U.fmtPct(r.share, 0) + ' / 目标 ' + tg + (t.best != null ? '（活动期间最好 ' + U.fmtPct(t.best, 0) + '）' : '') + (cheap ? '（票价低于任务发布时，本月不计）' : '') };
+        }
+      }
+      if (t.best != null) return { ok: t.best >= t.target, value: U.clamp(t.best / t.target, 0, 1), text: '活动期间观众乘地铁最好 ' + U.fmtPct(t.best, 0) + ' / 目标 ' + tg };
+      return ym <= b ? { ok: false, wait: true, value: 0, text: '活动进行中，观众出行正在计算' } : { ok: false, value: 0, text: '活动期间没有得到观众出行的统计结果' };
+    }
     if (t.type === 'budgetConnect') {
-      const c = this.evaluate(Object.assign({}, t, { type: 'connect' }), g), spent = Math.max(0, (g.econ.built || 0) - (t.spent0 || 0)), over = spent > t.budget + 0.5;
-      return { ok: c.ok && !over, dead: over, value: over ? 0 : c.value, text: c.text + ' · 已花 ' + U.fmtMoney(spent) + ' / 预算 ' + U.fmtMoney(t.budget) + (over ? '（已超预算）' : '') };
+      const c = this.evaluate(Object.assign({}, t, { type: 'connect' }), g), bill = budgetStatus(t, g);
+      return { ok: c.ok && !bill.over, dead: bill.over, value: bill.over ? 0 : c.value, text: c.text + ' · ' + bill.text };
     }
     if (t.type === 'lineCrowd') {
       const L = g.net.lines[t.line]; if (!L) return { ok: false, dead: true, value: 0, text: '线路已拆除' };
@@ -1065,8 +1212,9 @@
     }
     return null;
   };
-  Tasks.prepare = function (t, g) {
+  Tasks.prepare = function (t, g, issuing = false) {
     Tasks.alignFacDeadline(t);
+    if (issuing && t.type === 'budgetConnect') t.budgetFrom = g.buildSeq || 0;
     // 旧任务在新规则下补判一次，已经标为可选的任务保留原待遇。
     if ((t.kind === 'hist' || t.kind === 'dyn') && t.scenicChecked !== SCENIC_TASK_RULE && g.city && g.city.region) {
       t.scenicChecked = SCENIC_TASK_RULE;
@@ -1080,7 +1228,11 @@
         const v = Tasks.partValue(p, g);
         if (v != null) { p.base0 = v; p.target = p.gain ? v + p.gain : v * (1 - p.drop); }
       }
-      if (p.type === 'budget') { if (p.spent0 == null) p.spent0 = g.econ.built || 0; if (!(p.budget > 0)) p.budget = Tasks.roundMoney(Tasks.estimateLink(g, anchors) * (p.budgetX || 1.2)); }
+      if (p.type === 'budget') {
+        if (issuing) p.budgetFrom = g.buildSeq || 0;
+        else if (p.budgetFrom == null && p.spent0 == null) p.spent0 = g.econ.built || 0;
+        if (!(p.budget > 0)) p.budget = Tasks.roundMoney(Tasks.estimateLink(g, anchors) * (p.budgetX || 1.2));
+      }
       else if (p.type === 'lineCost') { if (p.y0 == null) p.y0 = g.clock.y; if (!(p.budget > 0)) p.budget = Tasks.roundMoney(Tasks.estimateLink(g, anchors) * (p.x || 1)); }
       else if (p.type === 'facShare') { if (p.fare0 == null) p.fare0 = Tasks.fareLevel(g.econ.fare); const f = CM.Fac && CM.Fac.byId(p.fac); if (f && !p.basis) p.basis = Tasks.facBasis(f); }
     }
@@ -1116,6 +1268,82 @@
     let i0 = Infinity, i1 = -1;
     for (const a of anchors) best.stIdx.forEach(function (i, k) { const s = C.stations[i]; if (U.dist(s.x, s.y, a.x, a.y) <= a.r) { i0 = Math.min(i0, k); i1 = Math.max(i1, k); } });
     return { route: best, n: bn, all: bn === anchors.length, i0: i0, i1: i1 };
+  };
+  function budgetStatus(t, g) {
+    const scoped = Number.isSafeInteger(t.budgetFrom);
+    const spent = scoped ? Tasks.sectionSpend(g, t.anchors || [], t.budgetFrom, t.avoid) :
+      Math.max(0, (g.econ.built || 0) - (t.spent0 || 0));
+    const over = spent > t.budget + 0.5;
+    const prefix = scoped ? "这段线路已花 " : "已花 ";
+    return { over, text: prefix + U.fmtMoney(spent) + " / 预算 " + U.fmtMoney(t.budget) + (over ? "（已超预算）" : "") };
+  }
+
+  // 在连接最多锚点的网内，按区间长度找实际连接，允许沿步行换乘换线。
+  Tasks.sectionSpend = function (g, anchors, from, avoid) {
+    const C = g.compiled, M = CM.Metro, net = g.net, N = C.stations.length;
+    if (!anchors.length || !N) return 0;
+    const acc = g.model.net?.C === C ? g.model.net.acc : null;
+    const comp = avoid ? componentsAvoiding(C, acc, avoid) : stationComponents(C, acc);
+    const permitted = C.stations.map((s, i) => comp.serviced[i] && (!avoid || U.dist(s.x, s.y, avoid.x, avoid.y) > avoid.r));
+    const groups = new Map();
+    for (const a of anchors) {
+      const matches = new Map();
+      C.stations.forEach((s, i) => {
+        if (!permitted[i]) return;
+        const d = U.dist(s.x, s.y, a.x, a.y);
+        if (d > a.r) return;
+        const root = comp.find(i);
+        if (!matches.has(root)) matches.set(root, []);
+        matches.get(root).push({ i, d });
+      });
+      for (const [root, points] of matches) {
+        if (!groups.has(root)) groups.set(root, []);
+        groups.get(root).push(points);
+      }
+    }
+    let targets = [];
+    for (const group of groups.values()) if (group.length > targets.length) targets = group;
+    if (!targets.length) return 0;
+    const first = targets[0].reduce((a, b) => b.d < a.d ? b : a).i;
+    const edges = Array.from({ length: N }, () => []);
+    const link = (a, b, m, refs) => {
+      if (!permitted[a] || !permitted[b] || a === b) return;
+      const len = Math.max(1, m || 0);
+      edges[a].push({ i: b, len, refs }); edges[b].push({ i: a, len, refs });
+    };
+    for (const r of C.routes) {
+      if (r.svc) continue;
+      for (let i = 0; i < r.legSegs.length; i++) {
+        link(r.stIdx[i], r.stIdx[(i + 1) % r.stIdx.length], r.legLenM?.[i], r.legSegs[i]);
+      }
+    }
+    for (const tr of acc?.transfers || []) link(tr.a, tr.b, tr.m);
+    const dist = new Float64Array(N).fill(Infinity), prev = new Array(N), heap = new U.Heap(N);
+    dist[first] = 0; heap.push(0, first);
+    while (heap.n) {
+      const i = heap.pop(), d = heap.lastKey;
+      if (d > dist[i]) continue;
+      for (const e of edges[i]) if (d + e.len < dist[e.i]) {
+        dist[e.i] = d + e.len; prev[e.i] = { i, refs: e.refs }; heap.push(dist[e.i], e.i);
+      }
+    }
+    const stations = new Set(), tracks = new Set();
+    const cost = asset => (asset?.buildPayments || []).reduce((v, [seq, , amount]) => seq > from ? v + amount : v, 0);
+    let total = 0;
+    for (const candidates of targets) {
+      const nearest = candidates.reduce((a, b) => dist[b.i] + b.d * CFG.CELL_M < dist[a.i] + a.d * CFG.CELL_M ? b : a);
+      if (!Number.isFinite(dist[nearest.i])) continue;
+      for (let i = nearest.i; !stations.has(i); i = prev[i].i) {
+        stations.add(i); total += cost(net.stations[C.stations[i].id]);
+        if (!prev[i]) break;
+        for (const ref of prev[i].refs || []) {
+          const s = net.segments[ref.id]; if (!s) continue;
+          const key = M.trackKey(s);
+          if (!tracks.has(key)) { tracks.add(key); total += cost(s); }
+        }
+      }
+    }
+    return total;
   };
   const inRegions = function (g, ids) { const city = g.city, set = new Set(ids); return function (x, y) { const rg = city.regionAt(x, y); return !!rg && set.has(rg.id); }; };
   // 交通小区落在指定片区内的比例（小区可能跨片区）
@@ -1285,9 +1513,9 @@
         return { ok: v <= t.target, value: atMost(v, t.target), text: '换乘客流在' + t.areaName + '的比例 ' + pct(v) + ' / 目标 ≤ ' + pct(t.target) };
       }
       // ---- 成本收益 ----
-      case 'budget': {   // 任务发布以来的建设支出
-        const spent = Math.max(0, (g.econ.built || 0) - (t.spent0 || 0)), over = spent > t.budget + 0.5;
-        return { ok: !over, dead: over, value: over ? 0 : 1, text: '已花 ' + U.fmtMoney(spent) + ' / 预算 ' + U.fmtMoney(t.budget) + (over ? '（已超预算）' : '') };
+      case 'budget': {
+        const bill = budgetStatus(t, g);
+        return { ok: !bill.over, dead: bill.over, value: bill.over ? 0 : 1, text: bill.text };
       }
       case 'lineCost': {   // 这段线路（anchors 之间）按发布当年物价的造价：改用高架、取直、少设站都能省钱，改建后重新计算
         const rt = Tasks.routeThrough(g, t.anchors);
@@ -1403,7 +1631,7 @@
   Tasks.prototype.reviewValue=function(t,g){
     if(t.type==='ridership'){const d=g.model.dailyFor(Tasks.basisOf(t));return d?d.metro:null;}
     if(t.type==='facShare'){const f=CM.Fac.byId(t.fac),r=f&&Tasks.facShareOf(g.model,f,t.basis);return r?r.share:null;}
-    if(t.type==='stationCrowd'){const i=g.compiled.sIndex.get(t.station),s=g.model.stDailyWk;return i===undefined||!s||!stationPeakRunning(g,i)?null:(s.peak[i]||0)/CFG.metro.stationCap[g.compiled.stations[i].size];}
+    if(t.type==='stationCrowd'){const i=g.compiled.sIndex.get(t.station),s=g.model.stDailyWk;return i===undefined||!s||!stationPeakRunning(g,i)?null:CM.Model.stRatio(s,i,g.compiled);}
     if(t.type==='zoneCong'){
       if(t.metric!=='carShare')return g.zoneCong(t.zone,'wd');
       const a=(t.samples||[]).filter(x=>x.ym>=g.ym()-2&&x.ym<g.ym()).slice(-2);
@@ -1463,6 +1691,48 @@
   //  · 动态任务期限按 dynScale 缩短（不少于 dynMin 个月）；
   //  · 上手阶段（Tasks.ramp：开局头 rampYears 年、线网不到 rampStations 座车站）动态任务的目标降低，不出拥堵与收支类任务
   Tasks.PACE = { maxActive: 3, histWindow: 36, minLeft: 12, histLate: 24, dynScale: 0.75, dynMin: 12, rampYears: 8, rampStations: 16 };
+  // 动态任务结束后的冷却（v3.4 玩家反馈：任务不要重复）：同一地点或设施完成或失败后 10 年不再发（失败的原样再发也算重复），同名的片区（几个小区同叫
+  // 「某某街道一带」）一并算；同类任务完成后 1 年、失败后 2 年
+  Tasks.COOL = { place: [120, 120], type: [12, 24] };
+  // 任务涉及的全部锚点（含复合任务各分项）
+  const hasPoint = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
+  const anchorsOf = function (t) {
+    const points = (t.anchors || []).map(a => Array.isArray(a) ? Tasks.placeOf(a[0]) : a).filter(hasPoint);
+    for (const p of t.parts || []) points.push(...anchorsOf(p));
+    return points;
+  };
+  Tasks.coolDown = function (T, t, ym, complete) {
+    const c = T.cool || (T.cool = {}), k = complete ? 0 : 1;
+    c[t.coolKey || t.type] = ym + Tasks.COOL.place[k];
+    Tasks.coolPlace(T, t, ym, complete);
+    if (t.title) c['title:' + t.title] = ym + Tasks.COOL.place[k];
+    if (!t.plan) c['type:' + t.type] = ym + Tasks.COOL.type[k];
+  };
+  // 同一处的不同说法（v3.4 玩家反馈：「情侣路与珠海渔女」的设施任务和「情侣路一带」的片区任务各发一遍）：片区任务取片区中心、
+  // 设施任务取设施位置记为任务地点（spot），进行中的任务地点与锚点 1.2 km 内不再发片区与设施任务；有地点或锚点的任务结束后，
+  // 这些地点按 COOL.place 冷却（cool 里的 at:x,y），期间附近同样不发。车站拥挤、线路类任务不算地点
+  const SPOT_KM = 1.2;
+  Tasks.spotOf = function (t, g) {
+    if (hasPoint(t.spot)) return t.spot;
+    const m = g && g.model; if (!m) return null;
+    if ((t.type === 'zoneCov' || t.type === 'zoneCong') && Number.isInteger(t.zone) && t.zone >= 0 && t.zone < m.Z && m.zCx && m.zCy) {
+      const p = { x: m.zCx[t.zone], y: m.zCy[t.zone] }; if (hasPoint(p)) return p;
+    }
+    const f = t.fac && m.fn && m.fn.list.find(q => q.id === t.fac);
+    if (hasPoint(f) && !f.ext) return { x: f.x, y: f.y };
+    return null;
+  };
+  Tasks.coolPlace = function (T, t, ym, complete) {
+    const c = T.cool || (T.cool = {}), until = ym + Tasks.COOL.place[complete ? 0 : 1], pts = anchorsOf(t), sp = t.spot;
+    if (hasPoint(sp)) pts.push(sp);
+    for (const k in c) if (k.slice(0, 3) === 'at:' && !(c[k] > ym)) delete c[k];   // 过期的地点冷却顺手清掉
+    for (const p of pts) { const k = 'at:' + p.x.toFixed(1) + ',' + p.y.toFixed(1); c[k] = Math.max(c[k] || 0, until); }
+  };
+  Tasks.prototype.cooledNear = function (x, y, ym) {
+    const c = this.cool || {}, lim = SPOT_KM * 1000 / CFG.CELL_M;
+    for (const k in c) { if (k.slice(0, 3) !== 'at:' || !(c[k] > ym)) continue; const p = k.slice(3).split(','); if (U.dist(x, y, +p[0], +p[1]) <= lim) return true; }
+    return false;
+  };
   Tasks.mainCount = function (T) { return T.active.filter(function (t) { return t.kind !== 'opt'; }).length; };
   Tasks.ramp = function (g, T) {
     const P = Tasks.PACE, C = g.compiled; let st = 0;
@@ -1470,12 +1740,52 @@
     const y0 = T && T.startYM != null ? T.startYM : g.ym();
     return U.clamp(Math.max((g.ym() - y0) / (12 * P.rampYears), st / P.rampStations), 0, 1);
   };
-  // 任务涉及的全部锚点（含复合任务各分项）
-  const anchorsOf = function (t) { let a = (t.anchors || []).slice(); for (const p of t.parts || []) a = a.concat(p.anchors || []); return a; };
+  // 任务去重（v3.4 玩家反馈：同一组地点被阶段目标、历史任务、本城任务各发一遍）：两项任务的锚点一一配对，相距 0.8 km 以内算同一处
+  // （口岸、站前这类挤在一起的地点一一配对，不会因为都在附近就算重复）
+  const SAME_KM = 0.8;
+  Tasks.sameAnchors = function (A, B) {
+    const lim = SAME_KM * 1000 / CFG.CELL_M;
+    const matches = A.map(a => B.flatMap((b, i) => U.dist(a.x, a.y, b.x, b.y) <= lim ? [i] : []));
+    const owners = new Map();
+    const pair = (a, seen) => {
+      for (const b of matches[a]) {
+        if (seen.has(b)) continue;
+        seen.add(b);
+        if (!owners.has(b) || pair(owners.get(b), seen)) { owners.set(b, a); return true; }
+      }
+      return false;
+    };
+    matches.forEach((_, i) => pair(i, new Set()));
+    return owners.size;
+  };
+  // 和这项任务重复的进行中、已完成或失败的任务：进行中的有两处相同就先不发（done 为假）；它的地点都已被完成的任务连过、没有新去处，
+  // 或全在一项失败的任务里时不必再发（done 为真）。多出新地点的（如把线延伸到更远的大学城）照常发布
+  Tasks.prototype.dupOf = function (t) {
+    const A = anchorsOf(t); if (A.length < 2) return null;
+    for (const o of this.active) if (o !== t && Tasks.sameAnchors(A, anchorsOf(o)) >= 2) return { task: o, done: false };
+    // 已完成：其中一项完成的任务有两处相同，且每个地点都已被完成的任务连过（如只多出一个早就通车的关闸），没有新去处
+    let best = null, bn = 0; const doneA = [];
+    for (const o of this.done) { if (o.partial) continue; const B = anchorsOf(o), n = Tasks.sameAnchors(A, B); if (n > bn) { bn = n; best = o; } for (const b of B) doneA.push(b); }
+    if (bn >= 2 && Tasks.sameAnchors(A, doneA) >= A.length) return { task: best, done: true };
+    // 失败过的同一件事（v3.4 玩家反馈：任务不要重复）：地点全在一项失败的任务里（同样的几处或其中几处），不再换个名目重发
+    for (const o of this.failed) if (Tasks.sameAnchors(A, anchorsOf(o)) >= A.length) return { task: o, done: true };
+    return null;
+  };
+  // 某处是否已经是进行中的连线任务要去的地方（泛泛的覆盖、减堵、设施接驳任务不再在这里重复发布）
+  Tasks.prototype.targeted = function (x, y, g) {
+    const lim2 = SPOT_KM * 1000 / CFG.CELL_M;
+    return this.active.some(function (t) {
+      if (anchorsOf(t).some(function (a) { return U.dist(x, y, a.x, a.y) <= Math.max(lim2, a.r || 0); })) return true;
+      const sp = Tasks.spotOf(t, g); return !!sp && U.dist(x, y, sp.x, sp.y) <= lim2;   // 片区、设施任务的地点
+    });
+  };
   Tasks.prototype.monthly = function (g) {
     const y = g.clock.y, m = g.clock.m, ym = U.ymIndex(y, m), P = Tasks.PACE;
     const out = [];
     const challenge = g.econ.mode === 'challenge';
+    const account = g.econ.cityAccounts ? t => CM.Guangfo.taskCity(g, t) : () => null;
+    const local = (a, filter) => this.active.filter(t => filter(t) && account(t) === a);
+    const full = a => local(a, t => t.kind !== 'opt').length >= P.maxActive;
     if (this.startYM == null) this.startYM = U.ymIndex(g.startYear || CFG.START.y, 1);
     // 发布历史参考任务（节奏见 Tasks.PACE）。等待中的记在 issued['hw:id']（开始等待的月份，随存档保存）
     for (const h of D.histTasks) {
@@ -1487,7 +1797,9 @@
       }   // 旧存档：截止已过、也没在排队的不补发
       if (waited == null && ym < dl0 - P.histWindow) continue;               // 离截止还很远：先不出现
       const tp = Tasks.withPlan(g, h);
-      const ready = Tasks.mainCount(this) < P.maxActive && Tasks.anchorsOpenBy(g, anchorsOf(tp), ym + 12);   // 名额已满或地点还没开放：排队
+      const dup = this.dupOf(tp);
+      if (dup && dup.done) { this.issued[h.id] = 1; delete this.issued['hw:' + h.id]; continue; }   // 同样的地点已经连过（阶段目标或本城任务完成了）：不再发
+      const ready = !dup && !full(account(tp)) && Tasks.anchorsOpenBy(g, anchorsOf(tp), ym + 12);   // 名额已满、地点还没开放或正在做同样的事：排队
       if (!ready) {
         if (waited == null) this.issued['hw:' + h.id] = ym;
         continue;
@@ -1496,7 +1808,7 @@
       const t = Object.assign({ kind: 'hist', status: 'active', issuedAt: [y, m], streak: 0 }, JSON.parse(JSON.stringify(tp)));
       if (dl0 < ym + P.minLeft) { t.deadline = ymPair(ym + P.minLeft); t.delayNote = '排队或等地点开放后才发布，期限顺延到 ' + t.deadline[0] + ' 年 ' + t.deadline[1] + ' 月（原为 ' + h.deadline[0] + ' 年 ' + h.deadline[1] + ' 月）'; }
       t.reward = t.reward * g.econ.costIndex(y);
-      Tasks.prepare(t, g);
+      Tasks.prepare(t, g, true);
       this.active.push(t);
       out.push({ type: 'issued', task: t });
     }
@@ -1513,13 +1825,15 @@
         if (ym - ey > 2) { this.issued['ev:' + sp.id] = 1; continue; }
         this.issued['evw:' + sp.id] = ey;
       }
-      const tp = Tasks.withPlan(g, sp), dl = ym + Math.max(P.dynMin, Math.round((sp.months || 36) * P.dynScale));
+      const tp = Tasks.withPlan(g, sp), dup = this.dupOf(tp);
+      if (dup?.done) { this.issued['ev:' + sp.id] = 1; delete this.issued['evw:' + sp.id]; continue; }
+      const dl = ym + Math.max(P.dynMin, Math.round((sp.months || 36) * P.dynScale));
       if (ym - ey >= (sp.months || 36)) {
         this.issued['ev:' + sp.id] = 1;
         delete this.issued['evw:' + sp.id];
         continue;
       }
-      if (Tasks.mainCount(this) >= P.maxActive || !(G || (G = Tasks.gate(g))).check(tp).ok) continue;
+      if (dup || full(account(tp)) || !(G || (G = Tasks.gate(g))).check(tp).ok) continue;
       this.issued['ev:' + sp.id] = 1; delete this.issued['evw:' + sp.id];
       const t = Object.assign({ kind: 'dyn', status: 'active', issuedAt: [y, m], streak: 0, coolKey: 'ev:' + sp.id, cityId: sp.id, cause: e.title }, JSON.parse(JSON.stringify(tp)));
       // 锚点可写 [地名, 半径]：按地名表与其他任务的同名锚点定位，找不到地名的不发布
@@ -1531,14 +1845,43 @@
       t.reward = (t.rewardMonths || 1) * g.econ.grantQuota(y, m);
       delete t.months; delete t.rewardMonths;
       if (t.type === 'facShare') { const f = CM.Fac && CM.Fac.byId(t.fac); if (!f) continue; t.fare0 = Tasks.fareLevel(g.econ.fare); if (!t.basis) t.basis = Tasks.facBasis(f); }
-      Tasks.prepare(t, g);
+      // 场馆活动（v3.6，D.venueEvents）：活动期间观众乘地铁的比例，截止在活动最后一个月；活动窗口按活动设施的起止
+      if (t.type === 'eventShare') {
+        const f = CM.Fac && CM.Fac.byId(t.fac); if (!f || !(f.close > f.open)) continue;
+        const a = Math.round(f.open * 12), b = Math.round(f.close * 12) - 1;
+        t.win = [[Math.floor(a / 12), a % 12 + 1], [Math.floor(b / 12), b % 12 + 1]]; t.deadline = t.win[1].slice();
+        if (b - ym < 2) continue;
+        t.fare0 = Tasks.fareLevel(g.econ.fare); if (!t.spot) t.spot = { x: f.x, y: f.y };
+        if (!t.anchors) t.anchors = [{ name: t.venue || f.name, x: f.x, y: f.y, r: 3.2 }];
+      }
+      Tasks.prepare(t, g, true);
       this.active.push(t);
+      out.push({ type: 'issued', task: t });
+    }
+    // 城市新项目与大型活动的配套任务（v3.5，simplan.js）：公布当月发布，起因写在任务卡上；占主任务名额，名额已满时，
+    // 没有进行中的配套任务就照发（后期的新去处不被通用任务挡住），已有一项则等待；离截止不到 6 个月时不再等名额，
+    // 不到 3 个月才轮到的不再发布。等待期间不发新的通用动态任务。
+    // 奖励按发布时的基础月拨款 × rewardMonths（开发商出资、主办方奖励），未完成按动态任务的规则
+    const planWait = new Set();
+    if (CM.SimPlan && !g.tutorial) for (const it of CM.SimPlan.pendingTasks(g)) {
+      const sp = it.taskSpec, dlYm = U.ymIndex(sp.deadline[0], sp.deadline[1]);
+      if (dlYm - ym < 3) { CM.SimPlan.taskSkipped(g, it); continue; }
+      const a = account(sp), planOn = local(a, t => t.plan).length > 0;
+      if (full(a) && planOn && dlYm - ym > 6) { planWait.add(a); continue; }
+      const t = Object.assign({ kind: 'dyn', status: 'active', issuedAt: [y, m], streak: 0 }, JSON.parse(JSON.stringify(sp)));
+      t.id = 'd' + (this.seq++); t.reward = (sp.rewardMonths || 1) * g.econ.grantQuota(y, m);
+      delete t.rewardMonths;
+      if (t.type === 'eventShare') t.fare0 = Tasks.fareLevel(g.econ.fare);
+      Tasks.prepare(t, g, true);
+      this.active.push(t);
+      CM.SimPlan.taskIssued(g, it, t.id);
       out.push({ type: 'issued', task: t });
     }
     // 开局当月尝试发布上手任务，名额空出后再发新任务。
     if (!this.nextDyn) this.nextDyn = ym;
-    if (!D.noDynTasks && ym >= this.nextDyn && Tasks.mainCount(this) < P.maxActive && this.active.filter(function (t) { return t.kind === 'dyn'; }).length < 2) {
-      const t = this.generate(g);
+    const eligible = a => !planWait.has(a) && !full(a) && local(a, t => t.kind === 'dyn').length < 2;
+    if (!D.noDynTasks && ym >= this.nextDyn && (g.econ.cityAccounts ? CM.Guangfo.ids.some(eligible) : eligible(null))) {
+      const t = this.generate(g, c => eligible(account(c)));
       if (t) { this.active.push(t); out.push({ type: 'issued', task: t }); }
       this.nextDyn = ym + 6;
     }
@@ -1550,13 +1893,31 @@
       if(t.evaluatedYM===ym)continue;
       // 单设施或全部设施均退役时撤销；复合任务只免除退役子项，保留其余目标。
       const retired = function (p) {
-        if (p.type === 'facShare') { const f = CM.Fac && CM.Fac.byId(p.fac); return !f || p.noFac || (f.close != null && g.year() >= f.close); }
+        if (p.type === 'facShare') { const f = CM.Fac && CM.Fac.byId(p.fac); return !f || p.noFac || (f.close != null && g.year() >= f.close) || (Tasks.facState(f, g) === 'on' && Tasks.facUnavailable(f, g)); }
         return p.type === 'combo' && p.parts.length > 0 && p.parts.every(retired);
       };
       if (retired(t)) {
         t.status = 'withdrawn'; t.closedAt = [y, m]; this.active.splice(this.active.indexOf(t), 1);
         this.adjusted = (this.adjusted || []).concat([t]).slice(-60);
         out.push({ type: 'withdrawn', task: t }); continue;
+      }
+      const isEvent = t.type === 'eventShare';
+      if (isEvent && !g.model.trafficReady()) { g.taskRecheckYM = ym; continue; }
+      if (isEvent) {
+        const ev = this.evaluate(t, g), end = U.ymIndex(t.win[1][0], t.win[1][1]);
+        if (Number.isFinite(ev.sample)) {
+          if (!ev.cheap && ym === end && !g.model.trafficVerified('avg') && !g.model.reviewComplete('avg')) {
+            this.startTrafficReview(t, g); g.taskRecheckYM = ym; continue;
+          }
+          t.observed = true;
+          if (!ev.cheap) t.best = Math.max(t.best || 0, ev.sample);
+        }
+        if (ym < end) { t.progress = ev; t.evaluatedYM = ym; continue; }
+        if (!t.observed && t.best == null) {
+          t.status = 'withdrawn'; t.closedAt = [y, m]; this.active.splice(this.active.indexOf(t), 1);
+          this.adjusted = (this.adjusted || []).concat([t]).slice(-60);
+          out.push({ type: 'withdrawn', task: t }); continue;
+        }
       }
       Tasks.prepare(t,g);   // 发布时交通结果还没好的相对目标，在这里补记基准
       const comboTraffic=Tasks.trafficCombo(t);
@@ -1575,7 +1936,7 @@
       if (Tasks.FARE_GATED[t.type] && t.fare0 == null) t.fare0 = Tasks.fareLevel(g.econ.fare);   // 旧存档的进行中任务：以现在的票价为门槛
       const ev = this.evaluate(t, g), due = ym >= U.ymIndex(t.deadline[0], t.deadline[1]);
       // 到期时设施日期已到、却还没投入使用（场地未成陆、地标未落成等）：顺延，最多等 12 个月，之后这一项不再考核
-      if (due && ev.wait) {
+      if (!isEvent && due && ev.wait) {
         t.waitN = (t.waitN || 0) + 1;
         if (t.waitN <= 12) { t.deadline = ymPair(ym + 1); t.graced = '设施还没投入使用，运营结果顺延到投入后结算'; t.progress = ev; continue; }
         if (t.type === 'combo') { for (const p of t.parts) if (p.type === 'facShare') { const f1 = CM.Fac.byId(p.fac); if (Tasks.facState(f1, g) !== 'on') p.noFac = true; } }
@@ -1625,21 +1986,17 @@
         t.streak = (t.streak || 0) + 1;
         if (!t.sustain || t.streak >= t.sustain) complete = true;
       } else if (!transit) t.streak = 0;
-      if (!complete && transit && ym >= U.ymIndex(t.deadline[0], t.deadline[1])) {
+      if (!isEvent && !complete && transit && ym >= U.ymIndex(t.deadline[0], t.deadline[1])) {
         const nd = ym + 1; t.deadline = [Math.floor(nd / 12), nd % 12 + 1]; t.graced = '交通模型升级过渡：期限顺延 1 个月';
       }
-      if (t.kind === 'dyn' && !complete && ym >= U.ymIndex(t.deadline[0], t.deadline[1])) {
-        this.cool = this.cool || {};
-        this.cool[t.coolKey || t.type] = ym + 36;
-        this.cool['type:' + t.type] = ym + 18;
-      }
+      if (complete || ym >= U.ymIndex(t.deadline[0], t.deadline[1])) this.rememberPlace(t, g, complete);
       if (complete) {
         out.push(this.complete(t, g, ev, 1));
       } else if (t.type === 'combo' && ev.coreOk && !ev.dead && ym >= U.ymIndex(t.deadline[0], t.deadline[1])) {
         // 部分完成：主体目标已达成、其余未达成。按比例给奖励，不扣拨款
         t.status = 'done'; t.partial = true; t.closedAt = [y, m]; t.reward *= Tasks.PARTIAL;
         this.active.splice(this.active.indexOf(t), 1); this.done.push(t);
-        if (challenge) { g.econ.income('reward', t.reward); g.econ.log('reward', t.reward, 'gen', '任务奖励（部分完成）：' + t.title, { y: y, m: m, d: 1 }); g.econ.mods.push({ kind: 'sat', delta: 2, until: ym + 5, reason: '部分完成任务「' + t.title + '」' }); }
+        if (challenge) { g.econ.income('reward', t.reward, g.econ.cityAccounts ? (t.account = CM.Guangfo.taskCity(g, t)) : null); g.econ.log('reward', t.reward, 'gen', '任务奖励（部分完成）：' + t.title, { y: y, m: m, d: 1 }); g.econ.mods.push({ kind: 'sat', delta: 2, until: ym + 5, reason: '部分完成任务「' + t.title + '」' }); }
         if (t.kind === 'opt' && t.coolKey) { this.cool = this.cool || {}; this.cool[t.coolKey] = ym + 36; }
         out.push({ type: 'done', task: t });
       } else if (t.optional && ym >= U.ymIndex(t.deadline[0], t.deadline[1])) {
@@ -1656,7 +2013,7 @@
           if (t.coolKey) { this.cool = this.cool || {}; this.cool[t.coolKey] = ym + 24; }
         } else if (challenge) {
           const P = Tasks.failPenalty(t);
-          g.econ.mods.push({ kind: 'grant', factor: P.factor, until: ym + P.months - 1, reason: '任务未完成：' + t.title });
+          g.econ.mods.push({ kind: 'grant', factor: P.factor, until: ym + P.months - 1, reason: '任务未完成：' + t.title, account: g.econ.cityAccounts ? (t.account = CM.Guangfo.taskCity(g, t)) : undefined });
           g.econ.mods.push({ kind: 'sat', delta: P.sat, until: ym + P.months - 1, reason: '任务未完成：' + t.title });
         }
         out.push({ type: 'failed', task: t });
@@ -1667,6 +2024,12 @@
     return out;
   };
 
+  Tasks.prototype.rememberPlace = function (t, g, complete) {
+    if (t.kind === 'opt') return;
+    if (!t.spot) t.spot = Tasks.spotOf(t, g) || undefined;
+    if (t.kind === 'dyn') Tasks.coolDown(this, t, g.ym(), complete);
+    else Tasks.coolPlace(this, t, g.ym(), complete);
+  };
   Tasks.prototype.complete = function (t, g, result, day) {
     const y = g.clock.y, m = g.clock.m, ym = U.ymIndex(y, m);
     t.progress = result; t.status = 'done'; t.closedAt = [y, m]; t.evaluatedYM = ym;
@@ -1674,13 +2037,10 @@
     this.done.push(t);
     if (this.done.length > 60) this.done.shift();
     this.cool = this.cool || {};
-    if (t.kind === 'dyn') {
-      this.cool[t.coolKey || t.type] = ym + 24;
-      this.cool['type:' + t.type] = ym + 6;
-    }
+    this.rememberPlace(t, g, true);
     if (t.kind === 'opt' && t.coolKey) this.cool[t.coolKey] = ym + 36;
     if (g.econ.mode === 'challenge') {
-      g.econ.income('reward', t.reward);
+      g.econ.income('reward', t.reward, g.econ.cityAccounts ? (t.account = CM.Guangfo.taskCity(g, t)) : null);
       g.econ.log('reward', t.reward, 'gen', '任务奖励：' + t.title, { y: y, m: m, d: day });
       g.econ.mods.push({ kind: 'sat', delta: 4, until: ym + 5, reason: '完成任务「' + t.title + '」' });
     }
@@ -1707,7 +2067,7 @@
     const p = Math.min(1000, Math.pow(10, Math.floor(Math.log10(v)) - 1));
     return +(Math.max(p, Math.round(v / p) * p)).toPrecision(6);
   };
-  Tasks.prototype.generate = function (g) {
+  Tasks.prototype.generate = function (g, eligible) {
     const y = g.clock.y, m = g.clock.m, model = g.model, city = g.city;
     const acc = model.net ? model.net.acc : null;
     const ci = g.econ.costIndex(y) * (CFG.economy.rewardScale || 1);   // 奖励按本城价格水平
@@ -1716,17 +2076,20 @@
     const ym = U.ymIndex(y, m);
     const cool = this.cool || (this.cool = {});
     const active = this.active;
+    const availablePlace = (x, y) => !this.targeted(x, y, g) && !this.cooledNear(x, y, ym);
+    const named = title => !(cool['title:' + title] > ym) && !active.some(t => t.title === title);
     const free = function (key, type) { return !(cool[key] > ym) && !(cool['type:' + type] > ym) && !active.some(function (t) { return (t.coolKey || t.type) === key; }); };
     // 线路、车站拥挤类任务（v2.5 玩家反馈：太多）：明显过载才发布，全局冷却 3 年且同时只有一个；日常的过载由地铁芯提醒处理
     const crowdFree = !(cool.crowd > ym) && !active.some(function (t) { return t.type === 'stationCrowd' || t.type === 'lineCrowd'; });
-    const cands = [], G = Tasks.gate(g), rp = Tasks.ramp(g, this), ease = 0.6 + 0.4 * rp;
+    let cands = [];
+    const G = Tasks.gate(g), rp = Tasks.ramp(g, this), ease = 0.6 + 0.4 * rp;
     // 可替代需求不足、尚未有可用地铁服务的片区优先发布覆盖任务。
 
     // 拥堵热点（排除近期出过任务的片区）
     let worst=-1,bestPotential=0;
     const zoneOpen=function(z){let n=0,o=0;for(const c of model.zoneCells[z]){if(city.landFrac[c]<.5)continue;n++;if(!city.cellLocked(c)&&!city.regions[city.region[c]].scenic)o++;}return n>0&&o>=n/2;};   // 可建设范围按格判断（v2.2）
     if(model.trafficReady())for(let z=0;z<model.Z;z++){
-      if(model.zPop[z]+model.zJobs[z]<3000||!zoneOpen(z)||!free('cong:'+z,'zoneCong')||g.zoneCong(z)<1.25)continue;
+      if(model.zPop[z]+model.zJobs[z]<3000||!zoneOpen(z)||!free('cong:'+z,'zoneCong')||g.zoneCong(z)<1.25||!availablePlace(model.zCx[z],model.zCy[z])||!named('减少「'+g.zoneName(z)+'」高峰汽车出行'))continue;
       if(G.dist(model.zCx[z],model.zCy[z])>12 || !G.check({ zone: z }).ok)continue;   // v2.4：离运营车站 3 km 以上的片区不发拥堵任务（偏远片区靠覆盖任务）
       const v=model.zoneTraffic(z),potential=model.zoneOpportunity(z)/Math.max(1,v.trips);
       if(v.trips>100&&potential>=.06&&potential>bestPotential){worst=z;bestPotential=potential;}
@@ -1734,20 +2097,20 @@
     if(worst>=0 && rp>=0.5){
       // v2.4 平衡：降幅按可替代的出行估算、更温和（一两处车站或一段延伸就能做到），票价低于发布时的月份不计
       const v=model.zoneTraffic(worst),drop=U.clamp(bestPotential*.12,.008,.03)*ease,target=Math.max(0,v.carShare-drop);
-      cands.push({type:'zoneCong',metric:'carShare',coolKey:'cong:'+worst,zone:worst,start:v.carShare,target,sustain:3,samples:[],fare0:Tasks.fareLevel(g.econ.fare),title:'减少「'+g.zoneName(worst)+'」高峰汽车出行',desc:'让工作日早高峰汽车出行占比降低 '+(drop*100).toFixed(1)+' 个百分点（近 3 个月平均，降价月份不计）。',months:30,reward:90000*ci});   // v3.0：高难任务提高奖励
+      cands.push({type:'zoneCong',metric:'carShare',coolKey:'cong:'+worst,zone:worst,spot:{x:model.zCx[worst],y:model.zCy[worst]},start:v.carShare,target,sustain:3,samples:[],fare0:Tasks.fareLevel(g.econ.fare),title:'减少「'+g.zoneName(worst)+'」高峰汽车出行',desc:'让工作日早高峰汽车出行占比降低 '+(drop*100).toFixed(1)+' 个百分点（近 3 个月平均，降价月份不计）。',months:30,reward:90000*ci});   // v3.0：高难任务提高奖励
     }
     // 覆盖空白：在人口足够且可达的片区中，优先选择人口多、离线网近的片区。
     if (acc) {
       let best = -1, bp = 0, bs = 0;
       for (let z = 0; z < model.Z; z++) {
         const p = model.zPop[z];
-        if (p <= 12000 || acc.zCov[z] >= 0.2 || !zoneOpen(z) || !free('cov:' + z, 'zoneCov')) continue;
+        if (p <= 12000 || acc.zCov[z] >= 0.2 || !zoneOpen(z) || !free('cov:' + z, 'zoneCov') || !availablePlace(model.zCx[z], model.zCy[z]) || !named('为「' + g.zoneName(z) + '」提供地铁服务')) continue;
         const ck = G.check({ zone: z }), s = p * ck.w;
         if (ck.ok && s > bs) { bs = s; bp = p; best = z; }
       }
       if (best >= 0) {
         const target = Math.round((0.35 + 0.15 * rp) * 20) / 20;
-        cands.push({ type: 'zoneCov', coolKey: 'cov:' + best, zone: best, target: target, title: '为「' + g.zoneName(best) + '」提供地铁服务', desc: '该片区人口约 ' + U.fmtPeople(bp) + '，尚无地铁覆盖。使片区 ' + Math.round(target * 100) + '% 以上的居民与岗位步行 15 分钟可达车站。', months: 30, reward: 50000 * ci });
+        cands.push({ type: 'zoneCov', coolKey: 'cov:' + best, zone: best, spot: { x: model.zCx[best], y: model.zCy[best] }, target: target, title: '为「' + g.zoneName(best) + '」提供地铁服务', desc: '该片区人口约 ' + U.fmtPeople(bp) + '，尚无地铁覆盖。使片区 ' + Math.round(target * 100) + '% 以上的居民与岗位步行 15 分钟可达车站。', months: 30, reward: 50000 * ci });
       }
     }
     // 车站拥挤
@@ -1756,7 +2119,7 @@
       let bs = -1, br = 0;
       g.compiled.stations.forEach(function (s, i) {
         if (!free('st:' + s.id, 'stationCrowd') || !stationPeakRunning(g, i)) return;
-        const r = sdw.peak[i] / CFG.metro.stationCap[s.size];
+        const r = CM.Model.stRatio(sdw, i, g.compiled);
         if (r > br) { br = r; bs = i; }
       });
       if (bs >= 0 && br > 1.2) {
@@ -1782,7 +2145,7 @@
     if (model.facDaily && model.fn && model.net && g.compiled.stations.length) {
       let best = null;
       for (const f of model.fn.list) {
-        if (!free('fac:' + f.id, 'facShare') || !Tasks.facServable(g.city, f) || (f.close != null && f.close < g.clock.y + 3) || (!f.ext && G.dist(f.x, f.y) > G.reach)) continue;
+        if (f.t === 'event' || !free('fac:' + f.id, 'facShare') || !Tasks.facServable(g.city, f, model.fn) || (f.close != null && f.close < g.clock.y + 3) || (!f.ext && (G.dist(f.x, f.y) > G.reach || !availablePlace(f.x, f.y)))) continue;
         const basis = Tasks.facBasis(f), r = Tasks.facShareOf(model, f, basis);
         if (!r || r.vol < 3000 || r.share > 0.12) continue;
         const dNet = f.ext ? 0 : Tasks.netDist(g, f.x, f.y), score = r.vol * (1 - r.share) / (1 + dNet / 16);
@@ -1795,7 +2158,7 @@
         C0.stations.forEach(function (s, i) { if (C0.serviced[i]) { const d = U.dist(s.x, s.y, f.x, f.y); if (d < nd) { nd = d; ns = i; } } });
         if (ns >= 0) {
           const s = C0.stations[ns], lm = f.lmK >= 0 ? CM.DATA.landmarks[f.lmK] : null, r = (lm ? Math.max(lm.w || 0, lm.d || 0) / 2 / CFG.CELL_M : Math.max(0.5, f.r || 0)) + 2.4;
-          cands.push({ type: 'connect', coolKey: 'fac:' + f.id, fac: f.id, title: '把「' + f.name + '」接入线网',
+          cands.push({ type: 'connect', coolKey: 'fac:' + f.id, fac: f.id, spot: { x: f.x, y: f.y }, title: '把「' + f.name + '」接入线网',
             desc: f.name + '每天约 ' + U.fmtPeople(best.r.vol) + ' 人次到访，离最近的车站约 ' + U.fmtNum(nd * CFG.CELL_M / 1000, 1) + ' km。在附近设站并接入线网即可。',
             anchors: [{ name: f.name, x: f.x, y: f.y, r: +r.toFixed(2) }, { name: s.name, x: s.x, y: s.y, r: 1.2 }], months: 36, reward: 35000 * ci });
         }
@@ -1804,7 +2167,7 @@
         const cs = (model.daily && model.daily.metroShare) || 0;
         const f = best.f, raw = best.dNet > 8 ? best.r.share + 0.05 : Math.max(best.r.share + 0.06, Math.min(0.16, cs + 0.05)), target = Math.round((best.r.share + (raw - best.r.share) * ease) * 100) / 100;
         const what = f.T.hub ? '接驳出行' : '到访出行';
-        cands.push({ type: 'facShare', coolKey: 'fac:' + f.id, fac: f.id, basis: best.basis, start: best.r.share, target: target, fare0: Tasks.fareLevel(g.econ.fare), title: '地铁服务「' + f.name + '」',
+        cands.push({ type: 'facShare', coolKey: 'fac:' + f.id, fac: f.id, spot: f.ext ? undefined : { x: f.x, y: f.y }, basis: best.basis, start: best.r.share, target: target, fare0: Tasks.fareLevel(g.econ.fare), title: '地铁服务「' + f.name + '」',
           desc: f.name + '每天约 ' + U.fmtPeople(best.r.vol) + ' 人次' + what + '，乘地铁只有 ' + U.fmtPct(best.r.share, 0) + '，目标 ' + U.fmtPct(target, 0) + '（降价月份不计）。',
           months: 30, reward: 65000 * ci });
       }
@@ -1817,10 +2180,12 @@
       if (!Tasks.anchorsOpenBy(g, tp.anchors, ym + (tp.months || 0))) continue;   // 地点在截止前开放不了：先不发布，等开放临近时再发
       const c = Object.assign({ coolKey: 'city:' + tp.id, cityId: tp.id }, JSON.parse(JSON.stringify(tp)), { reward: tp.reward * ci });
       delete c.from; delete c.to; delete c.id;
+      const dup = this.dupOf(c); if (dup) { if (dup.done) this.issued['dyn:' + tp.id] = 1; continue; }
       const ck = G.check(c);
       if (!ck.ok || this.evaluate(c, g).ok) continue;
       c.w = 2 * ck.w; cands.push(c);   // 权重加倍，让本城任务更常出现
     }
+    if (eligible) cands = cands.filter(eligible);
     if (!cands.length) return null;
     // 按权重抽取：带地点的任务离线网越远权重越小（见 Tasks.gate），近处、容易的先出现
     let tot = 0; for (const x of cands) { if (x.w == null) x.w = G.check(x).w; tot += x.w; }
@@ -1830,7 +2195,7 @@
     if (c.cityId) self.issued['dyn:' + c.cityId] = 1;
     if (c.type === 'stationCrowd') cool.crowd = ym + 36;
     const t = Object.assign({ id: 'd' + (this.seq++), kind: 'dyn', status: 'active', issuedAt: [y, m], deadline: dl(Math.max(Tasks.PACE.dynMin, Math.round((c.months || 24) * Tasks.PACE.dynScale))), streak: 0 }, c);
-    return Tasks.prepare(t, g);
+    return Tasks.prepare(t, g, true);
   };
 
   Tasks.prototype.rebaseCongestion=function(g){
@@ -1911,6 +2276,7 @@
         if (!cr || cr.lf < (s.minLF || 0.95)) continue;
         Object.assign(c, { line: cr.lid, start: cr.lf, target: s.target || 1, sustain: 3, title: s.title.replace('{line}', g.net.lines[cr.lid].name) });
       } else continue;
+      const dup = this.dupOf(c); if (dup) { if (dup.done) this.issued['sc:' + s.id] = 1; continue; }
       if (!(G || (G = Tasks.gate(g))).check(Object.assign({ gate: s.gate }, c), 1.3).ok) continue;
       out.push(c);
     }
@@ -1991,9 +2357,8 @@
       t.desc = (L ? L.name : '这条线') + ' 按市郊线路考核：沿线 1.5 km 内步行 15 分钟可达本线车站的居民从 ' + U.fmtPct(coverage, 1) + ' 提高到 ' + U.fmtPct(t.target, 1) + '。';
       t.tips = ['在沿线居民多、离车站远的地方加站（在轨道上插站）', '把车站挪到住宅区中心，出入口离居民更近', '延伸到线路末端附近新开发的居住区'];
     } else if (t.type === 'lineEff') t.mode = 'urban';
-    if (t.type === 'budgetConnect') t.spent0 = g.econ.built || 0;
     if (t.type === 'combo') for (const p of t.parts) { delete p.base0; delete p.fare0; delete p.spent0; delete p.y0; if (p.gain || p.drop) delete p.target; }
-    Tasks.prepare(t, g);
+    Tasks.prepare(t, g, true);
     this.active.push(t);
     return t;
   };
