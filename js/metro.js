@@ -1172,8 +1172,13 @@
     _riverNames = s;
     return s;
   };
-  // 高速公路名不做默认站名（玩家反馈）；其余沿用站名黑名单
-  const badAutoName = function (n) { return !n || DIGIT_STATION.test(n) || /市$/.test(n) || /区$/.test(n) || /新区/.test(n) || /外围/.test(n) || /市外/.test(n) || /街道$/.test(n) || /火车站$/.test(n) || /新站/.test(n) || /高速/.test(n) || riverNames().has(n); };
+  // 高速公路名不做默认站名（玩家反馈）；其余沿用站名黑名单。
+  // 环路/环线/辅路/快速路/匝道也不做（玩家反馈：四环路）；「XX街道」剥后缀的残词（兴顺/皇城…）
+  // 在地名来源处直接跳过，见 ADMIN_PLACE。
+  const badAutoName = function (n) { return !n || DIGIT_STATION.test(n) || /市$/.test(n) || /区$/.test(n) || /新区/.test(n) || /外围/.test(n) || /市外/.test(n) || /街道$/.test(n) || /火车站$/.test(n) || /新站/.test(n) || /高速/.test(n) || /环路$|环线$|辅路$|快速路$|匝道$/.test(n) || riverNames().has(n); };
+  // 行政区划地名（街道/社区/居委会/村委会）：stationLabel 剥掉后缀会变成「兴顺」「皇城」这类残词，
+  // 不作为默认站名候选（玩家反馈出现过黄河/兴顺/昆明湖/津桥/皇城/笃工/霁虹/明廉/民主/解放…）
+  const ADMIN_PLACE = /街道办事处$|街道$|社区$|居委会$|村委会$/;
   const cleanNameText = function (raw) { return String(raw == null ? '' : raw).replace(NAME_INVISIBLE, '').replace(/\s+/g, ' ').trim(); };
   let railBaseCache = null;
   const railBases = function () {
@@ -1258,7 +1263,7 @@
     for (const p of D.places || []) {
       const d = U.dist(x, y, p[1], p[2]);
       if (d > Math.max(best.d, 2)) continue;
-      const n = M.cleanStationCandidate(U.stationLabel ? U.stationLabel(p[0]) : p[0]);
+      const n = ADMIN_PLACE.test(p[0]) ? null : M.cleanStationCandidate(U.stationLabel ? U.stationLabel(p[0]) : p[0]);
       if (!n || n.length >= best.n.length || !nameDup(n, best.n)) continue;
       if (usedNames.has(n)) continue;
       if (!shortBest || n.length < shortBest.n.length || (n.length === shortBest.n.length && d < shortBest.d)) shortBest = { d: d, n: n };
@@ -1279,7 +1284,7 @@
     };
     const cands = [];
     if (D.places && D.places.length) {
-      D.places.map(function (p) { return { n: M.cleanStationCandidate(p[0]), d: U.dist(x, y, p[1], p[2]), px: p[1], py: p[2] }; })
+      D.places.map(function (p) { return { n: ADMIN_PLACE.test(p[0]) ? null : M.cleanStationCandidate(p[0]), d: U.dist(x, y, p[1], p[2]), px: p[1], py: p[2] }; })
         .filter(function (c) { return c.n && !badAutoName(c.n); })
         .sort(function (a, b) { return a.d - b.d; })
         .slice(0, 3).forEach(function (c) { cands.push(c); });
@@ -1342,7 +1347,7 @@
     const lm = M.landmarkStationName(x, y, used);
     if (lm) return lm;
     // 候选名先过上游 v3.3 的 stationLabel（去线路注记/行政后缀），再过 Star 的规范与判重
-    const cands = D.places.map(function (p) { return { n: M.cleanStationCandidate(U.stationLabel(p[0])), d: U.dist(x, y, p[1], p[2]), x: p[1], y: p[2], kind: p[3] }; }).sort(function (a, b) { return a.d - b.d || a.kind - b.kind; });
+    const cands = D.places.map(function (p) { return { n: ADMIN_PLACE.test(p[0]) ? null : M.cleanStationCandidate(U.stationLabel(p[0])), d: U.dist(x, y, p[1], p[2]), x: p[1], y: p[2], kind: p[3] }; }).sort(function (a, b) { return a.d - b.d || a.kind - b.kind; });
     for (const c of cands) {
       if (c.d > 3.2) break;
       if (freeOfDup(c.n)) return c.n;

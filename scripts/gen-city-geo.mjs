@@ -93,6 +93,11 @@ function zh(tags) {
   if (s.includes(';')) s = s.split(';')[0].trim();   // 「xx高速;xxxx高速」只留一个
   s = s.replace(/（[^（）]*）/g, '').replace(/\([^()]*\)/g, '').trim();   // 「京滨线（津塘公路）」→「京滨线」
   s = s.replace(/[（(][^）)]*$/, '').trim();   // 未闭合括号：从开括号截断到结尾
+  // 「东顺内街 Dongshun Street」「吉林街 - Jilin Street」这类中英混排只留中文（含汉字才到这里，纯外语名已被拒）
+  if (/[A-Za-z]{2,}/.test(s)) {
+    const t1 = s.replace(/\s*[-–—]\s*[A-Za-z][\x20A-Za-z0-9.'’·-]*$/, '').trim();
+    s = (t1 !== s ? t1 : s.replace(/\s+[A-Za-z][\x20A-Za-z0-9.'’·-]*$/, '').trim()) || s;
+  }
   if (C.rename[s]) s = C.rename[s];
   return s.length > 40 ? s.slice(0, 40) : s;
 }
