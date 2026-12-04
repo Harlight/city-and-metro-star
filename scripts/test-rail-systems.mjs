@@ -23,7 +23,7 @@ for (const file of ['settings', 'corp', 'fleet', 'agents']) await include('js/' 
 const F = C.Fleet;
 const second = [
   ['hk', 'lrt', 1984, 3], ['ld', 'lrt', 1984, 3], ['pa', 'tram', 1990, 3],
-  ['sg', 'lrt', 1995, 2], ['sy', 'lrt', 1997, 3], ['tj', 'rapid', 2000, 3],
+  ['sg', 'lrt', 1995, 2], ['sy', 'lrt', 1997, 3], ['tianjin', 'rapid', 2000, 3],
 ];
 for (const [map, id, year, count] of second) {
   C.CFG.systems = C.MAPS[map].cfg.systems;
@@ -35,9 +35,9 @@ for (const [map, id, year, count] of second) {
   assert.equal(F.recommend(map, year, 80, 'metro').sys, undefined);
 }
 assert.equal(F.model('ld-dlr').sys, undefined, 'Legacy London train remains compatible with existing metro');
-assert.equal(F.speedOpen('tj', 2018, 160, 'rapid').year, 2019);
-assert.equal(F.speedOpen('tj', 2019, 160, 'rapid').ok, true);
-assert.equal(F.speedOpen('tj', 2019, 140, 'metro').ok, false);
+assert.equal(F.speedOpen('tianjin', 2018, 160, 'rapid').year, 2019);
+assert.equal(F.speedOpen('tianjin', 2019, 160, 'rapid').ok, true);
+assert.equal(F.speedOpen('tianjin', 2019, 140, 'metro').ok, false);
 assert.equal(F.speedOpen('gz', 2019, 140).hidden, true);
 
 C.MAPS.tutorial.cfg.systems = C.MAPS.sg.cfg.systems;
@@ -92,14 +92,16 @@ const roundTrip = C.Game.restore(JSON.parse(JSON.stringify(modern)));
 assert.equal(roundTrip.compiled.routes[0].sys,'lrt');
 assert.equal(roundTrip.compiled.routes[0].cap,route.cap);
 
-const gf=C.MAPS.gf, tj=C.MAPS.tj;
+const gf=C.MAPS.gf;
 assert.equal(C.MAPS.gz.cfg.W,244);
 assert.equal(gf.cfg.W,260);assert.equal(gf.cfg.H,304);assert.equal(gf.cfg.ZONE,4);
 assert.equal(new Set(gf.data.regions.map(r=>r.id)).size,gf.data.regions.length);
 assert.equal(new Set(gf.data.facilities.map(r=>r.id)).size,gf.data.facilities.length);
 assert.ok(['oldcity','guicheng','daliang','huadu_w','sanshui_e'].filter(id=>gf.data.regions.some(r=>r.id===id)).length>=4);
-assert.equal(tj.data.initialNetwork.lines[0].stations.length,8);
-for (const [map, region, year] of [[gf, 'ronggui', 1992], [tj, 'teda', 1992]]) {
+// 官方天津图（tj）已按用户要求移除，天津相关断言改为 Star 天津图的基础检查
+const tj=C.MAPS.tianjin;
+assert.ok(tj && tj.data.regions.length > 0, 'Star 天津图应已注册');
+for (const [map, region, year] of [[gf, 'ronggui', 1992]]) {
   assert.deepEqual(Array.from(C.Traits.validate(map)), []);
   assert.equal(C.Traits.cards(map).length, 3);
   assert.ok(map.data.events.some(e => e.y === year && e.fx?.grow?.region === region));
@@ -107,5 +109,5 @@ for (const [map, region, year] of [[gf, 'ronggui', 1992], [tj, 'teda', 1992]]) {
   assert.ok(!C.Eras.demand(year - 1).corr.some(x => x.a === region && x.b === region));
   assert.ok(C.Eras.demand(year + 4).corr.some(x => x.a === region && x.b === region && x.f > 1));
 }
-assert.equal(tj.cfg.W,276); assert.equal(tj.cfg.H,160);
-console.log('PASS secondary systems, costs, speed gates, platform restrictions, cross-system conflicts, v3.0.5 and modern saves, Guangfo and Tianjin registration');
+assert.ok(tj.cfg.W > 0 && tj.cfg.H > 0);
+console.log('PASS secondary systems, costs, speed gates, platform restrictions, cross-system conflicts, v3.0.5 and modern saves, Guangfo registration (official tj map removed, Star tianjin retained)');

@@ -204,6 +204,9 @@
     econ: { devOffset: 4, money: 1 },
     cfg: {
       W: 288, H: 288, ZONE: 4, START: { y: 2006, m: 6, d: 1, minute: 360 },
+      // 官方天津图的市域快轨系统随图保留（津滨快线车辆现在指向本图）
+      systems: { list: ['metro', 'rapid'], def: 'metro', metro: { name: '地铁', short: '地铁', tip: '全立交、长编组的大运量地铁：站距小，城区覆盖好' },
+        rapid: { name: '市域快轨', short: '快轨', tip: '连接中心城区与滨海新区的市域快线：站距大、最高 160 km/h，弯道要更缓；高架和地面段造价约为地铁的六到八成，车站约八成；列车最长 8 节、每节约 230 人', from: 2000, carsBySize: { S: 4, M: 6, L: 8, XL: 8 }, carCap: 230, vmaxK: 1, dwell: 40, maxKmh: 160, track: { underground: 1.05, surface: 0.6, elevated: 0.85 }, station: { underground: 1, surface: 0.7, elevated: 0.8 }, stationOps: 0.9 } },
       // ZONE=4（交通小区 1 km）：288 × 288 格（约 72 km 见方）的城市幅面，交通小区 72 × 72 = 5184 个，与省级图的求解量同一量级。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2000, 7.6e6], [2005, 8.2e6], [2010, 8.9e6], [2015, 9.4e6], [2020, 9.9e6], [2030, 10.4e6], [2050, 10.3e6], [2300, 10.0e6]], histEnd: 2020, jobsRatio: [[2000, 0.46], [2005, 0.49], [2010, 0.52], [2015, 0.55], [2020, 0.57], [2040, 0.6]] }),

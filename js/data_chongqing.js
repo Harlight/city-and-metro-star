@@ -200,6 +200,9 @@
     econ: { devOffset: 4, money: 1 },
     cfg: {
       W: 168, H: 168, ZONE: 4, START: { y: 2005, m: 6, d: 1, minute: 360 },
+      // 官方重庆图的跨座式单轨系统随图保留（单轨车辆现在指向本图）
+      systems: { list: ['metro', 'mono'], def: 'metro', metro: { name: '地铁', short: '地铁', tip: '全立交、长编组的大运量地铁：过江、穿山多走地下，造价高、运力大' },
+        mono: { name: '跨座式单轨', short: '单轨', tip: '列车跨在混凝土轨道梁上、靠橡胶轮行驶的中运量单轨：只能建高架或地下，高架轨道造价约为地铁高架的六成、车站约五成五；坡度可到 6%、转弯半径约为地铁的一半，适合沿山崖和江岸爬坡转弯；列车最长 8 节、每节约 150 人，最高 75 km/h', from: 2000, types: ['elevated', 'underground'], carsBySize: { S: 4, M: 6, L: 8, XL: 8 }, carCap: 150, vmaxK: 0.85, dwell: 30, maxKmh: 80, track: { elevated: 0.6, underground: 0.9 }, station: { elevated: 0.55, underground: 0.9 }, stationOps: 0.7, minRK: 0.5, maxGrade: 0.06 } },
       // ZONE=4（交通小区约 1 km）：168 × 168 格（约 65 km × 75 km）的城市幅面，交通小区 42 × 42 = 1764 个，求解量比天津/沈阳小得多，生成与运行都更快。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2000, 6.2e6], [2005, 7.0e6], [2010, 8.0e6], [2015, 8.8e6], [2020, 9.6e6], [2030, 10.4e6], [2050, 10.6e6], [2300, 10.2e6]], histEnd: 2020, jobsRatio: [[2000, 0.46], [2005, 0.49], [2010, 0.52], [2015, 0.55], [2020, 0.57], [2040, 0.6]] }),

@@ -1251,7 +1251,19 @@
       if (dup) continue;
       if (!best || d < best.d) best = { d: d, n: n };
     }
-    return best ? best.n : null;
+    if (!best) return null;
+    // 就近短名优先（玩家反馈：站在「烈士陵园」公交站上，地标规则却起了全名「广州起义烈士陵园」）：
+    // 地标附近若有与地标名同属一处（互为包含/简称）且距离不更远的更短地名，用地名而非地标全名。
+    let shortBest = null;
+    for (const p of D.places || []) {
+      const d = U.dist(x, y, p[1], p[2]);
+      if (d > Math.max(best.d, 2)) continue;
+      const n = M.cleanStationCandidate(U.stationLabel ? U.stationLabel(p[0]) : p[0]);
+      if (!n || n.length >= best.n.length || !nameDup(n, best.n)) continue;
+      if (usedNames.has(n)) continue;
+      if (!shortBest || n.length < shortBest.n.length || (n.length === shortBest.n.length && d < shortBest.d)) shortBest = { d: d, n: n };
+    }
+    return shortBest ? shortBest.n : best.n;
   };
   // 实名兜底（玩家反馈：不要「新站」「市外」这类占位名）：650 m 内无合格道路时，
   // 从全部地名与道路里取最近的真实名字；名字被占用则加方向后缀（东/南/东北…）保证唯一。

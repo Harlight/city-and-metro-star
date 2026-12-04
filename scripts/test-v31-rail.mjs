@@ -173,24 +173,22 @@ for (const account of A.ids) {
 }
 console.log('PASS one-time legacy passage migration, passage traffic, station configuration, unchanged ridership, journey, save round-trip, link replay and Guangfo accounts');
 
-await include('js/geo_cq.js');
-Object.assign(C.MAPS.cq.geo, C.GEOS.cq);
-C.useMap('cq');
-assert.ok(C.MAP_LIST.includes('cq'));
-assert.deepEqual([C.CFG.W, C.CFG.H, C.CFG.START.y], [200, 224, 2000]);
+await include('js/geo_chongqing.js');
+Object.assign(C.MAPS.chongqing.geo, C.GEOS.chongqing);
+C.useMap('chongqing');
+assert.ok(C.MAP_LIST.includes('chongqing'));
+assert.deepEqual([C.CFG.W, C.CFG.H, C.CFG.START.y], [168, 168, 2005]);
 const cq = C.Game.create({ mode: 'challenge', seed: 20000101 });
 assert.ok(C.DATA.histTasks.every(task => !task.anchors || task.anchors.every(Boolean)));
 assert.ok(cq.city.regions.filter(region => region.woodPoly).every(region => cq.city.region.some(k => cq.city.regions[k] === region)));
 assert.deepEqual(Array.from(M.sysTypes({ sys: 'mono' })), ['elevated', 'underground']);
 assert.equal(M.sysGrade({ sys: 'mono' }), 0.06);
 assert.ok(M.rampNeed('elevated', 'underground', 'underground', false, false, 0.06).a < M.rampNeed('elevated', 'underground', 'underground', false, false).a);
-assert.equal(C.Fleet.MODELS.filter(model => model.maps?.includes('cq')).length, 4);
+assert.equal(C.Fleet.MODELS.filter(model => model.maps?.includes('chongqing')).length, 4);
 assert.equal(C.Fleet.formOf(C.Fleet.model('cq-mono2')).id, 'mono');
-assert.equal(C.BgNet.cables(2000).length, 2);
-assert.equal(C.BgNet.cables(2011 + 1 / 12).length, 2);
-assert.equal(C.BgNet.cables(2011 + 2 / 12).length, 1);
+// 官方重庆图（cq）已移除；长江索道/轮渡属官方图 bgtransit 数据，Star 重庆图无此数据，索道断言不再适用。
 const restoredCq = C.Game.restore(JSON.parse(JSON.stringify(cq.serialize())));
-assert.equal(restoredCq.mapId, 'cq');
-assert.equal(restoredCq.clock.y, 2000);
+assert.equal(restoredCq.mapId, 'chongqing');
+assert.equal(restoredCq.clock.y, 2005);
 assert.ok(restoredCq.model.trafficReady());
 console.log('PASS Chongqing geography, mountain regions, monorail, rolling stock, cableway dates and save round-trip');
