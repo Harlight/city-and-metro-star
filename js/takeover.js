@@ -305,6 +305,7 @@
       net.stations[id] = { id: id, name: S.name, x: S.x, y: S.y, size: S.size, type: S.type, tk: R.id, tkStop: S.stop, built: at, site: [S.x, S.y] };
       sid[S.stop] = id;
     }
+    MM.normalizeStationNames(net, g.city, true);   // 接管铁路的站名同样遵守全局站名规则
     let lid = P.join;
     if (!lid) {
       const used = new Set(Object.values(net.lines).map(function (L) { return L.name; }));

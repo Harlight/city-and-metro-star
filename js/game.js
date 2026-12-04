@@ -58,6 +58,7 @@
       g.traffic = { v: CFG.TRAFFIC_MODEL };
       g.net = M.empty();
       g.mapInit = buildInitialNetwork(g);   // 开局既有地铁（东京 1950 年等），只在新建时生成一次，随存档保存
+      M.normalizeStationNames(g.net, g.city, true);   // 全局站名规则：预置线路也不能有编号站名/火车站别名
       g.compiled = M.compile(g.net, g.city);
       g.model.setNetwork(g.compiled);
       lp(0.3, '建立交通模型');
@@ -75,9 +76,9 @@
       if (CM.Macro) for (const x of CM.Macro.create(g) || []) g.logMacroEvent(x);
       g.recordHistory();
       if (CM.Eras) { const er = CM.Eras.month(g); if (er) g.logEra(er, false); }
-      // 自由建造选项（v2.2）：解锁全图（未开放区域也可建设，城市仍按历史开放与发展）；自定义起始年份（先按默认开局年份生成，
-      // 再逐月快速推演到所选年份的 1 月，见 prehistoryGen）
-      g.unlockAll = opts.mode === 'free' && !opts.tutorial && !!opts.unlockAll; g.city.unlockAll = g.unlockAll;
+      // Star 社区版：所有开局（经营挑战 / 自由建造 / 教程）默认解锁全图。
+      // 全部陆地格从开局起即可建设，城市仍按历史年份发展与标注开放事件。
+      g.openAllRegions();
       const sy = opts.mode === 'free' && !opts.tutorial && opts.startYear ? U.clamp(Math.round(opts.startYear), CFG.START.y, CFG.growth.histEnd || 2020) : 0;
       if (sy > CFG.START.y) yield* g.prehistoryGen(sy, sync, opts.onProgress);
       if (CM.BgNet) CM.BgNet.noteBase(g);
@@ -206,6 +207,20 @@
 
   Game.prototype.year = function () { return this.clock.y + (this.clock.m - 1) / 12 + (this.clock.d - 1) / 365; };
   Game.prototype.ym = function () { return U.ymIndex(this.clock.y, this.clock.m); };
+  // Star 社区版：任何开局都默认解锁全图——把所有片区标记为已开放，并让全部陆地格可建设。
+  // 底层 City 的分阶段开放机制保持原样（存档、迁移与预测测试依赖它），只在游戏开局/读档时统一放开。
+  Game.prototype.openAllRegions = function () {
+    this.unlockAll = true;
+    if (this.city) {
+      this.city.unlockAll = true;
+      const y = this.clock ? this.clock.y : CFG.START.y;
+      for (let k = 0; k < this.city.regions.length; k++) {
+        this.city.regionOpen[k] = 1;
+        if (!this.city.regionOpenDate[k]) this.city.regionOpenDate[k] = [y, 1];
+      }
+      this.city.lockVer++;
+    }
+  };
   Game.prototype.logEvent = function (e) {
     e.y = e.y || this.clock.y; e.m = e.m || this.clock.m;
     this.events.push(e);
@@ -1148,7 +1163,7 @@
       yield* g.city.generateGen(g.seed, CFG.START.y, {deferGraphs:true});
       yield* g.city.restoreGen(s.city, g.clock.y);
       // 全图解锁要在编译线网之前恢复：线路几何带有可建设范围的判断（玩家反馈：读档后已建线路在未开放区段报冲突）
-      g.unlockAll = !!s.unlockAll && g.mode === 'free'; g.city.unlockAll = g.unlockAll;
+      g.openAllRegions();
       lp(0.3, '恢复城市');
       // 交通模型版本：1.8 及更早的存档为 1（典型工作日、通勤与其他两类出行），载入时升级到当前模型
       const tv = (s.traffic && s.traffic.v) || 1, upgrade = tv < CFG.TRAFFIC_MODEL;
@@ -1189,7 +1204,7 @@
       g.xlNoted = !!s.xlNoted; g.netGone = s.netGone || null; g.cityReview = s.cityReview || null; g.foresight = s.foresight || null; g.city.foresight = g.foresight;
       g.favs = { stations: (s.favs && s.favs.stations) || [], lines: (s.favs && s.favs.lines) || [], names: (s.favs && s.favs.names) || {} };
       g.mapInit = s.mapInit || null;
-      g.unlockAll = !!s.unlockAll && g.mode === 'free'; g.city.unlockAll = g.unlockAll;
+      g.openAllRegions();
       const kept = g.city.keepLegacyOpen(g.net, g.tasks, g.clock.y, g.clock.m).map(k => g.city.regions[k].name).join('、');
       g.startYear = s.startYear || null; g.eraLog = s.eraLog || null;
       g.eraBase = s.eraBase || null; g.startBase = s.startBase || null;

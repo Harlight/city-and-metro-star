@@ -107,9 +107,12 @@
       return h('button', { class: 'start-btn' + (opts.primary ? ' primary' : ''), disabled: opts.disabled ? true : null, onclick: onclick },
         ic(icon), h('span', { class: 'lb' }, label), opts.sub ? h('span', { class: 'sub' }, opts.sub) : null, ic('chev', 18, 'chev'));
     };
-    const title = CM.I18n && CM.I18n.get() === 'en' ? h('h1', { class: 'start-title' }, '城市与地铁') : h('h1', { class: 'start-title' }, '城市', h('span', { class: 'yu' }, '与'), '地铁');
+    const edition = h('span', { class: 'edition-tag' }, 'Star 社区版');
+    const title = CM.I18n && CM.I18n.get() === 'en'
+      ? h('h1', { class: 'start-title' }, '城市与地铁 · Star 社区版')
+      : h('h1', { class: 'start-title' }, '城市', h('span', { class: 'yu' }, '与'), '地铁', edition);
     const wrap = h('div', { class: 'start-wrap' },
-      title, h('div', { html: TITLE_DECO }),
+      title, h('div', { html: TITLE_DECO }), h('div', { class: 'start-disclaimer' }, 'Star 社区版 · 与官方版无关联'),
       h('div', { class: 'start-menu' },
         btn('play', '开始游戏', function () { self.showMapSelect(null, 'fwd'); }, { primary: true, sub: '选择地图' }),
         btn('clock', '继续游戏', function () { if (latest) self.loadSlot(latest.slotId); }, { disabled: !latest, sub: latest ? ((CM.MAPS[latest.map || 'gz'] || {}).name || '') + ' · ' + latest.date[0] + '年' + latest.date[1] + '月' : '暂无存档' }),
@@ -120,16 +123,10 @@
       h('div', { class: 'start-foot' }, '规划地铁、改变出行、塑造城市。', h('br'),
         h('a', { href: 'LICENSE.txt', target: '_blank', rel: 'noopener' }, '© 2026 VinsonFung · 仅限非商业使用'), h('br'),
         h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '地图 © OpenStreetMap 贡献者 · ODbL'), ' · v' + CFG.GAME_VERSION));
-    // 右上角：公告、官方社区和主题共用按钮样式；外链保留当前游戏页面。
+    // 右上角：公告与主题按钮共用样式；Star 社区版与官方版无关联，不展示官方社区外链。
     const news = h('button', { class: 'corner-btn' + (newsSeen() ? '' : ' dot'), 'data-tip': '更新公告', 'aria-label': '更新公告', onclick: function () { self.showNews(function () { self.showStart(); }); } }, ic('megaphone'));
-    const social = function (icon, label, href) {
-      return h('a', { class: 'corner-btn', href: href, target: '_blank', rel: 'noopener noreferrer', 'data-tip': label, 'aria-label': label }, ic(icon, null, icon === 'xiaohongshu' ? 'brand-wordmark' : ''));
-    };
     this.startTheme = h('button', { class: 'corner-btn', 'aria-label': '切换深浅模式', onclick: function () { self.toggleTheme(); } });
-    const corner = h('div', { class: 'start-corner' }, news,
-      social('bilibili', '游戏官方 B站', 'https://b23.tv/H18TUXD'),
-      social('xiaohongshu', '游戏官方小红书', 'https://xhslink.cn/o/5eRdolGBwyK'),
-      social('douyin', '游戏官方抖音', 'https://v.douyin.com/XdxVSS5NHK8/'), this.startTheme);
+    const corner = h('div', { class: 'start-corner' }, news, this.startTheme);
     this.openScreen(h('div', { class: 'start-root' }, wrap, corner), null, 'start' + (calm ? ' calm' : ''), tr || null);
     this.renderThemeBtns();
   };
@@ -213,15 +210,15 @@
     const goPrimary = function () { const p = stage.querySelector('.map-mode.primary'); if (p) p.click(); };
     const buildStage = function () {
       const mp = CM.MAPS[sel], games = CM.Save.list(sel), latest = CM.Save.latest(sel), y0 = mp.cfg.START.y;
-      // 自由建造选项（v2.2）：起始年份（默认开局年份至史料截止年份，逐年可选）与解锁全图；按地图记住本次选择
-      const fo = freeOpts[sel] || (freeOpts[sel] = { year: y0, unlock: false });
+      // 自由建造选项：起始年份（默认开局年份至史料截止年份，逐年可选）；全图默认解锁（Star 社区版）
+      const fo = freeOpts[sel] || (freeOpts[sel] = { year: y0 });
       let poster = null;
       const start = function (mode) {
         snd('build');
         const free = mode === 'free', yr = free ? fo.year : y0, r = poster && poster.getBoundingClientRect();
         self.stageBg(CM.mapThumb(sel, theme), r && r.width > 40 ? r : null);   // 地图画面放大成载入背景
         if (mp.tutorial) CM.newGame({ map: sel, mode: 'free', tutorial: true, name: '新手教程 · ' + mp.data.city });
-        else CM.newGame({ map: sel, mode: mode, name: (free ? '自由建造' : '经营挑战') + ' · ' + mp.data.city + ' ' + yr, startYear: free && yr > y0 ? yr : null, unlockAll: free && fo.unlock });
+        else CM.newGame({ map: sel, mode: mode, name: (free ? '自由建造' : '经营挑战') + ' · ' + mp.data.city + ' ' + yr, startYear: free && yr > y0 ? yr : null });
       };
       // 自由建造选项置于顶层，避免被选图面板和手机上的滚动容器裁切。
       const freeParts = function () {
@@ -230,14 +227,12 @@
         const desc = h('small'), yv = h('b', { class: 'fo-year' });
         const show = function () {
           yv.textContent = String(fo.year);
-          desc.textContent = '资金不限 · ' + fo.year + ' 年起' + (fo.unlock ? ' · 全图解锁' : '');
+          desc.textContent = '资金不限 · ' + fo.year + ' 年起 · 全图解锁';
           if (CM.I18n) CM.I18n.localize(desc);
         };
         const slider = h('input', { type: 'range', min: y0, max: hEnd, step: 1, value: fo.year, 'aria-label': '起始年份', oninput: function () { fo.year = +slider.value; show(); } });
-        const sw = h('button', { class: 'switch' + (fo.unlock ? ' on' : ''), role: 'switch', 'aria-checked': fo.unlock ? 'true' : 'false', 'aria-label': '解锁全图', 'data-silent': '1', onclick: function () { fo.unlock = !fo.unlock; sw.classList.toggle('on', fo.unlock); sw.setAttribute('aria-checked', fo.unlock ? 'true' : 'false'); snd('toggle'); show(); } }, h('i'));
         const pop = h('dialog', { class: 'map-free', 'aria-label': '自由建造选项' },
           h('label', { class: 'fo-item fo-yr', 'data-tip': '晚于默认年份开局时，之前的城市发展按历史推演' }, h('span', { class: 'fo-k' }, '起始年份'), slider, yv),
-          h('label', { class: 'fo-item', 'data-tip': '尚未开放的区域也可以建设地铁' }, h('span', { class: 'fo-k' }, '解锁全图'), sw),
           h('button', { class: 'btn primary fo-go', onclick: function () { pop.close(); start('free'); } }, ic('play', 14), '开始'));
         const btn = h('button', { class: 'map-mode free-toggle', 'aria-expanded': 'false', 'aria-haspopup': 'dialog', 'data-silent': '1',
           onclick: function () {

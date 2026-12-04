@@ -119,8 +119,8 @@
     this.top = h('header', { id: 'hudTop', class: 'hud hidden' },
       h('div', { class: 'cluster glass citybar' },
         datePill,
-        h('div', { class: 'speed' }, spd('pause', '', 0, '暂停 / 继续', 'pause'), spd('s1', '1×', 1, '正常速度', 'speed1'), spd('s2', '3×', 2, '3 倍速', 'speed2'), timeFold('speed', '更多倍速与高峰慢放')),
-        h('div', { class: 'jumps' }, jmp('month', '+1月', 1, '推进 1 个月', 'jumpMonth'), timeFold('jump', '更多时间推进选项'))),
+        h('div', { class: 'speed' }, spd('pause', '', 0, '暂停 / 继续', 'pause'), spd('s1', '1×', 1, '正常速度', 'speed1'), spd('s2', '3×', 2, '3 倍速', 'speed2'), timeFold('speed', '倍速与高峰慢放')),
+        h('div', { class: 'jumps' }, jmp('month', '+1月', 1, '推进 1 个月', 'jumpMonth'), timeFold('jump', '时间推进选项'))),
       h('div', { class: 'spacer' }),
       h('div', { class: 'cluster glass metrics' },
         pill('money', '资金', 'coin', 'b-gold'), pill('econ', '经济增长', 'trend', 'b-violet', 'opt2'), pill('pop', '人口', 'people', 'b-blue', 'opt2', 'pop'), pill('share', '地铁分担率', 'metro', 'b-teal', 'opt3', 'cover'),
@@ -1265,9 +1265,9 @@
     this._replacingToolOpts = true;
     try { el.innerHTML = ''; } finally { this._replacingToolOpts = false; }
     if (T.tool === 'line') {
-      if (!T.chain || !net.stations[T.chain]) el.appendChild(hint('route', '点击空地开始新线路 · 点击线路端点继续延长'));
+      if (!T.chain || !net.stations[T.chain]) el.appendChild(hint('route', '点击任意地点开始新线路 · 点击线路端点站继续延长'));
       else {
-        const opts = [['new', T.lineName('new').replace('（新）', ''), '从「' + net.stations[T.chain].name + '」开始一条新线路（与已有线路换乘）', T.nextLineColor()]];
+        const opts = [['new', T.lineName('new').replace('（新）', ''), '从「' + net.stations[T.chain].name + '」开始一条新线路（与当前站线路换乘）', T.nextLineColor()]];
         for (const lid of M.stationLines(net, T.chain)) {
           const tp = M.lineTopo(net, lid), L = net.lines[lid];
           if (tp.topo === 'loop' || (tp.topo === 'invalid' && !tp.virtualEnd)) continue;
@@ -1492,7 +1492,7 @@
     if (newLines.length) {
       const L = newLines[0];
       const n = M.lineTopo(net, L.id).stations.length;
-      this.celebrate(L.name + ' 开通运营', n + ' 座车站 · 乘客正在规划新的出行路线', AX.line(L));
+      this.celebrate(L.name + ' 开通运营', n + ' 座车站 · 乘客正在规划新的出行路线……', AX.line(L));
     }
     this.tools.chain = null; this.tools.bends = [];
     this.hoverConflict = null;
@@ -1654,11 +1654,18 @@
       return h('button', { class: 'lp-btn opt' + (on ? ' on' : ''), 'data-act': act, 'data-silent': '1', role: 'switch', 'aria-label': name, 'aria-checked': on ? 'true' : 'false', 'data-tip': name + ' · ' + desc, onclick: fn }, ic(icon));
     };
     const flip = function (key) { return function () { S.set(key, !S.get(key)); snd('toggle'); self.renderLayerPanel(); }; };
-    rows.push(h('div', { class: 'lp-row', role: 'group', 'aria-label': '小工具' },
+    const tools = [
       opt('graticule', '网格', '显示网格一格的实际距离；建站与绘线时可吸附', !!CM.Grid.on(), 'view.grid', function () { self.toggleGrid(); self.renderLayerPanel(); }),
       opt('ruler', '测距', '量距离，估算步行与乘车时间、站数和建设费', !!T && T.tool === 'measure', 'tool.measure', function () { T.setTool(T.tool === 'measure' ? 'select' : 'measure'); self.toggleLayerPanel(false); }),
       opt('lineTag', '线路标注', '在地图的线路上标出线路编号', !!S.get('lineTags'), null, flip('lineTags')),
-      opt('flag', '任务标记', '在地图上标出进行中任务的地点，点击查看任务', !!S.get('taskPins'), null, flip('taskPins'))));
+      opt('flag', '任务标记', '在地图上标出进行中任务的地点，点击查看任务', !!S.get('taskPins'), null, flip('taskPins')),
+    ];
+    const g = self.g(), mp = g && CM.MAPS ? CM.MAPS[g.mapId] : null;
+    if (mp && mp.realImage) tools.push(opt('camera', '矢量底图', '叠加真实城市矢量底图（' + (mp.realImageCredit || '地图服务') + '）', !!self.R.showReal, 'view.real', function () {
+      self.R.showReal = !self.R.showReal; snd('toggle'); self.toggleLayerPanel(false); self.renderLayerPanel();
+      if (self.R.showReal) self.toast('矢量底图：' + (mp.realImageCredit || '地图服务'), 'info');
+    }));
+    rows.push(h('div', { class: 'lp-row', role: 'group', 'aria-label': '小工具' }, ...tools));
     rows.forEach(function (row, i) { if (i) p.appendChild(h('i', { class: 'lp-sep' })); p.appendChild(row); });
     this.placeLayerPanel();
   };
@@ -2263,13 +2270,13 @@
     const narrowItem = function (icon, label, fn) { const b = item(icon, label, fn); b.classList.add('dd-narrow'); return b; };
     const g = this.g();
     const dd = h('div', { class: 'dropdown' },
-      h('div', { class: 'dd-head' }, h('img', { src: 'img/logo-white.png', alt: '' }), h('div', null, h('b', null, g ? g.name : '城市与地铁'), h('div', { class: 'tiny muted' }, g ? (g.econ.isFree() ? '自由建造' : '经营挑战') + ' · ' + g.clock.y + '年' + g.clock.m + '月' : ''), g ? h('div', { class: 'tiny ' + (self.save.state === 'error' ? 'bad' : (self.isSaved() ? 'good' : 'muted')) }, self.saveStatusText()) : null)),
+      h('div', { class: 'dd-head' }, h('img', { src: 'img/logo-white.png', alt: '' }), h('div', null, h('b', null, g ? g.name : '城市与地铁 · Star 社区版'), h('div', { class: 'tiny muted' }, g ? (g.econ.isFree() ? '自由建造' : '经营挑战') + ' · ' + g.clock.y + '年' + g.clock.m + '月' : ''), g ? h('div', { class: 'tiny ' + (self.save.state === 'error' ? 'bad' : (self.isSaved() ? 'good' : 'muted')) }, self.saveStatusText()) : null)),
       item('save', '保存进度', function () { self.manualSave(); }),
       item('folder', '读取存档', function () { self.showSaveManager(true); }),
       h('hr'),
       g && CM.DATA.briefing ? item('briefing', '开局简报', function () { self.showBriefing(); }) : null,
       g ? item('book', '城市纪事', function () { self.openStats('milestones'); }) : null,
-      g ? item('book', '新手指南', function () { self.openPage('guide', null, { root: true }); }) : null,
+      g ? item('book', '新手教程', function () { self.openPage('guide', null, { root: true }); }) : null,
       item('help', '操作说明', function () { self.openPage('help', null, { root: true }); }),
       item('megaphone', '更新公告', function () { self.showNews(); }),
       g ? item(CM.Settings.get('immersive') ? 'eye' : 'eyeOff', CM.Settings.get('immersive') ? '显示界面' : '沉浸模式', function () { self.toggleImmersive(); }, CM.Keys.hint('ui.hideUI')) : null,
@@ -2689,7 +2696,7 @@
     const pages = {
       display: function () {
         return [group('显示')].concat(extra('display'), [
-          row('label', '界面语言', seg('language', [['zh-CN', '简体中文'], ['zh-TW', '繁体中文'], ['en', 'English']]), '切换后立即生效，下次启动保留此选择'),
+          row('label', '界面语言', seg('language', [['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['en', 'English']]), '切换后立即生效，下次启动保留此选择'),
           row('sun', '主题', seg('theme', [['light', '浅色', 'sun'], ['dark', '深色', 'moon'], ['auto', '跟随系统']], function () { self.renderThemeBtns(); })),
           row('expand', '界面大小', seg('uiScale', [[0.9, '小'], [1, '标准'], [1.15, '大']])),
           row('eyeOff', '沉浸模式', toggle('immersive'), '城市中隐藏全部界面，只看画面' + (CM.Keys.hint('ui.hideUI') ? '（' + CM.Keys.hint('ui.hideUI') + ' 切换）' : '')),
@@ -2780,7 +2787,7 @@
         const osm = h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'openstreetmap.org/copyright');
         return [h('div', { class: 'about-head' },
             h('img', { class: 'logo-ink', src: 'img/logo-navy.png', alt: '' }),
-            h('div', null, h('div', { class: 'about-name' }, '城市与地铁'), h('div', { class: 'muted' }, '版本 v' + CFG.GAME_VERSION + ' · 网页版'))),
+            h('div', null, h('div', { class: 'about-name' }, '城市与地铁 · Star 社区版'), h('div', { class: 'muted' }, '版本 v' + CFG.GAME_VERSION + ' · Star 社区版 · 保留原作者署名'))),
           group('版权与许可'),
           row('shield', '使用许可', doc('使用许可', 'LICENSE.txt'), '© 2026 VinsonFung，保留所有权利'),
           row('book', '第三方声明', doc('第三方声明', 'THIRD_PARTY_NOTICES.txt'), '游戏使用的开源组件与数据的许可说明'),
@@ -2886,7 +2893,7 @@
   // onBack：返回时回到打开它的界面。
   UI.prototype.showSaveManager = function (inGame, mapId, onBack) {
     const self = this;
-    const fileIn = h('input', { type: 'file', accept: '.json,.cmsave,application/json', style: { display: 'none' }, onchange: function (e) { const f = e.target.files[0]; if (f) self.importFile(f, true); e.target.value = ''; } });
+    const fileIn = h('input', { type: 'file', accept: '.msmf,.json,.cmsave,.cmsave.json,application/json,application/octet-stream', style: { display: 'none' }, onchange: function (e) { const f = e.target.files[0]; if (f) self.importFile(f, true); e.target.value = ''; } });
     const list = h('div');
     const editing = new Set();
     const draw = function () {
@@ -2974,17 +2981,24 @@
     if (file.size > 30 * 1024 * 1024) { this.toast('文件过大，不是有效的存档', 'bad'); return; }
     const rd = new FileReader();
     rd.onload = function () {
-      CM.Save.importText(String(rd.result)).then(function (r) {
-        self.toast('已导入存档「' + r.name + '」（地图：' + ((CM.MAPS[r.map] || {}).name || r.map) + '）', 'good');
-        if (keepScreen && self.screenRefresh) self.screenRefresh();
-        else self.confirm('导入成功', '存档「' + r.name + '」已加入存档列表。是否立即载入？', '载入', function () { self.loadSlot(r.slotId); }, false, 'import');
+      // .msmf（v3.1，包装头 + gzip）与旧 .cmsave.json / .json 均可导入
+      const bytes = new Uint8Array(rd.result);
+      const proceed = CM.Save.isMsmf(bytes)
+        ? CM.Save.unpackMsmf(bytes).then(function (r) { return r.text; })
+        : Promise.resolve(String(rd.result));
+      proceed.then(function (text) {
+        return CM.Save.importText(text).then(function (r) {
+          self.toast('已导入存档「' + r.name + '」（地图：' + ((CM.MAPS[r.map] || {}).name || r.map) + '）', 'good');
+          if (keepScreen && self.screenRefresh) self.screenRefresh();
+          else self.confirm('导入成功', '存档「' + r.name + '」已加入存档列表。是否立即载入？', '载入', function () { self.loadSlot(r.slotId); }, false, 'import');
+        });
       }).catch(function (e) {
         snd('error');
         self.openScreen(h('div', { class: 'card' }, self.cardHead('error', 'b-red', '导入失败'), self.callout('bad', 'error', e.message), h('div', { class: 'note' }, '原有存档未受影响。'), h('div', { class: 'modal-actions' }, h('button', { class: 'btn primary', onclick: function () { if (self.g()) self.closeScreen(); else self.showStart(); } }, '确定'))));
       });
     };
     rd.onerror = function () { self.toast('读取文件失败', 'bad'); };
-    rd.readAsText(file);
+    rd.readAsArrayBuffer(file);
   };
   UI.prototype.exportSlot = function (slotId) {
     const self = this;

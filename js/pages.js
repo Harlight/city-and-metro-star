@@ -52,10 +52,14 @@
   // 车站更名（v2.1 玩家反馈）：与线路名称、颜色一样立即生效、不收费、不进入建设草案；同时写入正式网络与草案
   UI.prototype.setStationName = function (id, name) {
     const g = this.g(); if (!g) return { error: '没有进行中的游戏' };
-    name = String(name || '').trim().slice(0, 16);
+    name = String(name || '').trim().slice(0, 24);
     if (!name) return { error: '站名不能为空' };
     const nets = [g.net, g.draft && g.draft.net].filter(Boolean), cur = nets[nets.length - 1].stations[id];
     if (!cur) return { error: '车站已不存在' };
+    // 全局站名规则即时生效：编号站名改按最近道路取名，火车站名统一为“xx站”，裸铁路名补“站”。
+    const fixed = CM.Metro.cleanStationCandidate(name);
+    name = (fixed || CM.Metro.fixStationName(name, cur.x, cur.y, g.city, null) || name).slice(0, 16);
+    if (!name) return { error: '站名不能为空' };
     if (cur.name === name) return { same: true };
     for (const n of nets) for (const sid in n.stations) if (sid !== id && n.stations[sid].name === name) return { error: '已有同名车站「' + name + '」，请换一个名称' };
     const old = cur.name;

@@ -933,6 +933,23 @@
   City.prototype.lockState = function () {
     const u = !!this.unlockAll, lk = this._lk;
     if (lk && lk.v === this.lockVer && lk.t === this.terrainVer && lk.u === u && lk.reg === this.region) return lk;
+    // Star 社区版：默认全图解锁。除 empty（境外/非本图建设范围）外的所有陆地格从开局起即可建设，
+    // 跳过连通性/分区判断；仍保留与常规路径一致的数据结构（mask/year/info），供提示、统计与渲染使用。
+    if (u) {
+      const R = this.regions, N = this.N, LF = this.landFrac;
+      const mask = new Uint8Array(N), year = new Uint16Array(N);
+      const info = R.map(function () { return { n: 0, b: 0, sx: 0, sy: 0, years: new Map(), x: null, y: null, year: 0, bd: Infinity }; });
+      for (let c = 0; c < N; c++) {
+        if (LF[c] < 0.5) continue;
+        const k = this.lockRegion(c);
+        // empty 且永不开放（open==null）的是境外/地图外区域，保持关闭；
+        // empty 但有开放年份的（如远期离岛新城）在全图解锁后可建。
+        if (R[k].empty && R[k].open == null) { mask[c] = 1; info[k].n++; continue; }
+        info[k].b++;
+      }
+      this._lk = { v: this.lockVer, t: this.terrainVer, u: true, reg: this.region, mask: mask, year: year, info: info };
+      return this._lk;
+    }
     const R = this.regions, n = R.length, N = this.N, open = new Uint8Array(n);
     for (let k = 0; k < n; k++) open[k] = this.regionOpen[k] || (u && R[k].open != null && !R[k].lockNote && !R[k].scenic) ? 1 : 0;
     const mask = this.lockMaskFor(open), year = new Uint16Array(N);

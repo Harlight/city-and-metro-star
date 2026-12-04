@@ -197,7 +197,7 @@
   Save.parseEnvelope = function (text) {
     let env;
     try { env = JSON.parse(text); } catch (e) { throw new Error('文件不是有效的存档（JSON 解析失败）'); }
-    if (!env || env.format !== CFG.SAVE_FORMAT) throw new Error('文件格式不正确：不是《城市与地铁》存档');
+    if (!env || env.format !== CFG.SAVE_FORMAT) throw new Error('文件格式不正确：不是《城市与地铁 · Star 社区版》存档');
     if (typeof env.version !== 'number' || env.version > CFG.SAVE_VERSION) throw new Error('存档版本（' + env.version + '）高于当前游戏支持的版本（' + CFG.SAVE_VERSION + '），无法导入');
     if (env.version < CFG.SAVE_MIN_VERSION) throw new Error('该存档来自 1.0 版（旧示意地图）。1.1 版起改用真实的广州地理，旧存档的城市数据无法对应，请开始新游戏。');
     if (typeof env.body !== 'string' || U.fnv(env.body) !== env.checksum) throw new Error('存档校验失败：文件可能已损坏或被修改');
@@ -208,14 +208,14 @@
     if (!ok) throw new Error('存档缺少必要数据');
     // 存档所属地图（1.4 版之前的存档都是广州）：按该地图的网格尺寸校验
     const mp = CM.MAPS && CM.MAPS[payload.meta.map || 'gz'];
-    if (!mp) throw new Error('存档使用的地图「' + payload.meta.map + '」在当前版本中不存在');
+    if (!mp) throw new Error('不支持该地图：「' + (payload.meta.map || 'gz') + '」在当前版本中不存在（可能已被重构或移除，旧地图存档无法载入）');
     // 地图数据版本：缺省为 1（1.4 版及更早的广州 / 青湾存档）。存档版本高于当前地图数据时拒绝载入；
     // 低于当前版本时按地图登记的迁移函数处理（迁移只作用于解析出的副本，失败时原存档不受影响）
     const mv = payload.meta.mapVersion || 1;
     if (mv > mp.mapVersion) throw new Error('存档使用的「' + mp.name + '」地图数据为第 ' + mv + ' 版，当前游戏使用第 ' + mp.mapVersion + ' 版，暂不兼容。请使用支持第 ' + mv + ' 版地图的游戏载入，或导出原存档进行兼容检查；刷新当前游戏不能保证解决。');
     if (mv < (mp.minVersion || 1)) throw new Error('存档的「' + mp.name + '」地图数据版本（第 ' + mv + ' 版）过旧，当前版本无法兼容');
     if (mv < mp.mapVersion) {
-      if (!mp.migrate) throw new Error('「' + mp.name + '」地图数据已从第 ' + mv + ' 版更新到第 ' + mp.mapVersion + ' 版，且没有可用的迁移方法');
+      if (!mp.migrate) throw new Error(mp.retiredNote || ('「' + mp.name + '」地图数据已从第 ' + mv + ' 版更新到第 ' + mp.mapVersion + ' 版，且没有可用的迁移方法'));
       try { mp.migrate(payload, mv); payload.meta.mapVersion = mp.mapVersion; } catch (e) { throw new Error('存档迁移失败（' + (e && e.message || e) + '），原存档未改动'); }
       payload.__mapMigratedFrom = mv;   // 载入时先为原存档建立「升级前备份」（见 Save.load）
     }
@@ -344,13 +344,66 @@
     writeIndex(idx);
     for (const pending of pendingWrites) if (pending.gameId === gameId) pending.name = name;
   };
-  Save.fileName = function (meta) {
-    const d = meta.date || [0, 0];
-    const t = CM.I18n ? CM.I18n.text : function (s) { return s; };
-    return t('城市与地铁') + '_' + (meta.name || t('存档')).replace(/[\\/:*?"<>|]/g, '_') + '_' + U.fileDate(d[0], d[1]) + '.cmsave.json';
+  // 导出文件名（v3.1）：「地图英文名-存档编号.msmf」，如 Liaoning-3.msmf。
+  // 存档编号为该进度在本浏览器存档索引中的序号（按创建时间排序，从 1 起）；索引中找不到时回退为存档年月。
+  Save.mapExportNames = { gz: 'Guangzhou', tutorial: 'Qingwan', hz: 'Hangzhou', hk: 'HongKong', tk: 'Tokyo', tp: 'Taipei', pa: 'Paris', wh: 'Wuhan', sh: 'Shanghai', bj: 'Beijing', ld: 'London', sz: 'Shenzhen', sg: 'Singapore', ny: 'NewYork', sy: 'Sydney', shenyang: 'Shenyang', jinan: 'Jinan' };
+  Save.mapExportName = function (mapId) { return Save.mapExportNames[mapId] || (mapId ? mapId.charAt(0).toUpperCase() + mapId.slice(1) : 'Save'); };
+  Save.slotNo = function (gameId) {
+    try {
+      const ids = Object.keys(readIndex(true).games).sort();
+      const n = ids.indexOf(gameId);
+      return n >= 0 ? n + 1 : null;
+    } catch (e) { return null; }
   };
-  Save.download = function (text, filename) {
-    const blob = new Blob([text], { type: 'application/json' });
+  Save.fileName = function (meta) {
+    const mapName = Save.mapExportName(meta.map || (CM.mapId || 'gz'));
+    const no = meta.gameId ? Save.slotNo(meta.gameId) : null;
+    const d = meta.date || [0, 0];
+    const tail = no != null ? String(no) : U.fileDate(d[0], d[1]);
+    return mapName + '-' + tail.replace(/[\\/:*?"<>|]/g, '_') + '.msmf';
+  };
+  // .msmf 包装格式（v3.1）：magic "MSMF" + u8 版本 + u8 编码（1=gzip 0=原文）+ u32 头长度(LE) + UTF-8 头 JSON + 载荷。
+  // 头 JSON：{ fmt, ver, gameVer, map, name, date, savedAt, checksum }；载荷为原 .cmsave JSON 文本的 gzip 压缩（无 CompressionStream 时原文）。
+  const MSMF_MAGIC = [0x4d, 0x53, 0x4d, 0x46];   // "MSMF"
+  Save.MSMF = { MAGIC: MSMF_MAGIC, VERSION: 1 };
+  const gzip = async function (text) {
+    if (typeof CompressionStream === 'undefined') return { enc: 0, data: new TextEncoder().encode(text) };
+    const cs = new CompressionStream('gzip');
+    const blob = new Blob([text]);
+    const buf = await new Response(blob.stream().pipeThrough(cs)).arrayBuffer();
+    return { enc: 1, data: new Uint8Array(buf) };
+  };
+  const gunzip = async function (bytes) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持解压 .msmf 存档，请更新浏览器后重试。');
+    const ds = new DecompressionStream('gzip');
+    const buf = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+    return new TextDecoder().decode(buf);
+  };
+  const u32le = function (n) { return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]; };
+  Save.packMsmf = async function (env, extra) {
+    const head = { fmt: env.format, ver: env.version, gameVer: env.gameVersion, map: extra && extra.map, name: extra && extra.name, date: extra && extra.date, savedAt: env.savedAt, checksum: env.checksum, encoding: 'gzip' };
+    const headBytes = new TextEncoder().encode(JSON.stringify(head));
+    const payload = await gzip(JSON.stringify(env));
+    const out = new Uint8Array(6 + 4 + headBytes.length + payload.data.length);
+    out.set(MSMF_MAGIC, 0); out[4] = 1; out[5] = payload.enc;
+    out.set(u32le(headBytes.length), 6);
+    out.set(headBytes, 10);
+    out.set(payload.data, 10 + headBytes.length);
+    return out;
+  };
+  Save.isMsmf = function (bytes) { return bytes && bytes.length >= 10 && MSMF_MAGIC.every(function (b, i) { return bytes[i] === b; }); };
+  Save.unpackMsmf = async function (bytes) {
+    if (bytes[4] !== Save.MSMF.VERSION) throw new Error('.msmf 存档版本不受支持（v' + bytes[4] + '），请更新游戏后重试。');
+    const enc = bytes[5];
+    const headLen = bytes[6] | bytes[7] << 8 | bytes[8] << 16 | bytes[9] << 24;
+    if (headLen < 0 || 10 + headLen > bytes.length) throw new Error('.msmf 存档文件头损坏，无法读取。');
+    let head = {};
+    try { head = JSON.parse(new TextDecoder().decode(bytes.subarray(10, 10 + headLen))); } catch (e) { throw new Error('.msmf 存档文件头损坏，无法读取。'); }
+    const body = enc === 1 ? await gunzip(bytes.subarray(10 + headLen)) : new TextDecoder().decode(bytes.subarray(10 + headLen));
+    return { head: head, text: body };
+  };
+  Save.download = function (data, filename, mime) {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: mime || 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = filename;
@@ -363,13 +416,21 @@
       // 导出是救援入口：地图 / 格式不兼容或校验失败时仍能取出原始文本，不迁移、不改写存储。
       // 可正常读取的存档沿用最新进度名称；其他存档逐字导出，不表示其已经可载入。
       try { text = JSON.stringify(parseSlot(r).env); } catch (e) { raw = true; }
-      Save.download(text, Save.fileName(r.meta));
-      return { raw: raw };
+      if (raw) { Save.download(text, Save.fileName(r.meta) + '.json'); return { raw: raw }; }   // 无法解析的存档逐字导出为 .json 以便救援
+      let env; try { env = JSON.parse(text); } catch (e) { env = null; }
+      const meta = r.meta || {};
+      return Save.packMsmf(env || { format: CFG.SAVE_FORMAT, version: CFG.SAVE_VERSION, body: text }, { map: meta.map, name: meta.name, date: meta.date }).then(function (bytes) {
+        Save.download(new Blob([bytes], { type: 'application/octet-stream' }), Save.fileName(meta));
+        return { raw: raw };
+      });
     });
   };
   Save.exportGame = function (game) {
     const env = Save.envelope(game);
-    Save.download(JSON.stringify(env), Save.fileName({ name: game.name, date: [game.clock.y, game.clock.m] }));
+    const meta = { map: game.mapId || CM.mapId, name: game.name, gameId: game.id, date: [game.clock.y, game.clock.m] };
+    return Save.packMsmf(env, { map: meta.map, name: meta.name, date: meta.date }).then(function (bytes) {
+      Save.download(new Blob([bytes], { type: 'application/octet-stream' }), Save.fileName(meta));
+    });
   };
   // 导入：校验通过后作为新的手动存档保存，不覆盖已有进度。返回 Promise
   Save.importText = function (text) {

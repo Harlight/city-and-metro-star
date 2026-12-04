@@ -934,7 +934,7 @@
     this.prepareRoad();
     this.arcZone = null; this.computeArcZones();
     this.fn = null;
-    if(!opts||!opts.deferDemand){this.buildZones(); this.buildDemand();}
+    if (!opts || !opts.deferDemand) { this.buildZones(); this.buildDemand(); }
     this.net = null;
     this.ctxs = { wd: this.newCtx(NP, 'wd'), we: this.newCtx(NP, 'we') };
     this.live = this.ctxs.wd;

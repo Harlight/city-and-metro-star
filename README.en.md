@@ -1,14 +1,18 @@
-# City & Metro
+# City & Metro · Star Community Edition
 
 [简体中文](./README.md) · [繁體中文](./README.zh-TW.md) · **English**
 
 **Draw your own metro through real cities.**
 
+> Star Community Edition: a non-commercial community modification of City & Metro, adding the Shenyang map and updating the branding/UI text. The original author is **VinsonFung**; this edition is not endorsed by or affiliated with the original author. The original license, copyright and third-party attributions are retained in full.
+
 City & Metro is a single-player metro planning and city management game for your browser. Start with one station, connect homes, business districts, campuses, and airports, cross rivers, and build a network of your own. Cities develop over time, and residents reconsider how they travel as your network grows.
 
 **[Play online](https://city-and-metro.pages.dev)** · [Source repository](https://github.com/VinsonFung/city-and-metro) · [License](./LICENSE.txt)
 
-The current web edition is **v2.9.6**.
+The current web edition is **v2.9.6** (the Star Community Edition is based on it and adds Shenyang).
+
+Star Community Edition adds Shenyang (2000): real OpenStreetMap geography with the Hun River, Tiexi, Zhongjie and Taiyuan Street, Hunnan and Shenbei New Areas, and Taoxian Airport. There is no metro at the start; the network is yours to plan.
 
 v2.9 adds Sydney (2000) with three local train models and 13 historical tasks. Suburban rail and ferries follow their historical opening and closure dates. Build across Sydney Harbour, serve the Olympics, and reach development areas early. Kingsford Smith Airport is on the map, and Western Sydney International Airport opens its western gateway in December 2026.
 
@@ -44,7 +48,7 @@ Community-edition links will be collected and integrated into the original game 
 
 - **Let metro shape the city.** Residents gradually develop a metro habit after stations open, while new homes and jobs cluster around the network. Compare congestion over time and inspect the metro-led development layer.
 - **Develop and decorate stations.** Add advertising and convenience stores, shopping streets, or integrated station developments for non-fare revenue. Choose station styles, theme colours, public art, and signs.
-- **Hear from passengers.** The Metro Circle shows posts, replies, and satisfaction based on your current simulation. Follow residents across months, and choose from 22 local planning challenges across the fourteen real cities.
+- **Hear from passengers.** The Metro Circle shows posts, replies, and satisfaction based on your current simulation. Follow residents across months, and choose from 22 local planning challenges across the fifteen real cities.
 
 - **Manage trains and services.** Buy, assign and sell 58 train models unlocked by city and era. Schedule morning peak, daytime, evening peak and night service, with separate directions on loops. Choose line speeds from 40–120 km/h and add express or short services.
 - **Run the network in Metro Core.** Open the lower-right app for network, line, station, fleet and fare management, trends, maps and section load factors. Batch-change station sizes, commercial development and decoration. Trends follow line mergers and splits. Locate or automatically address persistent overload.
@@ -65,7 +69,7 @@ All four screenshots were recaptured from local **v2.7.0** on 2026-11-08. They r
 
 ### Choose your city
 
-The current version has twelve maps, including London and Shenzhen, each with an introduction, city mechanics, and a timeline grouped by era. Drag the region and era filters horizontally to see more options. The updated Hong Kong map shown here extends north to the border gates and includes the islands and airport.
+The current version has sixteen maps (including Shenyang from the Star Community Edition), each with an introduction, city mechanics, and a timeline grouped by era. Drag the region and era filters horizontally to see more options. The updated Hong Kong map shown here extends north to the border gates and includes the islands and airport.
 
 ![v2.7 map selection: twelve maps, Hong Kong details, and historical timeline](./img/screenshot-map-selection.png)
 
@@ -100,11 +104,12 @@ Economic statistics show GDP, growth, local finances, and transport efficiency. 
 | Tokyo | 1950 | Take over 18 Ginza Line stations; connect subcenters and Haneda Airport |
 | Shanghai | 1990 | The Huangpu River, Pudong development, the World Expo, and Disneyland |
 | Wuhan | 2000 | Three towns, two rivers, East Lake, Optics Valley, and Tianhe Airport |
+| Shenyang (Star Community Edition) | 2000 | Hun River, Zhongjie and Taiyuan Street, Tiexi industrial area, Hunnan and Shenbei New Areas, Taoxian Airport |
 | Paris | 1900 | A century of change, cross-city commuting, and two major airports |
 | London | 1860 | Historic districts, docklands, world wars and pre-decimal fares |
 | Shenzhen | 2000 | Reclamation, westward growth, Bao’an Airport, Universiade and border gates |
 
-All fourteen real cities support financial challenges and Free Build, with currency, fares, and financial parameters appropriate to each city and era. Later real-world metro lines do not appear automatically; you design the network.
+All fifteen real cities support financial challenges and Free Build, with currency, fares, and financial parameters appropriate to each city and era. Later real-world metro lines do not appear automatically; you design the network.
 
 ## Running and saving
 

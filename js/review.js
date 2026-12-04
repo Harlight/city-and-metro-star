@@ -185,7 +185,7 @@
         // 评语与落款
         c.fillStyle = '#1f2a3a'; c.font = commentFont;
         lines.forEach(function (line, i) { c.fillText(line, M0, midY + lower + 64 + 36 * i, iw); });
-        c.fillStyle = '#9aa5b5'; c.font = '400 22px ' + font; c.fillText(T('《城市与地铁》') + (rec.game ? ' · ' + rec.game : ''), M0, HH - 28);
+        c.fillStyle = '#9aa5b5'; c.font = '400 22px ' + font; c.fillText(T('《城市与地铁 · Star 社区版》') + (rec.game ? ' · ' + rec.game : ''), M0, HH - 28);
         cv.toBlob(function (blob) {
           if (!blob) { done('无法生成图片'); return; }
           const name = T('城市总评') + '-' + T(rec.city) + '-' + U.fileDate(rec.at[0]) + '.png';

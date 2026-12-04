@@ -6,7 +6,7 @@
   const STEP = 0.12;
 
   M.empty = function () {
-    const net = { stations: {}, segments: {}, lines: {}, nextId: 1 };
+    const net = { stations: {}, segments: {}, lines: {}, nextId: 1, nameRulesRevision: CFG.RULES_REVISION };
     if (D.stationNameRepair) net.stationNameRevision = D.stationNameRepair.revision;
     return net;
   };
@@ -321,7 +321,7 @@
     geomCache.set(key, g);
     return g;
   };
-  M.clearCaches = function () { geomCache.clear(); };
+  M.clearCaches = function () { geomCache.clear(); railBaseCache = null; };
   M.segGeom = function (net, seg, city) { return M.geomFromControl(M.segControl(net, seg), seg.type, city); };
 
   // 区间两端坡道长度（米）：按轨面高程差与最大坡度计算
@@ -974,22 +974,142 @@
     return Array.from(set);
   };
 
-  // 车站命名
+  // ---------------- 车站命名 ----------------
+  // 全局站名规则：禁止“新区1站/浑南1站”等编号站名；铁路车站只写“xx站”，不写裸名或“xx火车站”；
+  // 地名都取不到时按最近的街 / 路名命名。修订记在线网，旧档加载时一次性规范化。
+  const NAME_INVISIBLE = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+  const DIGIT_STATION = /\d+站$/;
+  // 自动命名黑名单（玩家反馈）：不用「xx市」「xx区」这类行政区名、不含「新区」、不用「外围」一带的区域兜底名、
+  // 不用「xx街道」（与「xx街」重复烦琐）、不用编号站名。真实存在的居民点 / 道路 / 特色建筑照常用。
+  const badAutoName = function (n) { return !n || DIGIT_STATION.test(n) || /市$/.test(n) || /区$/.test(n) || /新区/.test(n) || /外围/.test(n) || /市外/.test(n) || /街道$/.test(n) || /火车站$/.test(n) || /新站/.test(n); };
+  const cleanNameText = function (raw) { return String(raw == null ? '' : raw).replace(NAME_INVISIBLE, '').replace(/\s+/g, ' ').trim(); };
+  let railBaseCache = null;
+  const railBases = function () {
+    if (railBaseCache && railBaseCache.map === CM.mapId) return railBaseCache.set;
+    const set = new Set();
+    const add = function (raw) {
+      let s = cleanNameText(raw).replace(/（[^（）]*）$/, '');
+      if (!/(火车站|站)$/.test(s)) return;
+      s = s.replace(/火车站$/, '站').replace(/站$/, '');
+      if (s) set.add(s);
+    };
+    for (const p of D.places || []) add(p[0]);
+    for (const lm of D.landmarks || []) if (lm.kind === 'rail') add(lm.name);
+    for (const f of D.facilities || []) if (f.t === 'rail') add(f.name || f.n);
+    railBaseCache = { map: CM.mapId, set: set };
+    return set;
+  };
+  // 规范候选地名：编号站名、行政市名（「xx市」）、含「新区」的名字返回 null（改用其他来源），火车站名统一成「xx站」。
+  M.cleanStationCandidate = function (raw) {
+    let n = cleanNameText(raw).replace(/（[^（）]*）$/, '');
+    if (!n) return null;
+    n = n.replace(/火车站$/, '站');
+    if (!/站$/.test(n) && railBases().has(n)) n += '站';
+    return n && n !== '站' && !DIGIT_STATION.test(n) && !badAutoName(n) ? n : null;
+  };
+  // 650 m（2.6 格）半径内、尚未被占用且有名字的道路（玩家反馈：是固定半径，不是「最近的道路」——
+  // 半径内没有合格道路时返回 null，由调用方落到区域兜底名，不会抓到几百格外的路）。
+  M.roadStationName = function (x, y, city, used) {
+    if (!city || !city.roadNear) return null;
+    const usedNames = used || new Set();
+    const road = city.roadNear(x, y, 2.6, function (gr) {
+      const n = cleanNameText(gr.name);
+      return !!n && !DIGIT_STATION.test(n) && !badAutoName(n) && !usedNames.has(n);
+    });
+    return road && road.name ? cleanNameText(road.name) : null;
+  };
+  // 500 m（2 格）内的特色建筑优先作为默认站名（玩家建议）：如五爱市场旁设站默认叫「五爱市场」；
+  // 名字已被占用时由调用方改用就近村庄或道路名。火车站地标沿用「xx站」。
+  M.landmarkStationName = function (x, y, used) {
+    const usedNames = used || new Set();
+    let best = null;
+    for (const lm of D.landmarks || []) {
+      if (lm.ext) continue;
+      const d = U.dist(x, y, lm.x, lm.y);
+      if (d > 2) continue;
+      const n = M.cleanStationCandidate(lm.name);
+      if (!n || usedNames.has(n)) continue;
+      if (!best || d < best.d) best = { d: d, n: n };
+    }
+    return best ? best.n : null;
+  };
+  // 实名兜底（玩家反馈：不要「新站」「市外」这类占位名）：650 m 内无合格道路时，
+  // 从全部地名与道路里取最近的真实名字；名字被占用则加方向后缀（东/南/东北…）保证唯一。
+  M.realNameFallback = function (x, y, city, used) {
+    const usedNames = used || new Set();
+    const dirs = function (px, py) {
+      const dx = x - px, dy = y - py, out = [];
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+        if (dy < -0.5) out.push('北'); else if (dy > 0.5) out.push('南');
+        if (dx > 0.5) out.push('东'); else if (dx < -0.5) out.push('西');
+      }
+      return out;
+    };
+    const cands = [];
+    if (D.places && D.places.length) {
+      D.places.map(function (p) { return { n: M.cleanStationCandidate(p[0]), d: U.dist(x, y, p[1], p[2]), px: p[1], py: p[2] }; })
+        .filter(function (c) { return c.n && !badAutoName(c.n); })
+        .sort(function (a, b) { return a.d - b.d; })
+        .slice(0, 3).forEach(function (c) { cands.push(c); });
+    }
+    const r = city && city.roadNear ? city.roadNear(x, y, 999, function (gr) {
+      const n = cleanNameText(gr.name);
+      return !!n && !DIGIT_STATION.test(n) && !badAutoName(n) && !usedNames.has(n);
+    }) : null;
+    if (r && r.name) { const n = cleanNameText(r.name); if (n && !badAutoName(n)) cands.push({ n: n, px: x, py: y }); }
+    for (const c of cands) {
+      if (!usedNames.has(c.n)) return c.n;
+      for (const s of dirs(c.px, c.py)) { const nm = c.n + s; if (!usedNames.has(nm)) return nm; }
+    }
+    for (const c of cands) for (const s of ['东', '西', '南', '北', '东南', '东北', '西南', '西北', '口']) { const nm = c.n + s; if (!usedNames.has(nm)) return nm; }
+    return cands.length ? cands[0].n + '口' : '无名站';
+  };
+  M.fixStationName = function (raw, x, y, city, used) {
+    const n = M.cleanStationCandidate(raw);
+    if (n && !(used && used.has(n))) return n;
+    const lm = M.landmarkStationName(x, y, used);
+    if (lm) return lm;
+    const road = M.roadStationName(x, y, city, used);
+    if (road) return road;
+    return M.realNameFallback(x, y, city, used);
+  };
+  // 新开局与旧档统一过一遍；force 用于新开局（线网已记为当前修订但需要纠正预置站名）。
+  M.normalizeStationNames = function (net, city, force) {
+    if (!net || !net.stations) return;
+    if (!force && net.nameRulesRevision >= CFG.RULES_REVISION) return;
+    const used = new Set();
+    for (const s of Object.values(net.stations)) if (s.name) used.add(s.name);
+    for (const s of Object.values(net.stations)) {
+      used.delete(s.name);
+      s.name = M.fixStationName(s.name, s.x, s.y, city, used);
+      used.add(s.name);
+    }
+    net.nameRulesRevision = CFG.RULES_REVISION;
+  };
   M.suggestName = function (net, x, y, city) {
     const used = new Set(Object.values(net.stations).map(function (s) { return s.name; }));
+    // 特色建筑优先：500 m（2 格）内取建筑名（如「五爱市场」），名字被占用才落到村庄 / 道路
+    const lm = M.landmarkStationName(x, y, used);
+    if (lm) return lm;
     const cands = D.places.map(function (p) { return { n: p[0], d: U.dist(x, y, p[1], p[2]), x: p[1], y: p[2], kind: p[3] }; }).sort(function (a, b) { return a.d - b.d || a.kind - b.kind; });
-    for (const c of cands) { if (c.d > 3.2) break; if (!used.has(c.n)) return c.n; }
-    const c0 = cands[0];
-    if (c0 && c0.d < 7) {
-      const dx = x - c0.x, dy = y - c0.y;
-      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '东' : '西') : (dy > 0 ? '南' : '北');
-      const nm = c0.n + dir;
-      if (!used.has(nm)) return nm;
+    for (const c of cands) {
+      if (c.d > 3.2) break;
+      const nm = M.cleanStationCandidate(c.n);
+      if (nm && !used.has(nm)) return nm;
     }
-    const rg = city.regionAt(x, y);
-    const base = rg ? rg.name.replace(/（.*）/, '') : '新区';
-    for (let k = 1; k < 99; k++) { const nm = base + k + '站'; if (!used.has(nm)) return nm; }
-    return '新站';
+    const c0 = cands.find(function (c) { return !!M.cleanStationCandidate(c.n); });
+    if (c0 && c0.d < 7) {
+      const n0 = M.cleanStationCandidate(c0.n);
+      if (n0 && !/站$/.test(n0)) {
+        const dx = x - c0.x, dy = y - c0.y;
+        const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '东' : '西') : (dy > 0 ? '南' : '北');
+        const nm = n0 + dir;
+        if (!used.has(nm)) return nm;
+      }
+    }
+    const road = M.roadStationName(x, y, city, used);
+    if (road) return road;
+    return M.realNameFallback(x, y, city, used);
   };
 
   // ---------------- 选址检查 ----------------
@@ -1012,25 +1132,27 @@
   M.protectedLm = function (city, c) { const k = city.protectedId[c] - 1; if (k < 0) return null; const lm = D.landmarks[k]; return lm && !OPEN_LM[lm.kind] ? lm : null; };
   // 修复与旧地名条目完全相同、仍在原命名范围内的错误标签。修订记在线网，之后手动填写的站名不再触发旧规则。
   M.repairStationNames = function (net, city) {
+    if (!net || !net.stations) return;
     const repair = D.stationNameRepair;
-    if (!repair || !net || !net.stations || net.stationNameRevision >= repair.revision) return;
-    for (const s of Object.values(net.stations)) {
-      if (s.v || s.portal || s.tk || s.customName) continue;
-      const candidates = repair.labels.get(s.name);
-      const match = candidates && candidates.find(function (p) { return U.dist(s.x, s.y, p[1], p[2]) <= 3.2; });
-      if (!match) continue;
-      const replacement = match[4];
-      s.name = replacement && !Object.values(net.stations).some(function (other) { return other.name === replacement; }) ? replacement : M.suggestName(net, s.x, s.y, city);
+    if (repair && (net.stationNameRevision == null || net.stationNameRevision < repair.revision)) {
+      for (const s of Object.values(net.stations)) {
+        if (s.v || s.portal || s.tk || s.customName) continue;
+        const candidates = repair.labels.get(s.name);
+        const match = candidates && candidates.find(function (p) { return U.dist(s.x, s.y, p[1], p[2]) <= 3.2; });
+        if (!match) continue;
+        const replacement = match[4];
+        s.name = replacement && !Object.values(net.stations).some(function (other) { return other.name === replacement; }) ? replacement : M.suggestName(net, s.x, s.y, city);
+      }
+      net.stationNameRevision = repair.revision;
     }
-    net.stationNameRevision = repair.revision;
+    M.normalizeStationNames(net, city);
   };
   M.checkSite = function (city, x, y, type, onRail) {
     const c = city.cellAt(x, y);
     if (c < 0) return { ok: false, msg: '超出地图范围', how: '把车站移回地图内。' };
     if (city.waterDistAt(x, y) < 0.05) {
-      // 窄河道（溪流、水渠、小河）上可以建地下或高架车站；湖面、宽河和海面上都不行
-      if (!city.narrowWaterAt(x, y)) return { ok: false, msg: '车站不能建在水面上（' + city.riverNameAt(x, y) + '）', how: '把车站移到岸边；跨江请用两岸的车站之间的轨道（地下为隧道、高架为桥梁）。' };
-      if (type === 'surface') { const nm = city.riverNameAt(x, y); return { ok: false, msg: '地面车站不能建在河道上' + (nm === '河道' ? '' : '（' + nm + '）'), how: '改成地下或高架车站，或把车站移到岸边。' }; }
+      // 水面上不能设站（玩家反馈：窄河道也不行）；跨江靠两岸车站之间的轨道（地下为隧道、高架为桥梁）
+      return { ok: false, msg: '车站不能建在水面上（' + city.riverNameAt(x, y) + '）', how: '把车站移到岸边；跨江请用两岸的车站之间的轨道（地下为隧道、高架为桥梁）。' };
     }
     let rg = city.regions[city.region[c]];
     const lockedHere = city.cellLocked(c);   // 可建设范围按格判断（v2.2，见 City.lockState）
@@ -1050,8 +1172,10 @@
       return { ok: false, msg: rg.name + ' 尚未开放（' + city.lockText(c) + '）', how: !yr ? '该区域不开放建设，请把车站移到其他区域。' : '区域开放前不能建设。可推进时间等待开放，或把车站移到已开放区域。' };
     }
     if (city.heritage && city.heritage[c] && type !== 'underground') return city.heritage[c] === 2 ? { ok: false, msg: '「' + city.heritageName(c) + '」只能建地下车站', how: '把车站改为地下站（建设方式选「地下」），或移到保护范围以外。' } : { ok: false, msg: '历史城区「' + city.heritageName(c) + '」只能建地下车站', how: '把车站改为地下站（建设方式选「地下」），或移到历史城区以外。' };
-    if (rg.hub && type !== 'underground') return { ok: false, msg: rg.name + '照常运营：范围内只能建地下车站', how: '把车站改为地下站（建设方式选「地下」），或移到机场范围以外。' };
-    if (city.lu[c] === LU.AIRPORT) {
+    // 机场（数据 airport.stationsOpen 时放开设站，玩家建议）：范围内可以设站；跑道上的冲突在建设草案里提示
+    const apOpen = D.airport && D.airport.stationsOpen;
+    if (!apOpen && rg.hub && type !== 'underground') return { ok: false, msg: rg.name + '照常运营：范围内只能建地下车站', how: '把车站改为地下站（建设方式选「地下」），或移到机场范围以外。' };
+    if (city.lu[c] === LU.AIRPORT && !apOpen) {
       if (!D.airport.buildable) return { ok: false, msg: (D.airport.name || '机场') + '仍在运营（' + D.airport.closeYear + ' 年关闭）', how: '机场关闭前不能建设，请把车站移到机场范围以外。' };
       if (type !== 'underground') return { ok: false, msg: (D.airport.name || '机场') + '照常运营：范围内只能建地下车站', how: '把车站改为地下站（建设方式选「地下」），或移到机场范围以外。' };
     }
@@ -1060,6 +1184,14 @@
     const plm = M.protectedLm(city, c);
     if (plm && city.inLandmarkSite(city.protectedId[c] - 1, x, y)) return { ok: false, msg: '受保护建筑「' + plm.name + '」，不能设站或拆除', how: '把车站移到相邻街区，保护建筑周边仍可通过车站出入口服务。' };
     return { ok: true };
+  };
+  // 车站是否压在跑道上（数据 runways 的跑道中线，半宽约 60 m）；运行中的跑道在建设草案里按冲突提示
+  M.onRunway = function (x, y, year) {
+    for (const r of D.runways || []) {
+      if (r.from != null && year != null && year < r.from) continue;
+      if (U.distToSeg(x, y, r.a[0], r.a[1], r.b[0], r.b[1]) <= 0.24) return true;
+    }
+    return false;
   };
 
   // ---------------- 编译（供模拟与渲染） ----------------
@@ -1435,6 +1567,8 @@
           const fixes = [{ label: '移动车站', op: 'editStation', station: id }, { label: o ? '撤回移动' : '删除车站', op: o ? 'restoreStation' : 'removeStation', station: id }];
           conflict({ type: 'site', kind: 'station', ref: id, x: s.x, y: s.y, msg: '车站「' + s.name + '」：' + chk.msg, how: chk.how || '用「修改」工具把车站拖到允许建设的位置，或删除该车站。', fixes: fixes });
         }
+        // 跑道冲突（玩家建议）：不提前划禁建区，压在跑道上设站时在建设草案里按冲突提示
+        if (M.onRunway(s.x, s.y, year)) conflict({ type: 'runway', kind: 'station', ref: id, x: s.x, y: s.y, msg: '车站「' + s.name + '」建在机场跑道上', how: '跑道与滑行道上不能设站。把车站移到航站楼或机场其他用地；轨道可以从跑道下方（地下）穿过。', fixes: [{ label: '移动车站', op: 'editStation', station: id }, { label: o ? '撤回移动' : '删除车站', op: o ? 'restoreStation' : 'removeStation', station: id }] });
         for (const id2 in draft.stations) {
           if (id2 === id) continue;
           const s2 = draft.stations[id2]; if (M.isVirt(s2)) continue;

@@ -13,7 +13,8 @@ js/geo_gz.js (Guangzhou), js/geo_hz.js (Hangzhou), js/geo_hk.js (Hong Kong),
 js/geo_tk.js (Tokyo), js/geo_tp.js (Taipei), js/geo_pa.js (Paris),
 js/geo_wh.js (Wuhan), js/geo_sh.js (Shanghai), js/geo_bj.js (Beijing),
 js/geo_sz.js (Shenzhen), js/geo_ld.js (London), js/geo_ny.js (New York),
-js/geo_sg.js (Singapore) and js/geo_sy.js (Sydney) contain preprocessed
+js/geo_sg.js (Singapore), js/geo_sy.js (Sydney) and js/geo_shenyang.js
+(Shenyang, added in the Star Community Edition) contain preprocessed
 OpenStreetMap geographic data, including waterways, roads, railways, green
 areas, boundaries and place names.
 That database remains available under ODbL 1.0. The game's non-commercial
@@ -62,3 +63,4 @@ Included license text: licenses/Simple-Icons-CC0-1.0.txt
 Adaptation: theme-dependent currentColor, cropped empty viewBox margins;
 the original path and proportions are unchanged. Bundled locally; no CDN requests.
 Brand names and marks remain the property of their respective owners.
+

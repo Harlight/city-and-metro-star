@@ -88,6 +88,8 @@
     this.frame = 0; this.time = 0;
     this.layer = 'none'; this.layerOpt = { shareDt: 'wd', cong: 'now', flow: 'all', station: 'all', stView: 'flow', stDt: 'avg', cover: 'time', facP: 'all', facDt: 'wd', gapDt: 'wd', devK: 'pop', devB: 'era', bgK: 'rail', bgDt: 'avg' };
     this.heat = null; this.heatKey = '';
+    // 矢量底图（仅配置 realImage 的地图可用）：在矢量地面之上、建筑与线路之下叠加
+    this.realImg = null; this.realImgSrc = ''; this.showReal = false;
     this.bFade = 0; this.roadVer = -1;
     this.labelsOn = true;
     this.M = [1, 0, 0, 1]; this.z = 13; this.ox = 0; this.oy = 0; this.hs = 0; this.det = 1;
@@ -379,16 +381,19 @@
   // different levels use different chunk grids, so switching immediately would hide them.
   Renderer.prototype.rasterLevel = function (eff, bounds, queue, buildings) {
     const need = eff * 0.85;
-    let target = 0;
-    if (eff > 5) { target = 64; for (const level of LEVELS) if (level >= need) { target = level; break; } }
+    // 最低档位始终取 LEVELS[0]（=8）：极远景也用最粗瓦片绘制，绝不用 0。
+    // 0 会让 render() 的 `if (lvl)` 门控跳过全部地面/建筑/设施贴图，且 lvl=0 期间
+    // 不刷新 e.used 导致缓存被 evict 清空，放大回来后贴图长期消失（缩放往返 Bug）。
+    let target = LEVELS[0];
+    if (eff > 5) { target = LEVELS[LEVELS.length - 1]; for (const level of LEVELS) if (level >= need) { target = level; break; } }
     const previous = this.requestedLevel;
     if (previous && target && this.requestedTier === this.detail.tier) {
-      if (target > previous && need <= previous * 1.12) target = previous;
+      if (target > previous && need <= previous) target = previous;
       else if (target < previous && need >= previous / 2 * 0.88) target = previous;
     }
     this.requestedTier = this.detail.tier;
     this.requestedLevel = target;
-    if (this.displayedLevel == null || !target) this.displayedLevel = target;
+    if (this.displayedLevel == null || !this.displayedLevel) this.displayedLevel = target;
     this.stats.targetLevel = target;
     this.stats.lodPreparing = false;
     if (target === this.displayedLevel) { this.stats.rasterLevel = target; return target; }
@@ -460,6 +465,8 @@
     if (!todo.length) return;
     // 缓存偏满：先淘汰既不在画面内、也不是这次预绘目标的旧块，腾出空间后再预绘（移动到新区域后仍能继续）
     if (this.cachePx > cap * 0.75) this.evict(cap * 0.6, keep);
+    // 仍满：更激进地淘汰两帧未用的块（玩家反馈：远处山体不要退化成灰块），只有连画面内的块都保不住时才放弃预绘
+    if (this.cachePx > cap * 0.75) this.evict(cap * 0.45, keep - 1);
     if (this.cachePx > cap * 0.75) return;
     for (const q of todo) queue.push(q);
   };
@@ -591,6 +598,18 @@
 
   Renderer.prototype.setGame = function (g) {
     this.game = g;
+    // 真实影像：随地图切换；没有影像的地图保持关闭
+    const mp = g && CM.MAPS ? CM.MAPS[g.mapId] : null, src = mp && mp.realImage ? mp.realImage : '';
+    const newImage = src !== this.realImgSrc;
+    this.showReal = src ? (newImage ? true : this.showReal) : false;
+    if (newImage) {
+      this.realImgSrc = src; this.realImg = null;
+      if (src) {
+        const self = this, img = new Image();
+        img.onload = function () { if (self.realImgSrc === src) self.realImg = img; };
+        img.src = src;
+      }
+    }
     this._facS = null;   // 设施图层的显示缓存属于上一座城市：不清掉时上一城的设施会画在新城市的地图上
     this._sitePlans=new WeakMap();this._siteStamp=null;
     this.displayedLevel = this.requestedLevel = null;
@@ -752,7 +771,7 @@
     }
     this.syncMetroMask();
     if (!city.dirty.size) return;
-    this.cancelIsoJob();
+    // 不再取消进行中的分块任务：分块生成读取实时数据，过期块按 dirty 集逐块重画即可，避免确认建造后画面整体重载（玩家反馈）
     const keys = new Set(), ikeys = new Set(), self = this;
     city.dirty.forEach(function (c) {
       const i = c % city.W, j = (c / city.W) | 0;
@@ -1210,14 +1229,16 @@
     }
     // 主要道路（已通车）
     const ways = city.roadWayBk ? Geo.query(city.roadWayBk, X0 - 0.5, Y0 - 0.5, X1 + 0.5, Y1 + 0.5) : [];
-    const lay = { 2: [], 3: [], 4: [] }, links = [], tunnels = [];
+    const lay = { 1: [], 2: [], 3: [], 4: [] }, links = [], tunnels = [];
     const gaps = ways.length ? this.roadGaps(city) : null;
     for (const k of ways) {
       const w = city.roadWays[k];
       if (!city.roadsBuilt[w.g] && !gaps.has(w.g)) continue;
-      const gr = city.roadGroups[w.g], list = gr.flags & 2 ? tunnels : gr.flags & 4 ? links : lay[gr.cls];
+      const gr = city.roadGroups[w.g], list = gr.flags & 2 ? tunnels : gr.flags & 4 ? links : (lay[gr.cls] || lay[2]);
       for (const part of this.roadParts(city, w)) list.push(part);
     }
+    // 沈阳等地图把居住区道路记为 cls=1：并入支路样式，避免旧版 lay 没有 1 号分组时地面瓦片绘制中断、路网消失。
+    for (const w of lay[1]) st.addPath(this.featurePath(w, false));
     const path = (arr) => { const p = new Path2D(); for (const w of arr) p.addPath(this.featurePath(w, false)); return p; };
     const bridgePath = (arr) => { const p = new Path2D(); for (const w of arr) if (city.roadGroups[w.g].flags & 1) p.addPath(this.featurePath(w, false)); return p; };
     const P2 = path(lay[2]), P3 = path(lay[3]), P4 = path(lay[4]), PL = path(links), PT = path(tunnels);
@@ -1568,6 +1589,18 @@
     const padd = 6, cv = makeCanvas(maxX - minX + 2 * padd, maxY - minY + 2 * padd), ctx = cv.getContext('2d');
     const ox = -minX + padd, oy = -minY + padd;
     const pj = function (x, y, h) { return [(x - y) * ISO[0] * s + ox, (x + y) * ISO[2] * s + oy - h * HSF * s]; };
+    // 接地基影：模型底下画椭圆软阴影，即使建筑细节尚未跟上也不会显得悬空（玩家反馈）
+    {
+      const cs = [pj(lm.x - lm.w / 2 / CFG.CELL_M, lm.y - lm.d / 2 / CFG.CELL_M, 0), pj(lm.x + lm.w / 2 / CFG.CELL_M, lm.y - lm.d / 2 / CFG.CELL_M, 0), pj(lm.x + lm.w / 2 / CFG.CELL_M, lm.y + lm.d / 2 / CFG.CELL_M, 0), pj(lm.x - lm.w / 2 / CFG.CELL_M, lm.y + lm.d / 2 / CFG.CELL_M, 0)];
+      let cx = 0, cy = 0; for (const p of cs) { cx += p[0]; cy += p[1]; } cx /= 4; cy /= 4;
+      let rx = 0; for (const p of cs) rx = Math.max(rx, Math.abs(p[0] - cx)); rx = Math.max(rx * 0.66, 4);
+      const ry = Math.max(rx * 0.5, 3);
+      const base = TH.night ? 'rgba(0,0,0,0.4)' : 'rgba(62,88,118,0.3)';
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
+      g.addColorStop(0, base); g.addColorStop(0.65, base); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); ctx.translate(-cx, -cy);
+      ctx.beginPath(); ctx.arc(cx, cy, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
     try { this.isoLandmark(ctx, pj, lm, s); } catch (err) { console.error(err); }
     e = { cv: cv, ax: (lm.x - lm.y) * ISO[0] * s + ox, ay: (lm.x + lm.y) * ISO[2] * s + oy, px: cv.width * cv.height, used: this.frame, born: this.warmUntil ? this.time - 1 : this.time, stale: false, siteVersion: siteVersion };
     const old = this.iso.get(key); if (old) this.cachePx -= old.px;
@@ -1812,12 +1845,13 @@
   Renderer.prototype.isoPeak = function (ctx, pj, c, i, j, s) {
     const depth = this.hillDepth()[c], pk = TH.peak;
     const m = Math.min(1, depth / 5);
-    if (U.hash2(c, 3, 41) > 0.16 + 0.12 * m) return 0;
+    // 峰更密、大小差异更大（玩家反馈：山要有层次感，不要方块感）：山脚也有峰，深浅两层互相搭接
+    if (U.hash2(c, 3, 41) > 0.34 + 0.2 * m) return 0;
     const cx = i + 0.2 + U.hash2(c, 1, 42) * 0.6, cy = j + 0.2 + U.hash2(c, 2, 43) * 0.6;
     const relief = this.game.city.regions[this.game.city.region[c]].relief;
     const scale = relief == null ? 1 : Math.max(0, relief) / 380;
-    const hm = (60 + 320 * m) * scale * (0.55 + 0.75 * U.hash2(c, 4, 44));
-    const r = (1.1 + 1.5 * m + U.hash2(c, 5, 45) * 0.7) * s;
+    const hm = (55 + 330 * m) * scale * (0.45 + 0.95 * U.hash2(c, 4, 44));
+    const r = (1.2 + 1.7 * m + U.hash2(c, 5, 45) * 0.9) * s;
     const P0 = pj(cx, cy, 0), A0 = pj(cx, cy, hm * EX * 0.6), A = [A0[0] + (U.hash2(c, 8, 47) - 0.5) * r * 0.5, A0[1]];
     const by = P0[1] + r * 0.18;
     const g = ctx.createLinearGradient(0, A[1], 0, by);
@@ -2154,7 +2188,16 @@
         }
         if (lm.style !== 'louvre') {
           const iw = Math.min(26, hw * 0.3), id2 = Math.min(26, hd * 0.3);
-          ordered([wing(-hw, -hd, hw, -hd + id2), wing(-hw, -hd + id2, -hw + iw, hd - id2), wing(hw - iw, -hd + id2, hw, hd - id2), wing(-hw, hd - id2, hw, hd)]);
+          if (lm.real) { // 中式宫殿（沈阳故宫等）：围墙围合、中轴大殿与配殿填满庭院，不再是空心
+            const rw = N ? [96, 44, 34] : [190, 84, 60], hall = N ? [110, 78, 52] : [222, 206, 178], roof = N ? [84, 68, 44] : [164, 124, 74], t = 6;
+            ordered([
+              [0, -hd * 0.78, function () { box(-hw, -hd, hw, -hd + t, 0, 9, rw, null); box(-hw, -hd, -hw + t, hd, 0, 9, rw, null); box(hw - t, -hd, hw, hd, 0, 9, rw, null); }],
+              [0, -hd * 0.5, function () { box(-hw, hd - t, hw, hd, 0, 12, rw, null); }],
+              [0, 0, function () { const w2 = hw * 0.5, d2 = hd * 0.32; box(-w2, -d2, w2, d2, 0, 16, hall, null); eaveR(-w2, -d2, w2, d2, 4, 16, 21, roof); }],
+              [0, hd * 0.62, function () { const w2 = hw * 0.62, d2 = hd * 0.16, v0 = hd * 0.46; box(-w2, v0, w2, v0 + d2 * 2, 0, 10, hall, null); eaveR(-w2, v0, w2, v0 + d2 * 2, 3, 10, 14, roof); }],
+              [0, -hd * 0.32, function () { const w2 = hw * 0.3, d2 = hd * 0.12, v0 = -hd * 0.44; box(-w2, v0, w2, v0 + d2 * 2, 0, 8, hall, null); eaveR(-w2, v0, w2, v0 + d2 * 2, 3, 8, 11, roof); }],
+            ]);
+          } else ordered([wing(-hw, -hd, hw, -hd + id2), wing(-hw, -hd + id2, -hw + iw, hd - id2), wing(hw - iw, -hd + id2, hw, hd - id2), wing(-hw, hd - id2, hw, hd)]);
           break;
         }
         // 卢浮宫：东端方形的卡雷庭院，沿里沃利街与塞纳河的两翼长廊（南翼为大画廊）；1989 年起拿破仑庭院中的玻璃金字塔
@@ -3071,6 +3114,15 @@
         if (e.lvl !== lvl) ctx.restore();
       }
     }
+    // 矢量底图：配准到世界格网，叠在矢量地面之上；线路、建筑与标注仍按原顺序绘制在其上
+    if (this.showReal && this.realImg && this.realImg.complete && this.realImg.naturalWidth) {
+      setWorld();
+      ctx.save();
+      ctx.globalAlpha = groundAlpha * (this.themeName === 'dark' ? 0.6 : 0.92);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(this.realImg, 0, 0, CFG.W, CFG.H);
+      ctx.restore();
+    }
     ctx.globalAlpha = 1;
     // ---- 图层（地面） ----
     const layerOn = this.layer !== 'none';
@@ -3204,7 +3256,8 @@
     if (!warming || moving) budget = Math.min(budget, Math.max(0, 14 - (performance.now() - (this.frameWorkStart || frameStart))));
     if (this.isoJob) {
       const active = queue.find((q) => q.kind === 'i' && q.key === this.isoJob.key);
-      if (!active || this.isoJob.version !== g.city.version) this.cancelIsoJob();
+      // 分块生成时读取的是实时城市数据（过期块由 markDirty 逐块标记），确认建造后 city.version 变化不必整体取消重画（玩家反馈：不要「全图重新加载」）
+      if (!active) this.cancelIsoJob();
       else active.d = Math.min(active.d, -0.6);
     }
     const gver = g.city.version + ':' + this.roadVer + ':' + this.styleEpoch + ':' + this.themeName;
@@ -5600,30 +5653,8 @@
       for (const dl of (city.districtLabels || [])) {
         const p = this.P(dl[1], dl[2], 0, tmp), px = p.x, py = p.y;
         put(dl[0], px, py, font, TH.district, true, 1, a, -1, dl[1], dl[2], 0);
-        // 占位：之后的未开放区域标签避开区名
+        // 区名占位已完成；Star 社区版默认全图解锁，不再绘制「🔒 … 不开放」标签
         const tw = this.textW(font, dl[0]); fits(px - tw / 2 - 2, py - 11, px + tw / 2 + 2, py + 11);
-      }
-    }
-    // 未开放区域标签
-    if (z < 24 && !busyLayer) {
-      const shown = new Set(), LK = city.lockState();
-      for (let k = 0; k < city.regions.length; k++) {
-        // v2.2：按各区域不能建设的部分标注（位置取该部分的中心，年份为该处的预计开放年份）；太小的零星部分不标
-        const rg = city.regions[k], f = LK.info[k];
-        if (rg.scenic || f.n < 20 || shown.has(k)) continue;
-        const cx = f.x, cy = f.y;
-        if (cx < v.x0 || cx > v.x1 || cy < v.y0 || cy > v.y1) continue;
-        const p = this.P(cx, cy, 0);
-        const text = '🔒 ' + rg.name.replace(/（.*）/, '') + ' · ' + (f.year ? '参考 ' + f.year + ' 年开放' : (rg.passOnly ? '可穿过，不能设站' : '不开放'));
-        const w = this.textW(TYPE.meta, text);
-        // 靠近地图边缘的区域：标签整体收进地图范围，不越出边界
-        const xl = this.P(0, cy, 0).x + w / 2 + 6, xr = this.P(CFG.W, cy, 0).x - w / 2 - 6;
-        if (xl <= xr) p.x = U.clamp(p.x, xl, xr);
-        const yt = this.P(cx, 0, 0).y + 12, yb = this.P(cx, CFG.H, 0).y - 12;
-        if (yt <= yb) p.y = U.clamp(p.y, yt, yb);
-        if (!fits(p.x - w / 2, p.y - 8, p.x + w / 2, p.y + 8)) continue;
-        put(text, p.x, p.y, TYPE.meta, TH.lockInk, true, 2, 1, -1, cx, cy, 0);
-        shown.add(k);
       }
     }
     return { items: items, sig: sig, cam: camKey, C: this.drawnC, at: now, more: this._lblShort };

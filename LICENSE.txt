@@ -1,8 +1,12 @@
-城市与地铁 / City and Metro
+城市与地铁 · Star 社区版 / City & Metro · Star Community Edition
 非商业使用许可证 1.0 / Non-Commercial Use License 1.0
 
 Copyright (c) 2026 VinsonFung. All rights reserved.
 版权所有 (c) 2026 VinsonFung。保留所有权利。
+
+修改声明 / Modification notice
+本文件为原作《城市与地铁》的非商业修改版（Star 社区版）。修改包括品牌与界面文案调整，以及新增基于 OpenStreetMap 的沈阳地图（js/geo_shenyang.js、js/data_shenyang.js）。原作者 VinsonFung 保留原作的全部权利；本社区版不代表原作者或官方发布。以下许可条款对本修改版同样适用。
+This is a non-commercial modified edition (Star Community Edition) of the original City & Metro. Modifications include branding/UI text and an added OpenStreetMap-based Shenyang map. VinsonFung retains all rights in the original work; this community edition is not endorsed by or affiliated with the original author. The terms below apply to this modified edition as well.
 
 1. 适用范围
 本许可证适用于本项目中 VinsonFung 享有著作权或有权授权的游戏代码、
