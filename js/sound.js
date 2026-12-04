@@ -172,6 +172,7 @@
       [N.A4, N.Cs5, N.E5].forEach(function (f, i) { mallet(f, 0.3, 0.06, 0.2 + i * 0.09); });
       glass(N.A5, 0.9, 0.065, 0.47); glass(N.E6, 0.9, 0.034, 0.5);
     },
+<<<<<<< HEAD
     // 按制式的建设音效（v3.6，fleet.js sfxOf 按线路车辆的型式选）：同一组音色与调式，换成各自的施工质感。
     // 有轨电车：轻，路面施工与钢轨扣件的清脆敲击；轻轨：居中的落轨声；胶轮导轨：混凝土梁落位的闷响、气动与电机上扬。地铁类沿用 place／lay／build
     place_tram: function () { tick(2600, 0.05); noise(0.12, 'bandpass', 900, 0.8, 0.03, 0, 600); mallet(vary(N.Cs5, 0.015), 0.16, 0.05); mallet(vary(N.A5, 0.015), 0.12, 0.03, 0.05); },
@@ -198,6 +199,8 @@
       [N.E5, N.A5, N.Cs6].forEach(function (f, i) { mallet(f, 0.24, 0.05, 0.3 + i * 0.07); });
       glass(N.A6, 0.7, 0.03, 0.52);
     },
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     undo: function () { tick(2000, 0.03); mallet(N.Cs6, 0.06, 0.028); mallet(N.A5, 0.08, 0.028, 0.04); },
     redo: function () { tick(2000, 0.03); mallet(N.A5, 0.06, 0.028); mallet(N.Cs6, 0.08, 0.028, 0.04); },
     discard: function () { air(0.24, 1800, 340, 0.04); wood(N.E4, 0.16, 0.05); wood(N.A3, 0.22, 0.05, 0.08); },
@@ -240,7 +243,11 @@
     whoosh: function () { air(0.55, 300, 3200, 0.085); tone(N.A2, 0.55, 'triangle', 0.04, 0, N.A3, 0.14); },
   };
   // 专门的操作音效响过后，同一次操作的提示（气泡的通用提示音）不再叠加
+<<<<<<< HEAD
   const SPECIFIC = new Set(['build', 'build_tram', 'build_lrv', 'build_apm', 'demolish', 'discard', 'trainBuy', 'trainMove', 'trainSell', 'speedUp', 'speedDown', 'service', 'serviceDel', 'develop', 'decor', 'contract', 'opsFix', 'opsAlert']);
+=======
+  const SPECIFIC = new Set(['build', 'demolish', 'discard', 'trainBuy', 'trainMove', 'trainSell', 'speedUp', 'speedDown', 'service', 'serviceDel', 'develop', 'decor', 'contract', 'opsFix', 'opsAlert']);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   const GENERIC = new Set(['good', 'notify', 'warn']);
 
   // 动态声音用的短音（列车总线或环境总线，可带声像）

@@ -139,6 +139,7 @@ export async function runSettlementChecks({ E, until, fs, path, task, close, tap
   });
   await until('CM.game.model.trafficReady()', 180000);
 
+<<<<<<< HEAD
   if (process.env.CM_EXPANSION_SAVE_ONLY) {
     const old = await js(async () => {
       const g = CM.game, map = CM.curMap(), spec = map.extent.find(step => step.from === map.mapVersion - 1);
@@ -194,6 +195,8 @@ export async function runSettlementChecks({ E, until, fs, path, task, close, tap
     return;
   }
 
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   if (process.env.CM_SETTLEMENT_RECOVERY_ONLY) {
     report.recovery = await runSettlementRecoveryChecks({ E, until, close, tap });
     await fs.writeFile(path.join(task, 'report.json'), JSON.stringify(report));
@@ -307,12 +310,19 @@ export async function runSettlementChecks({ E, until, fs, path, task, close, tap
     const formatted = amount => CM.U.fmtMoney(amount, undefined, money);
     try {
       CM.ui.showReport({ from, to, before, after: before, finance, money });
+<<<<<<< HEAD
       const financePanel = document.querySelector('.jr-fin2');
       const legend = [...financePanel.querySelectorAll('.jr-flegend span')].map(row => row.textContent);
       return financePanel.querySelector('.jf-v.good').textContent === '+' + formatted(150) &&
         financePanel.querySelector('.jf-v.warn').textContent === '−' + formatted(11) &&
         legend.includes('运营 ' + formatted(7)) && legend.includes('合同 ' + formatted(4)) &&
         legend.includes('债券募集 +' + formatted(50));
+=======
+      const rows = new Map([...document.querySelectorAll('.jr-fin>div')].map(row => [row.querySelector('small').textContent, row.querySelector('b').textContent]));
+      return rows.get('财政收入') === '+' + formatted(150) &&
+        rows.get('运营成本') === '−' + formatted(7) &&
+        rows.get('合同支出') === '−' + formatted(4);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     } finally { CM.ui.closeScreen(); }
   });
   check(totalsMatch, 'The jump report omitted or double-counted a financial category');

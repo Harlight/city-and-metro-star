@@ -1,7 +1,11 @@
 import { cp, lstat, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+<<<<<<< HEAD
 import { deploymentEntry, gameEntries, isDocumentationAsset, writeManifest, verifyGame } from './verify-game.mjs';
+=======
+import { gameEntries, isDocumentationAsset, writeManifest, verifyGame } from './verify-game.mjs';
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 import { checkRoadKernel } from './build-road-kernel.mjs';
 import { simulationStamp } from './sim-stamp.mjs';
 import { geoIndex } from './geo-index.mjs';
@@ -26,6 +30,7 @@ await writeFile(path.join(root, 'js/legal.js'), "'use strict';\n// 由 scripts/b
 await geoIndex(root, true);
 await checkRoadKernel();
 await simulationStamp(true);
+<<<<<<< HEAD
 // 每次发布构建都检查存储异常恢复、旧地图迁移与历代存档的读回。
 await import('./test-save-storage.mjs');
 await import('./test-map-migrations.mjs');
@@ -34,6 +39,9 @@ await import('./test-rail-systems.mjs');
 await import('./test-v31-rail.mjs');
 await import('./test-section-budget.mjs');
 const source = await writeManifest(root);
+=======
+await writeManifest(root);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 try { if ((await lstat(output)).isSymbolicLink()) throw new Error('Cannot rebuild a linked dist folder.'); }
 catch (e) { if (e.code !== 'ENOENT') throw e; }
 await rm(output, { recursive: true, force: true });
@@ -44,14 +52,22 @@ for (const entry of entries) {
     filter: source => !isDocumentationAsset(root, source),
   });
 }
+<<<<<<< HEAD
 const { html, manifest } = deploymentEntry(await readFile(path.join(root, 'index.html'), 'utf8'), source);
 await writeFile(path.join(output, 'index.html'), html);
 await writeFile(path.join(output, 'game-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+=======
+await cp(path.join(root, 'game-manifest.json'), path.join(output, 'game-manifest.json'));
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 
 // This game has no client-side URL router; unknown paths should return a real 404.
 await writeFile(path.join(output, '404.html'), '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>页面不存在 · 城市与地铁 · Star 社区版</title><h1>页面不存在</h1><p><a href="/">返回游戏</a></p></html>\n');
 
+<<<<<<< HEAD
 // Revalidate the HTML entry and stable asset URLs across releases.
+=======
+// Files have stable names, so browsers should revalidate before using a cached release.
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 await writeFile(path.join(output, '_headers'), [
   '/*',
   '  Cache-Control: public, max-age=0, must-revalidate',
@@ -60,6 +76,10 @@ await writeFile(path.join(output, '_headers'), [
   '',
 ].join('\n'));
 
+<<<<<<< HEAD
+=======
+const html = await readFile(path.join(output, 'index.html'), 'utf8');
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 const references = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(match => match[1]);
 for (const reference of references) {
   if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(reference)) continue;

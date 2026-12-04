@@ -39,6 +39,7 @@
   // 进度条以下与原先相同；进度由开局、读档与推演过程报告（CM.loadProgress），两次报告之间缓慢前移，不会停住不动
   // mapId（v2.2）：载入的城市——以该城市的地图画面为全屏背景（从选择地图放大过来时沿用放大的画面）
   UI.prototype.showLoading = function (text, kind, mapId) {
+<<<<<<< HEAD
     if (kind === 'twin') {
       const progress = h('progress', { value:0, max:1, 'aria-label':text });
       const stage = h('small', { 'aria-live':'polite' });
@@ -46,6 +47,8 @@
       this._ld = { twin:true, progress, stage };
       return;
     }
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     const self = this;
     const stops = kind === 'load' ? [[0.3, '城市'], [0.42, '交通'], [0.95, '出行']] : kind === 'pre' ? [[0.2, '城市'], [0.83, '推演'], [0.96, '出行']] : [[0.2, '城市'], [0.3, '交通'], [0.92, '出行']];
     this._loadNote = h('div', { class: 'ld-note' }, text);
@@ -113,6 +116,7 @@
     requestAnimationFrame(tick);
   };
   UI.prototype.loadProgress = function (p, label) {
+<<<<<<< HEAD
     const L = this._ld;
     if (L?.twin) {
       L.progress.value = Math.max(L.progress.value, U.clamp(p,0,1));
@@ -120,6 +124,9 @@
       return;
     }
     if (!L || !L.fill.isConnected) return;
+=======
+    const L = this._ld; if (!L || !L.fill.isConnected) return;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     L.goal = Math.max(L.goal, U.clamp(p, 0, 1)); L.cap = Math.min(0.99, L.goal + 0.08);
     if (label && L.stage.textContent !== label) { L.stage.textContent = label; if (CM.I18n) CM.I18n.localize(L.stage); }
     if (p >= 1) L.done = true;
@@ -127,7 +134,11 @@
 
   UI.prototype.finishLoading = function (cb) {
     const L = this._ld;
+<<<<<<< HEAD
     if (!L || L.twin || !L.fill.isConnected || CM.Settings.reducedMotion()) { cb(); return; }
+=======
+    if (!L || !L.fill.isConnected || CM.Settings.reducedMotion()) { cb(); return; }
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     this.loadProgress(1, '准备就绪');
     const self = this;
     setTimeout(function () { if (self._ld === L) { L.pct.textContent = '100%'; L.fill.style.transform = 'scaleX(1)'; L.head.style.left = '100%'; setTimeout(function () { if (self._ld === L) { self._ld = null; cb(); } }, 32); } }, 360);   // 期间又开始了新的载入时放弃这一次
@@ -139,12 +150,24 @@
     const n = Math.max(1, (to[0] - from[0]) * 12 + (to[1] - from[1]));
     const yv = h('span', { class: 'jp-y' }, ''), mv = h('span', { class: 'jp-m' }, '');
     const fill = h('i', { class: 'jp-fill' }), train = h('span', { class: 'jp-train' }, h('i'));
+<<<<<<< HEAD
     // 长时间推进（3/5/10 年）时逐月站点与年份刻度会挤成一团（玩家反馈），v3.1 起不再画站点，只留纯进度条与列车动画
+=======
+    const stops = [];
+    for (let k = 1; k <= n; k++) {
+      const ym = from[0] * 12 + (from[1] - 1) + k, y = Math.floor(ym / 12), m = ym % 12 + 1;
+      stops.push(h('span', { class: 'jp-stop', style: { left: (k / n * 100) + '%' } }, h('i'), h('em', null, m === 1 || n <= 3 ? y + '.' + m : String(m))));
+    }
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     const pct = h('b', { class: 'jp-pct' }, '0%'), ev = h('div', { class: 'jp-ev' }), pop = h('b', null, '—'), share = h('b', null, '—');
     this.openScreen(h('div', { class: 'card jp-card' },
       h('div', { class: 'jp-kick' }, ic('calYear', 15), h('span', null, '时间推进 · ' + (n === 12 ? '1 年' : n + ' 个月'))),
       h('div', { class: 'jp-date' }, yv, mv),
+<<<<<<< HEAD
       h('div', { class: 'jp-line' }, h('span', { class: 'jp-origin' }), h('i', { class: 'jp-rail' }), fill, train),
+=======
+      h('div', { class: 'jp-line' }, h('span', { class: 'jp-origin' }), h('i', { class: 'jp-rail' }), fill, stops, train),
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       h('div', { class: 'jp-stats' }, h('span', null, '人口 ', pop), h('span', null, '地铁分担率 ', share), pct),
       ev,
       h('div', { class: 'jp-foot' }, '逐日结算票款与运营费用，按月处理拨款、城市发展、区域开放与任务')), null);
@@ -156,6 +179,10 @@
       const p = J.disp;
       fill.style.transform = 'scaleX(' + p.toFixed(4) + ')'; train.style.left = (p * 100).toFixed(2) + '%';
       pct.textContent = Math.floor(p * 100) + '%';
+<<<<<<< HEAD
+=======
+      for (let i = 0; i < n; i++) stops[i].classList.toggle('on', p >= (i + 1) / n - 0.004);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       const c = g.clock, ym = c.y * 12 + c.m;
       if (ym !== J.ym) {
         const first = J.ym < 0; J.ym = ym;

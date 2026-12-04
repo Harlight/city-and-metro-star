@@ -296,6 +296,18 @@
       const cv = document.createElement('canvas'); cv.width = w; cv.height = ht;
       const x = cv.getContext('2d'), ox = w / 2, oy = ht - h / 4 - r * .7072 * lvl - 6;
       const pj = (wx, wy, z) => [ox + ((wx - lm.x) - (wy - lm.y)) * .70710678 * lvl, oy + ((wx - lm.x) + (wy - lm.y)) * .35355339 * lvl - z * .82 * lvl];
+<<<<<<< HEAD
+=======
+      // 接地基影：设施模型底下画椭圆软阴影，避免建筑细节未加载时显得悬空（玩家反馈）
+      {
+        const rx = Math.max(r * lvl * .70710678, 4), ry = Math.max(rx * .5, 3);
+        const base = this.th && this.th.night ? 'rgba(0,0,0,0.4)' : 'rgba(62,88,118,0.3)';
+        const g = x.createRadialGradient(ox, oy, 0, ox, oy, rx);
+        g.addColorStop(0, base); g.addColorStop(0.65, base); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = g; x.save(); x.translate(ox, oy); x.scale(1, ry / rx); x.translate(-ox, -oy);
+        x.beginPath(); x.arc(ox, oy, rx, 0, Math.PI * 2); x.fill(); x.restore();
+      }
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       this.isoLandmark(x, pj, lm, lvl);
       e = { cv, ax: ox, ay: oy, px: w * ht }; store.set(key, e); this._facilityPx = (this._facilityPx || 0) + e.px;
       // Supplemental sprites have a separate, small browser budget (8 MiB RGBA).

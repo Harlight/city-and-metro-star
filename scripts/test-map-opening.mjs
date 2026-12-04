@@ -90,6 +90,7 @@ for (const [map, id] of [['gz', 'newair'], ['sh', 'pvgair'], ['ny', 'lga_air'], 
   assert.equal(checkSite(city, cell, 'elevated').ok, false);
 }
 console.log('PASS underground hub construction in Guangzhou, Shanghai, New York and Sydney');
+<<<<<<< HEAD
 
 const edge = Object.create(CM.City.prototype);
 Object.assign(edge, {
@@ -126,3 +127,5 @@ const first = coast.lockMaskFor(Uint8Array.of(1, 1));
 assert.equal(first[0], 0, 'The larger independent island must not lock the original mainland');
 assert.equal(first[24], 0, 'The already open island remains independently buildable');
 console.log('PASS independent island stays open without replacing the starting mainland');
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431

@@ -19,12 +19,19 @@ if(errors.length)throw Error('Browser errors:\n'+[...new Set(errors)].join('\n')
 async function runMobileChecks({evaluate:E,send,screenshot,delay,task,fs,path,until}){
  const inputOnly=!!(process.env.CM_MOBILE_INPUT_ONLY||process.env.CM_MOBILE_PATCH_ONLY),report={scope:process.env.CM_MOBILE_PATCH_ONLY?'patch and input':inputOnly?'input':process.env.CM_MOBILE_FAST?'panels and input':'all',groups:[],states:0,hits:0};
  await E('(()=>{const s=document.createElement("style");s.id="mobile-test-motion";s.textContent="*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}";document.head.appendChild(s);return true})()');
+<<<<<<< HEAD
  await E(`window.mobileAudit=function(selector,required){const ui=CM.ui,v=ui.viewport(),out={hits:0,bad:[]},rname=e=>e.getAttribute('data-act')||e.getAttribute('aria-label')||e.getAttribute('data-tip')||e.textContent.trim().slice(0,30);for(const e of document.querySelectorAll(selector)){if(e.disabled)continue;let visible=true;for(let p=e;p;p=p.parentElement){const s=getComputedStyle(p);if(s.display==='none'||s.visibility==='hidden'||Number(s.opacity)===0){visible=false;break;}}const r=e.getBoundingClientRect(),must=e.matches(required||':not(*)');if(!visible||!r.width||!r.height){if(must)out.bad.push({name:rname(e),reason:'hidden'});continue;}let a={left:Math.max(r.left,v.left),top:Math.max(r.top,v.top),right:Math.min(r.right,v.right),bottom:Math.min(r.bottom,v.bottom)};const modal=e.closest('dialog:modal');for(let p=e.parentElement;p&&p!==modal?.parentElement;p=p.parentElement){const s=getComputedStyle(p),b=p.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(s.overflowX)){a.left=Math.max(a.left,b.left);a.right=Math.min(a.right,b.right);}if(/auto|scroll|hidden|clip/.test(s.overflowY)){a.top=Math.max(a.top,b.top);a.bottom=Math.min(a.bottom,b.bottom);}}if(a.right-a.left<8||a.bottom-a.top<8){if(must)out.bad.push({name:rname(e),reason:'outside',r:[r.x,r.y,r.width,r.height]});continue;}if(must&&(a.right-a.left<r.width-1||a.bottom-a.top<r.height-1))out.bad.push({name:rname(e),reason:'clipped',r:[r.x,r.y,r.width,r.height],a});const n=document.elementFromPoint((a.left+a.right)/2,(a.top+a.bottom)/2);out.hits++;if(n!==e&&!e.contains(n))out.bad.push({name:rname(e),reason:'covered',point:[(a.left+a.right)/2,(a.top+a.bottom)/2],a,by:n?.closest('button,aside,nav,#layerPanel')?.outerHTML.slice(0,150)||n?.tagName,r:[r.x,r.y,r.width,r.height]});}if(selector.includes('#coach')){const c=document.getElementById('coach'),t=document.getElementById('coachTip');if(c&&t&&getComputedStyle(t).visibility!=='hidden'&&getComputedStyle(t).display!=='none'){const a=c.getBoundingClientRect(),b=t.getBoundingClientRect();if(a.width&&b.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)out.bad.push({name:'tutorial hint',reason:'covers tutorial card'});}}if(selector.includes('#hudTop')){const x=ui.pills.money.v,r=x.getBoundingClientRect(),m=ui.top.querySelector('.metrics').getBoundingClientRect();if(r.width&&(x.scrollWidth>x.clientWidth+1||r.right>m.right+1||r.left<m.left-1))out.bad.push({name:'funds text',reason:'clipped',width:x.clientWidth,needed:x.scrollWidth});}if(selector.includes('#hudTop')){const sb=ui.scaleBar;if(sb&&sb.offsetWidth&&getComputedStyle(sb).opacity!=='0'&&getComputedStyle(sb).visibility!=='hidden'){const a=sb.getBoundingClientRect();for(const b of document.querySelectorAll('#toolbar,.br-dock,#hudTop,#rightPanel,#coach,#legendCard,#dock')){const st=getComputedStyle(b);if(st.display==='none'||st.visibility==='hidden'||st.opacity==='0')continue;const r=b.getBoundingClientRect();if(r.width&&r.height&&a.left<r.right-1&&a.right>r.left+1&&a.top<r.bottom-1&&a.bottom>r.top+1)out.bad.push({name:'scale bar',reason:'overlaps '+b.id});}}}return out};true`);
+=======
+ await E(`window.mobileAudit=function(selector,required){const ui=CM.ui,v=ui.viewport(),out={hits:0,bad:[]},rname=e=>e.getAttribute('data-act')||e.getAttribute('aria-label')||e.getAttribute('data-tip')||e.textContent.trim().slice(0,30);for(const e of document.querySelectorAll(selector)){if(e.disabled)continue;let visible=true;for(let p=e;p;p=p.parentElement){const s=getComputedStyle(p);if(s.display==='none'||s.visibility==='hidden'||Number(s.opacity)===0){visible=false;break;}}const r=e.getBoundingClientRect(),must=e.matches(required||':not(*)');if(!visible||!r.width||!r.height){if(must)out.bad.push({name:rname(e),reason:'hidden'});continue;}let a={left:Math.max(r.left,v.left),top:Math.max(r.top,v.top),right:Math.min(r.right,v.right),bottom:Math.min(r.bottom,v.bottom)};const modal=e.closest('dialog:modal');for(let p=e.parentElement;p&&p!==modal?.parentElement;p=p.parentElement){const s=getComputedStyle(p),b=p.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(s.overflowX)){a.left=Math.max(a.left,b.left);a.right=Math.min(a.right,b.right);}if(/auto|scroll|hidden|clip/.test(s.overflowY)){a.top=Math.max(a.top,b.top);a.bottom=Math.min(a.bottom,b.bottom);}}if(a.right-a.left<8||a.bottom-a.top<8){if(must)out.bad.push({name:rname(e),reason:'outside',r:[r.x,r.y,r.width,r.height]});continue;}if(must&&(a.right-a.left<r.width-1||a.bottom-a.top<r.height-1))out.bad.push({name:rname(e),reason:'clipped',r:[r.x,r.y,r.width,r.height],a});const n=document.elementFromPoint((a.left+a.right)/2,(a.top+a.bottom)/2);out.hits++;if(n!==e&&!e.contains(n))out.bad.push({name:rname(e),reason:'covered',point:[(a.left+a.right)/2,(a.top+a.bottom)/2],a,by:n?.closest('button,aside,nav,.ops-pop,#layerPanel')?.outerHTML.slice(0,150)||n?.tagName,r:[r.x,r.y,r.width,r.height]});}if(selector.includes('#coach')){const c=document.getElementById('coach'),t=document.getElementById('coachTip');if(c&&t&&getComputedStyle(t).visibility!=='hidden'&&getComputedStyle(t).display!=='none'){const a=c.getBoundingClientRect(),b=t.getBoundingClientRect();if(a.width&&b.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)out.bad.push({name:'tutorial hint',reason:'covers tutorial card'});}}if(selector.includes('#hudTop')){const x=ui.pills.money.v,r=x.getBoundingClientRect(),m=ui.top.querySelector('.metrics').getBoundingClientRect();if(r.width&&(x.scrollWidth>x.clientWidth+1||r.right>m.right+1||r.left<m.left-1))out.bad.push({name:'funds text',reason:'clipped',width:x.clientWidth,needed:x.scrollWidth});}if(selector.includes('#hudTop')){const sb=ui.scaleBar;if(sb&&sb.offsetWidth&&getComputedStyle(sb).opacity!=='0'&&getComputedStyle(sb).visibility!=='hidden'){const a=sb.getBoundingClientRect();for(const b of document.querySelectorAll('#toolbar,.br-dock,#hudTop,#rightPanel,#coach,#legendCard,#dock')){const st=getComputedStyle(b);if(st.display==='none'||st.visibility==='hidden'||st.opacity==='0')continue;const r=b.getBoundingClientRect();if(r.width&&r.height&&a.left<r.right-1&&a.right>r.left+1&&a.top<r.bottom-1&&a.bottom>r.top+1)out.bad.push({name:'scale bar',reason:'overlaps '+b.id});}}}return out};true`);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
  const audit=async(label,sel='#hudTop button,#toolbar button,.br-dock button,#dock button',must='#toolbar button,.br-dock button')=>{let r=await E('mobileAudit('+JSON.stringify(sel)+','+JSON.stringify(must)+')');if(r.bad.length){await delay(350);r=await E('mobileAudit('+JSON.stringify(sel)+','+JSON.stringify(must)+')');}report.states++;report.hits+=r.hits;if(r.bad.length){await screenshot('failure');throw Error(label+' '+JSON.stringify(r.bad));}};
  const tap=async(exp)=>{const p=await E('(()=>{const r=('+exp+').getBoundingClientRect();const p={x:r.x+r.width/2,y:r.y+r.height/2},n=document.elementFromPoint(p.x,p.y);if(!r.width||!r.height||!(n===('+exp+')||('+exp+').contains(n)))throw Error("Touch target covered: "+('+JSON.stringify(exp)+')+" by "+n?.outerHTML.slice(0,160));return p})()');await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await delay(80);};
  const wait=async()=>{await send('Page.bringToFront');await E('CM.ui.layoutHud();CM.ui.measureLayout();true');await delay(180);await E('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))');};
  const sizes=[[320,568],[360,740],[375,667],[390,844],[430,932],[568,320],[667,375],[844,390]],langs=['zh-CN','zh-TW','en'];
+<<<<<<< HEAD
  await runBuildOptionsChecks({E,send,tap,wait,audit,delay});
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
  if(process.env.CM_MOBILE_GESTURES_ONLY){await runGestureChecks({E,send,tap,wait,audit,delay,until});await fs.writeFile(path.join(task,'report.json'),JSON.stringify(report));return;}
  await runGestureChecks({E,send,tap,wait,audit,delay,until});
  await runNewsChecks({E,send,tap,wait,audit,screenshot,langs});
@@ -41,6 +48,7 @@ async function runMobileChecks({evaluate:E,send,screenshot,delay,task,fs,path,un
  }
  if(!inputOnly)console.log('PASS draft, details and layers');
  await E('CM.game.cancelDraft();CM.ui.tools.setTool("select");CM.ui.closePanel(true);true');
+<<<<<<< HEAD
  // Overload reminders open the task inbox, where all actions remain reachable.
  if(!inputOnly){
   await E('window.originalOpsScan=CM.OpsAlerts.scan;window.layoutAlert={key:"s:layout",kind:"station",id:layoutStation,level:"bad",title:"车站持续过载",sub:"高峰负荷超过设计容量，需要升级或分流"};CM.OpsAlerts.scan=()=>[layoutAlert];CM.game.opsNote={streak:{"s:layout":2},snooze:{},lastPop:0,ym:CM.game.ym()};true');
@@ -56,6 +64,13 @@ async function runMobileChecks({evaluate:E,send,screenshot,delay,task,fs,path,un
   await E('CM.OpsAlerts.scan=window.originalOpsScan;delete window.originalOpsScan;delete window.layoutAlert;delete CM.game.opsNote;CM.ui._todoCnt=null;true');
   console.log('PASS overload reminder and task inbox actions');
  }
+=======
+ // Overload notice uses the remaining map area, including safe insets and zoom.
+ if(!inputOnly)for(const lang of langs)for(const[w,h]of[[320,568],[390,844],[568,320],[844,390]]){
+  await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:true});await E('CM.Settings.set("language",'+JSON.stringify(lang)+');CM.Settings.set("uiScale",1.15);CM.ui.showOpsPop({kind:"station",id:layoutStation,level:"bad",title:"车站持续过载",sub:"高峰负荷超过设计容量，需要升级或分流"});true');await wait();await audit([lang,w,h,'overload notice'].join('/'),'#toolbar button,.br-dock button,.ops-pop button','#toolbar button,.br-dock button');await E('CM.ui._opsPop.scrollTop=CM.ui._opsPop.scrollHeight;true');await audit('overload actions at bottom','.ops-pop button');await E('CM.ui.hideOpsPop();true');
+ }
+ if(!inputOnly)console.log('PASS overload notice');
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
  await send('Emulation.setDeviceMetricsOverride',{width:375,height:667,deviceScaleFactor:1,mobile:true});await E('CM.Settings.set("language","en");CM.Settings.set("uiScale",1.15);for(const[k,v]of Object.entries({"--safe-top":"24px","--safe-bottom":"24px","--safe-left":"18px","--safe-right":"18px"}))document.documentElement.style.setProperty(k,v);true');await wait();await audit('safe area with enlarged UI');await screenshot('after-safe-area');
  await E('for(const k of ["--safe-top","--safe-bottom","--safe-left","--safe-right"])document.documentElement.style.removeProperty(k);CM.Settings.set("uiScale",1);true');
  // App switches and immersive restore are real pointer targets.
@@ -190,6 +205,7 @@ async function runPatchChecks({E,send,tap,wait,audit,until,delay,screenshot,repo
   report.patchScale=true;console.log('PASS physical scale in both views/grid units and Beijing terminal previews');
 }
 
+<<<<<<< HEAD
 async function runBuildOptionsChecks({E,send,tap,wait,audit,delay}) {
  const opts='CM.ui.toolopts', finish='#toolopts [data-act="build.finish"]';
  const essentials='#toolbar button,.br-dock button,#draftbar button,#rightPanel .p-head button:last-child,'+finish;
@@ -236,6 +252,8 @@ async function runBuildOptionsChecks({E,send,tap,wait,audit,delay}) {
  console.log('PASS wrapped construction options, draft and toolbar hit targets, short landscape details and touch scrolling');
 }
 
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 async function runGestureChecks({E,send,tap,wait,audit,delay,until}) {
  const touch=(type,touchPoints)=>send('Input.dispatchTouchEvent',{type,touchPoints});
  await E('CM.ui.closePanel(true);CM.Settings.set("language","en");CM.Settings.set("uiScale",1.15);true');
@@ -339,7 +357,11 @@ async function runFinanceChecks({E,send,tap,wait,audit,until,delay}) {
  const X='document.querySelector(".mc-fin-table")';
  await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:true});await wait();
  await until('CM.Finance.compute(CM.game).lines.length>0');
+<<<<<<< HEAD
  await E('CM.ui.toasts.replaceChildren();CM.ui.opsApp.go("finance");true');await wait();
+=======
+ await E('CM.ui.opsApp.go("finance");true');await wait();
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
  if(await E('Array.from(document.querySelectorAll(".mc-kpi b,.mc-kpi span")).some(e=>e.scrollWidth>e.clientWidth+1)')) throw Error('Finance cards crop their values or descriptions on a narrow screen');
  await E(X+'.scrollIntoView({block:"start"});true');
  const point=await E('(()=>{const r='+X+'.getBoundingClientRect();return{x:r.right-24,y:r.top+70,id:11}})()');

@@ -50,8 +50,12 @@
     for (const id in gone.segments) if (!net.segments[id]) add(gone.segments[id], timeOf(gone.segments[id].gone, Infinity));
     for (const id in net.segments) add(net.segments[id], Infinity);
     // 本月也要完整播放；否则本月新建的区段要到进度 100% 才开始生长。
+<<<<<<< HEAD
     const links = Object.values(net.links || {}).concat(Object.values(gone.links || {})).filter(L => stations[L.a] && stations[L.b]);
     return { stations: stations, segs: segs, lines: lines, links: links, T0: T0, now: T1, T1: T1 + 1 / 12 };
+=======
+    return { stations: stations, segs: segs, lines: lines, T0: T0, now: T1, T1: T1 + 1 / 12 };
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   }
   // 某一时刻的线网（只读，用来排版）
   function subnet(H, t) {
@@ -61,7 +65,10 @@
       return s.virtualAfter && timeOf(s.gone, Infinity) <= t + 1e-6 ? s.virtualAfter : s;
     };
     for (const x of H.segs) if (x.t0 <= t + 1e-6 && t < x.t1) { n.segments[x.id] = x.s; n.stations[x.a] = at(x.a); n.stations[x.b] = at(x.b); n.lines[x.line] = H.lines[x.line]; }
+<<<<<<< HEAD
     n.links = H.links.filter(L => timeOf(L.replayFrom || L.built, H.now) <= t + 1e-6 && t < timeOf(L.gone, Infinity));
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     return n;
   }
   function resample(pts) {
@@ -82,8 +89,13 @@
     const net = subnet(H, t), F = { t: t, pos: new Map(), hub: new Map(), route: new Map(), n: Object.keys(net.segments).length, real: [], virt: [] };
     if (!F.n) return F;
     M.withSegIndex([net], function () {
+<<<<<<< HEAD
       const R = A.computeRoutes(g, net, A.walkTransfers(net), A.spacing());
       F.real = R.lay.st.slice();
+=======
+      const R = A.computeRoutes(g, net, [], A.spacing());
+      F.real = R.lay.st.slice();   // 这一帧真正排了版的车站（江海底图按它们和线路交叉点变形）
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       F.virt = (R.base.virt || []).map(function (v) { return { g: v.g, p: [v.p[0] + R.base.ox, v.p[1] + R.base.oy] }; });
       F.magnify = R.base.warp || null;
       R.lay.st.forEach(function (sid, i) { const p = R.positions[i], anch = R.stationAnchors.get(sid), G = A.hubGeom(p[0], p[1], anch); F.pos.set(sid, [p[0], p[1]]); F.hub.set(sid, G); });
@@ -130,6 +142,7 @@
       F.route.set(x.id, r);
     }
   }
+<<<<<<< HEAD
   // 播放进度 ↔ 时间（v3.4 玩家反馈：以前上一条线还没画完就切到下一条）：按真实秒数排。每个镜头依次是「镜头到位约 1.1 秒 → 按里程生长 2.6–9 秒
   // → 长完停留约 1.4 秒」，下一个镜头在这个镜头全部结束后才开始；同一个月的几个镜头首尾相接，没有变化的月份约 0.06 秒一个月掠过。
   // 总时长就是这些秒数之和（最短 30 秒）；超过 10 分钟时整体压缩，但每个镜头最多压到一半
@@ -239,6 +252,53 @@
     }
     shots.sort(function (a, b) { return a.w0 - b.w0; });
     return { st: st, shots: shots };
+=======
+  // 播放进度 ↔ 时间：有变化（新建、拆除、贯通、拆开）的月份多给时间，没有变化的月份较快过去（约 0.15 秒一个月）。
+  // 总时长按变化的多少定：一个有变化的月份约 1.4–3 秒，最短 30 秒、最长 150 秒
+  const IDLE = 0.15;
+  function timeWarp(H) {
+    // 当前月也要完整播放，才能画完当月新建的线网。末帧日期仍停在当前月。
+    const m0 = Math.round(H.T0 * 12), m1 = Math.round(H.T1 * 12) + 1, n = Math.max(1, m1 - m0), w = new Float64Array(n);
+    const mon = function (t) { return U.clamp(Math.floor(t * 12 + 1e-6) - m0, 0, n - 1); };
+    const bump = function (t) { if (!isFinite(t)) return; const k = mon(t); w[k] += w[k] ? 0.4 : 1.4; };
+    for (const x of H.segs) { if (!x.relabel || !w[mon(x.t0)]) bump(x.t0); if (!x.relabel) bump(x.t1); }
+    for (let i = 0; i < n; i++) w[i] = w[i] ? Math.min(w[i], 3) : IDLE;
+    const acc = new Float64Array(n + 1); for (let i = 0; i < n; i++) acc[i + 1] = acc[i] + w[i];
+    const tot = acc[n] || 1;
+    return {
+      dur: U.clamp(tot, 30, 150),
+      t2p: function (t) { const f = U.clamp(t * 12 - m0, 0, n), i = Math.min(n - 1, Math.floor(f)); return (acc[i] + w[i] * (f - i)) / tot; },
+      p2t: function (p) { const v = U.clamp(p, 0, 1) * tot; let lo = 0, hi = n; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (acc[mid] <= v) lo = mid; else hi = mid; } return Math.min(H.T1, (m0 + lo + (v - acc[lo]) / w[lo]) / 12); },
+    };
+  }
+  // 同一天开通的同一条线沿线路方向依次长出来；插站造成的替换不重新生长
+  function schedule(H, W) {
+    const groups = new Map();
+    for (const x of H.segs) { const k = x.line + '|' + Math.round(x.t0 * 12); let l = groups.get(k); if (!l) groups.set(k, l = []); l.push(x); }
+    const goneAt = new Set(); for (const x of H.segs) if (isFinite(x.t1)) goneAt.add(x.line + '|' + Math.round(x.t1 * 12));
+    const earlier = function (sid, t0) { for (const x of H.segs) if ((x.a === sid || x.b === sid) && x.t0 < t0 - 1e-6 && x.t1 > t0) return true; return false; };
+    groups.forEach(function (list, k) {
+      // 改归线路（贯通、拆开）只换颜色，不重新生长；插站造成的少量替换也不重新生长
+      const t0 = list[0].t0, p0 = W.t2p(t0), instant = list.every(function (x) { return x.relabel; }) || (goneAt.has(k) && list.length <= 3), n = list.length;
+      const gd = Math.min(U.clamp(2.4 / n, 0.2, 0.6) / W.dur, (Math.max(0, W.t2p(t0 + 1 / 12) - p0)) * 0.98 / n);
+      const at = new Map(); for (const x of list) { for (const sid of [x.a, x.b]) { let l = at.get(sid); if (!l) at.set(sid, l = []); l.push(x); } }
+      const starts = []; at.forEach(function (l, sid) { if (earlier(sid, t0)) starts.push(sid); });
+      if (!starts.length) { at.forEach(function (l, sid) { if (l.length === 1) starts.push(sid); }); if (starts.length > 1) starts.length = 1; if (!starts.length) starts.push(list[0].a); }
+      const seen = new Set(), order = [], q = starts.slice(), visited = new Set(starts);
+      for (let i = 0; i < q.length; i++) for (const x of at.get(q[i]) || []) { if (seen.has(x)) continue; seen.add(x); x.from = q[i]; order.push(x); const o = x.a === q[i] ? x.b : x.a; if (!visited.has(o)) { visited.add(o); q.push(o); } }
+      for (const x of list) if (!seen.has(x)) { x.from = x.a; order.push(x); }
+      // 一段长完再长下一段，不会在前面出现断开的小段；从多处同时开始时各走各的
+      const depth = new Map(); for (const sid of starts) depth.set(sid, 0);
+      for (const x of order) { const o = x.a === x.from ? x.b : x.a, dep = depth.get(x.from) || 0, now = instant || x.relabel || x.rewired; x.p0 = now ? p0 : p0 + dep * gd; x.gd = now ? 0 : gd; if (!depth.has(o) || depth.get(o) > dep + 1) depth.set(o, dep + 1); }
+    });
+    for (const x of H.segs) { x.p1 = isFinite(x.t1) ? W.t2p(x.t1) : Infinity; }
+    const st = new Map();
+    for (const x of H.segs) {
+      const a0 = x.from === x.b ? x.p0 + x.gd : x.p0, b0 = x.from === x.b ? x.p0 : x.p0 + x.gd;
+      for (const e of [[x.a, a0], [x.b, b0]]) { if (H.stations[e[0]].v) continue; let v = st.get(e[0]); if (!v) st.set(e[0], v = { p0: Infinity, p1: -Infinity, name: H.stations[e[0]].name }); v.p0 = Math.min(v.p0, e[1]); v.p1 = Math.max(v.p1, x.p1); }
+    }
+    return st;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   }
   // 播报：线路开通、延伸、开通支线、贯通、拆开（拆出支线）、停运，按播放进度排好
   function newsList(H, W) {
@@ -248,20 +308,32 @@
       if (!last.has(x.line) || x.t1 > last.get(x.line)) last.set(x.line, x.t1);
       let l = byBase.get(x.base); if (!l) byBase.set(x.base, l = []); l.push(x);
     }
+<<<<<<< HEAD
     const name = function (l) { return H.lines[l] ? H.lines[l].name : ''; }, push = function (t, text, l, kind = 'build') { out.push({ p: W.t2p(t) + 1e-4, text: text, line: l, month: Math.round(t * 12), kind: kind }); };
+=======
+    const name = function (l) { return H.lines[l] ? H.lines[l].name : ''; }, push = function (t, text, l) { out.push({ p: W.t2p(t) + 1e-4, text: text, line: l }); };
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     // 某条线某一时刻之前的车站度数（判断是延伸还是开支线）
     const degBefore = function (l, sid, t) { let d = 0; for (const x of H.segs) if (x.line === l && x.t0 < t - eps && x.t1 >= t - eps && (x.a === sid || x.b === sid)) d++; return d; };
     first.forEach(function (t, l) {
       const born = H.segs.filter(function (x) { return x.line === l && Math.abs(x.t0 - t) < eps; });
       const src = born.filter(function (x) { return x.relabel; }).map(function (x) { const ps = byBase.get(x.base); return ps[ps.indexOf(x) - 1]; }).filter(Boolean);
+<<<<<<< HEAD
       if (src.length && src.length >= born.length / 2) push(t, '从 ' + name(src[0].line) + ' 拆出 ' + name(l), l, 'relabel');
+=======
+      if (src.length && src.length >= born.length / 2) push(t, '从 ' + name(src[0].line) + ' 拆出 ' + name(l), l);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       else push(t, name(l) + ' 开通', l);
     });
     last.forEach(function (t, l) {
       if (!isFinite(t)) return;
       const ended = H.segs.filter(function (x) { return x.line === l && Math.abs(x.t1 - t) < eps; });
       const to = ended.map(function (x) { const ps = byBase.get(x.base); return ps[ps.indexOf(x) + 1]; }).filter(Boolean);
+<<<<<<< HEAD
       if (to.length) push(t, name(l) + ' 与 ' + name(to[0].line) + ' 贯通', to[0].line, 'relabel'); else push(t, name(l) + ' 停运', l, 'close');
+=======
+      if (to.length) push(t, name(l) + ' 与 ' + name(to[0].line) + ' 贯通', to[0].line); else push(t, name(l) + ' 停运', l);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     });
     // 已有线路在之后的月份增加新区段：从中间车站分出去是开通支线，否则是延伸
     const grp = new Map();
@@ -276,15 +348,23 @@
     return out.sort(function (a, b) { return a.p - b.p; });
   }
   function prepare(g) {
+<<<<<<< HEAD
     const H = collect(g), eras = eraList(), groups = changeGroups(H), W = timeWarp(H, groups), { st: stInfo, shots } = schedule(H, W, groups), news = newsList(H, W);
     const shotByChange = new Map(shots.map(q => [q.kind + '|' + q.line + '|' + q.m, q]));
     for (const e of news) { const shot = shotByChange.get(e.kind + '|' + e.line + '|' + e.month); if (shot) e.p = shot.w0; }
     news.sort((x, y) => x.p - y.p);
+=======
+    const H = collect(g), eras = eraList(), W = timeWarp(H), stInfo = schedule(H, W), news = newsList(H, W);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     const all = { stations: H.stations, segments: {}, lines: H.lines }; for (const x of H.segs) all.segments[x.id] = x.s;
     let F;
     if (A.geographic()) {
       // 地理线网：位置不变，只有一帧（已拆除的区段也算出位置）
+<<<<<<< HEAD
       const base = M.withSegIndex([g.net, all], function () { const current = A.computeRoutes(g, g.net, A.walkTransfers(g.net), A.spacing()); return current.N ? current : A.computeRoutes(g, all, [], A.spacing()); });
+=======
+      const base = M.withSegIndex([g.net, all], function () { const current = A.computeRoutes(g, g.net, [], A.spacing()); return current.N ? current : A.computeRoutes(g, all, [], A.spacing()); });
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       if (!base.N) return null;
       F = { t: H.T1, pos: new Map(), hub: new Map(), route: new Map(), n: H.segs.length };
       for (const sid in H.stations) { const s = H.stations[sid], p = base.base(s.x, s.y); F.pos.set(sid, p); F.hub.set(sid, A.hubGeom(p[0], p[1], null)); }
@@ -305,7 +385,11 @@
       const C = g.compiled; if (C && C.segs) C.segs.forEach(function (cs) { if (cs.g) km.set(cs.seg.id, cs.g.lenM / 1000); });
       M.withSegIndex([all], function () { for (const x of H.segs) if (!km.has(x.base)) km.set(x.base, M.segGeom(all, x.s, g.city).lenM / 1000); });
     } catch (e) { kmOK = false; }
+<<<<<<< HEAD
     return { H: H, eras: eras, W: W, stInfo: stInfo, shots, layout: F, km: km, kmOK: kmOK, news: news };
+=======
+    return { H: H, eras: eras, W: W, stInfo: stInfo, layout: F, km: km, kmOK: kmOK, news: news };
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   }
 
   // ---------------- 绘制 ----------------
@@ -341,6 +425,7 @@
     c.moveTo(x - gs, y - h0); c.lineTo(x + gs, y - h0); c.lineTo(x + gs - hd, y - h0 - hd);
     c.moveTo(x + gs, y + h0); c.lineTo(x - gs, y + h0); c.lineTo(x - gs + hd, y + h0 + hd); c.stroke();
   }
+<<<<<<< HEAD
   function shotAt(D, p) {
     const L = D.shots, gap = 1.6 / D.W.dur;
     for (let i = 0; i < L.length; i++) {
@@ -350,6 +435,8 @@
     }
     return null;
   }
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   function paint(dt) {
     const D = S.D, cv = S.cv, c = S.ctx, host = A.canvas(); if (!host) return;
     const cw = host.clientWidth, ch = host.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -370,6 +457,7 @@
       const reached = g >= 1;
       for (const e of [[x.a, x.from === x.a || reached], [x.b, x.from === x.b || reached]]) { if (!e[1]) continue; let l = stLines.get(e[0]); if (!l) stLines.set(e[0], l = []); if (l.indexOf(x.line) < 0) l.push(x.line); }
     }
+<<<<<<< HEAD
     // 运镜（v3.4）：有变化时镜头只跟这一组（一条线），跟着生长的线头平移、逐渐收进整段新线，变化结束后稍作停留；
     // 两次变化之间退回能看见全部已建线网的远景。玩家拖动或缩放后不再自动运镜
     const V = A.view(), shot = shotAt(D, p);
@@ -390,6 +478,18 @@
         const pad = shot ? 140 : 150, minW = shot ? 900 : 1200, bw = Math.max(minW, x1 - x0 + pad * 2), bh = Math.max(minW * ch / cw, y1 - y0 + pad * 2), sc = Math.min(cw / bw, Math.max(120, ch - 96) / bh), tw = cw / sc, th = ch / sc, tx = (x0 + x1) / 2 - tw / 2, ty = (y0 + y1) / 2 - th / 2 + 34 / sc;
         S.cameraMoving = !S.snap && Math.max(Math.abs(tx - V.x), Math.abs(ty - V.y), Math.abs(tw - V.w), Math.abs(th - V.h)) > tw * 0.0001;
         const k = S.snap || !S.cameraMoving || CM.Settings.reducedMotion() ? 1 : 1 - Math.exp(-dt * (shot ? 2.2 : 1.3));
+=======
+    // 镜头跟随线网生长
+    const V = A.view();
+    S.cameraMoving = false;
+    if (S.follow && V) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      stLines.forEach(function (l, sid) { const q = stationPos(sid); if (!q) return; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+      if (x0 < Infinity) {
+        const pad = 150, minW = 1200, bw = Math.max(minW, x1 - x0 + pad * 2), bh = Math.max(minW * ch / cw, y1 - y0 + pad * 2), sc = Math.min(cw / bw, Math.max(120, ch - 96) / bh), tw = cw / sc, th = ch / sc, tx = (x0 + x1) / 2 - tw / 2, ty = (y0 + y1) / 2 - th / 2 + 34 / sc;
+        S.cameraMoving = !S.snap && Math.max(Math.abs(tx - V.x), Math.abs(ty - V.y), Math.abs(tw - V.w), Math.abs(th - V.h)) > tw * 0.0001;
+        const k = S.snap || !S.cameraMoving || (CM.Settings && CM.Settings.reducedMotion()) ? 1 : 1 - Math.exp(-dt * 2.4);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
         if (k === 1) S.cameraMoving = false;
         V.x += (tx - V.x) * k; V.y += (ty - V.y) * k; V.w += (tw - V.w) * k; V.h += (th - V.h) * k; S.snap = false;
         A.setView(S.cameraMoving);
@@ -398,8 +498,12 @@
     const sc = Math.min(cw / V.w, ch / V.h), ox = (cw - V.w * sc) / 2 - V.x * sc, oy = (ch - V.h * sc) / 2 - V.y * sc;
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, cw, ch);
     c.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * ox, dpr * oy);
+<<<<<<< HEAD
     const kz = Math.min(1, (cw / 1200) / sc);
     const geo = A.geographic(), LW = (geo ? 8.5 : 11) * kz;
+=======
+    const geo = A.geographic(), LW = geo ? 8.5 : 11;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     if (!geo) drawWater(c, F.water, P);
     // 路线
     const trace = function (o) {
@@ -411,6 +515,7 @@
       return true;
     };
     c.lineCap = 'round'; c.lineJoin = 'round';
+<<<<<<< HEAD
     // 改归的旧色留在底下，直到新区段的颜色铺完。
     vis.sort((a, b) => Number(a.x.relabel) - Number(b.x.relabel));
     c.strokeStyle = P.casing; c.lineWidth = LW + 3 * kz;
@@ -418,11 +523,18 @@
     for (const o of vis) {
       if (!trace(o)) continue;
       c.globalAlpha = shot && S.follow && shot.line !== o.x.line ? 0.55 : 1;
+=======
+    c.strokeStyle = P.casing; c.lineWidth = LW + 3;
+    for (const o of vis) if (trace(o)) c.stroke();
+    for (const o of vis) {
+      if (!trace(o)) continue;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       c.strokeStyle = lineColor(H.lines[o.x.line]); c.lineWidth = LW; c.setLineDash([]); c.stroke();
       const ty = o.x.s.type;
       if (ty === 'elevated') { c.strokeStyle = P.elev; c.lineWidth = 2.2; c.stroke(); }
       else if (ty === 'surface') { c.strokeStyle = P.elev; c.lineWidth = 3; c.setLineDash([2, 5]); c.lineCap = 'butt'; c.stroke(); c.setLineDash([]); c.lineCap = 'round'; }
     }
+<<<<<<< HEAD
     c.globalAlpha = 1;
     // 改归的接点（v3.4）：新颜色开始铺开时，接点泛起两圈新线路颜色的光圈
     if (!CM.Settings.reducedMotion() && shot && shot.kind === 'relabel' && shot.starts && shot.w1 > shot.g0) {
@@ -442,6 +554,8 @@
       c.strokeStyle = P.text; c.lineWidth = Math.max(4, 7 * kz); c.stroke();
       c.strokeStyle = P.paper; c.lineWidth *= 0.48; c.stroke();
     }
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     // 站标
     const labels = [];
     stLines.forEach(function (ls, sid) {
@@ -449,18 +563,31 @@
       if (!info || p < info.p0 || (former.virtualAfter && p >= D.W.t2p(timeOf(former.gone, Infinity)))) return;
       const q = stationPos(sid); if (!q) return;
       const pop = ease((p - info.p0) / 0.006), scale = 0.4 + 0.6 * pop;
+<<<<<<< HEAD
       if (ls.length > 1 || linked.has(sid)) {
         const hub = F.hub.get(sid), hx = hub ? hub.x : q[0], hy = hub ? hub.y : q[1], gr = hub ? hub.r : (geo ? 11 : 12.5);
         drawHub(c, hx, hy, gr * scale * kz, ls.map(function (l) { return lineColor(H.lines[l]); }), P);
         labels.push({ sid: sid, x: hx, y: hy, r: gr * 1.15 * kz, hub: 1, name: info.name, a: pop });
       } else {
         const r = (geo ? 6.5 : 7.2) * scale * kz;
+=======
+      if (ls.length > 1) {
+        const hub = F.hub.get(sid), hx = hub ? hub.x : q[0], hy = hub ? hub.y : q[1], gr = hub ? hub.r : (geo ? 11 : 12.5);
+        drawHub(c, hx, hy, gr * scale, ls.map(function (l) { return lineColor(H.lines[l]); }), P);
+        labels.push({ sid: sid, x: hx, y: hy, r: gr * 1.15, hub: 1, name: info.name, a: pop });
+      } else {
+        const r = (geo ? 6.5 : 7.2) * scale;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
         c.fillStyle = '#fff'; c.strokeStyle = lineColor(H.lines[ls[0]]); c.lineWidth = P.stW; c.beginPath(); c.arc(q[0], q[1], r, 0, 7); c.fill(); c.stroke();
         labels.push({ sid: sid, x: q[0], y: q[1], r: r, hub: 0, name: info.name, a: pop });
       }
     });
     // 站名：字小到看不清时只留换乘站，再小就都不写
+<<<<<<< HEAD
     const px = 20 * kz * sc, fs = 20 * kz;
+=======
+    const px = 20 * sc;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     if (px >= 6.2) {
       labels.sort(function (m, n) { return n.hub - m.hub; });
       const boxes = [], hit = function (b) { for (const o of boxes) if (b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) return true; return false; };
@@ -469,9 +596,14 @@
       for (const l of labels) {
         if (!l.hub && px < 9) continue;
         if (l.x < x0 || l.x > x1 || l.y < y0 || l.y > y1) continue;
+<<<<<<< HEAD
         c.font = (l.hub ? '700 ' : '500 ') + fs.toFixed(1) + 'px ' + font;
         const name = CM.I18n ? CM.I18n.text(String(l.name)) : l.name, key = name + '|' + l.hub + '|' + fs.toFixed(1);
         const w = S.tw.get(key) || (S.tw.set(key, c.measureText(name).width), S.tw.get(key)), gap = l.r + 6 * kz;
+=======
+        c.font = (l.hub ? '700 ' : '500 ') + '20px ' + font;
+        const name = CM.I18n ? CM.I18n.text(String(l.name)) : l.name, w = S.tw.get(name + l.hub) || (S.tw.set(name + l.hub, c.measureText(name).width), S.tw.get(name + l.hub)), gap = l.r + 6;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
         const sides = [[l.x + gap, l.y, 'left'], [l.x, l.y - gap - 11, 'center'], [l.x - gap, l.y, 'right'], [l.x, l.y + gap + 11, 'center']], dir = stDir.get(l.sid), natural = dir && Math.abs(dir[1]) * 2.4 < Math.abs(dir[0]) ? 1 : 0, pref = S.side.has(l.sid) ? S.side.get(l.sid) : natural;
         let placed = false;
         for (let k = 0; k < 4 && !placed; k++) {
@@ -491,9 +623,13 @@
       if (er && er !== S.lastEra) { S.lastEra = er; S.hud.era.textContent = er.name; S.hud.era.classList.remove('flash'); void S.hud.era.offsetWidth; S.hud.era.classList.add('flash'); }
       if (CM.I18n) { CM.I18n.localize(S.hud.box); }
     }
+<<<<<<< HEAD
     const lineSet = new Set(), spans = new Map();
     for (const o of vis) { lineSet.add(o.x.line); spans.set(o.x.base, Math.max(spans.get(o.x.base) || 0, o.g)); }
     let km = 0; for (const [id, progress] of spans) km += (D.km.get(id) || 0) * progress;
+=======
+    const lineSet = new Set(); let km = 0; for (const o of vis) { lineSet.add(o.x.line); km += (D.km.get(o.x.base) || 0) * o.g; }
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     const stat = lineSet.size + ' 条线路 · ' + stLines.size + ' 座车站' + (D.kmOK ? ' · ' + km.toFixed(0) + ' km' : '');
     if (stat !== S.lastStat) { S.lastStat = stat; S.hud.stat.textContent = stat; if (CM.I18n) CM.I18n.localize(S.hud.stat); }
     // 播报：播放经过的事件；拖动进度时只跳过，不补报

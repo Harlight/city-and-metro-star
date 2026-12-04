@@ -2,15 +2,26 @@
 // 全局参数。PRD 中标注"待确认"的数值在此给出可调整的默认值（DEFAULT），评审确认后只需修改本文件。
 (function (CM) {
   CM.CFG = {
+<<<<<<< HEAD
     GAME_VERSION: '3.1.1-star',
     TRAFFIC_MODEL: 7,      // 背景交通与共用区段采用新模型，旧可重建缓存作废。
     RULES_REVISION: 28,    // 上游 v27：客流分摊、站厅站台、换乘通道与广佛运营升级；Star v28：拒绝无汉字的 OSM 英文/拼音/编号垃圾站名；地标简称与已有站名按子序列判重，如「哈工大」不与「哈尔滨工业大学」并存。加载前保留原存档备份。
+=======
+    GAME_VERSION: '2.9.6',
+    TRAFFIC_MODEL: 6,      // 背景交通与共用区段采用新模型，旧可重建缓存作废。
+    RULES_REVISION: 21,    // 任务、接管铁路、站名与全局站名规范化修订（v21：禁「市外/外围」站名源，实名兜底取代「新站」），加载前保留原存档备份。
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     SAVE_FORMAT: 'city-metro-save',
     SAVE_VERSION: 2,
     SAVE_MIN_VERSION: 2,   // 1.1 起地图改为真实地理，旧版存档的城市数据与之不兼容
 
+<<<<<<< HEAD
     // 广州：每格 250 m，244×304 格对应 61 km × 76 km，交通小区边长为 4 格。
     W: 244, H: 304, CELL_M: 250, ZONE: 4,
+=======
+    // 广州：每格 250 m，152×228 格对应 38 km × 57 km，交通小区边长为 4 格。
+    W: 152, H: 228, CELL_M: 250, ZONE: 4,
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     START: { y: 1990, m: 1, d: 1, minute: 6 * 60 },
     // 货币与价格基年（各地图在 maps.js 中替换）：内部金额单位为「万 + 本城货币」，票价为本城货币
     money: { code: 'CNY', unit: '元', wan: '万元', yi: '亿元', sym: '¥' },
@@ -80,6 +91,7 @@
     walk: {
       mPerMin: 75,              // 步行速度
       maxAccessM: 1125,         // 进出站最大步行距离（15 分钟）DEFAULT
+<<<<<<< HEAD
       transferMaxM: 500,        // 原自动站外换乘的最大步行距离：v3.7 起只用于旧档迁移时识别原来的站外换乘；玩家自建的换乘通道不限长度 DEFAULT
       cellExtraM: 60,           // 街道到建筑的平均附加距离
     },
@@ -95,6 +107,12 @@
     // 双制式（v3.6）：地图数据写了才启用（如轻轨与重型地铁），见 metro.js 的 M.sysOf。
     // { list: [制式…], def: 默认制式, <制式>: { name, short, tip, carsBySize, carCap, vmaxK, dwell, maxKmh, track: { 建设方式: 倍数 }, station, stationOps } }
     systems: null,
+=======
+      transferMaxM: 500,        // 站外换乘最大步行距离 DEFAULT
+      cellExtraM: 60,           // 街道到建筑的平均附加距离
+    },
+
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     metro: {
       vmax: { underground: 22, surface: 19, elevated: 22 },  // m/s
       accel: 0.9, dwell: 30, turnaround: 150,
@@ -104,6 +122,7 @@
       fMin: [8, 6, 8, 4],       // 各时段最低发车频率（列/小时）DEFAULT
       fMax: 30,                 // 最小间隔 2 分钟
       targetLF: 0.85,
+<<<<<<< HEAD
       stationCap: { S: 15000, M: 35000, L: 70000, XL: 140000 }, // 站厅规模决定的每小时进出站能力 DEFAULT（v2.4 玩家反馈由 9000 / 20000 / 40000 上调；v2.7 超大型站；v3.7 起换乘与站台另算）
       xferCap: { S: 15000, M: 35000, L: 70000, XL: 140000 },    // 站内换乘能力（随站厅规模；同台换乘 ×1.5，天地换乘 ×0.8）DEFAULT（v3.7）
       platCapPerCar: 6200,      // 站台能力（v3.7）：每条线每小时上下车人次 = 站台长度可停的节数 × 该值 × 站台形式系数 DEFAULT
@@ -114,6 +133,10 @@
       queue: { free: 0.8, at1: 2, slope: 20, max: 30 },
       deny: 0.8,                // 列车满载上不去：超载比例 × 发车间隔 × 该系数，计入路线选择 DEFAULT（v3.7）
       minSpacingM: 100,         // 独立车站最小间距（米）
+=======
+      stationCap: { S: 15000, M: 35000, L: 70000, XL: 140000 }, // 车站每小时进出站+换乘能力 DEFAULT
+      minSpacingM: 100,         // 独立车站最小间距；站外换乘仍按实际步行路径上限判断
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       // 线形约束（参考城市轨道交通设计规范的量级，DEFAULT）
       minRadiusM: 250,          // 正线最小曲线半径：低于此值不允许
       warnRadiusM: 400,         // 低于此值需限速通过
@@ -123,9 +146,12 @@
         { kmh: 80, minR: 250, warnR: 400, ops: 1, track: 0 },
         { kmh: 100, minR: 400, warnR: 650, ops: 1.12, track: 0.15 },
         { kmh: 120, minR: 600, warnR: 1000, ops: 1.25, track: 0.3 },
+<<<<<<< HEAD
         // 140、160 km/h（v3.7）：只给明确写了 maxKmh ≥ 该速度的制式用（天津市域快轨），其他线路与地图看不到这两档（见 fleet.js speedOpen）
         { kmh: 140, minR: 900, warnR: 1400, ops: 1.38, track: 0.45 },
         { kmh: 160, minR: 1200, warnR: 1800, ops: 1.5, track: 0.6 },
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       ],
       maxTurnAtStationDeg: 60,  // 车站前后线路方向最大偏转（站台为直线段）
       maxTurnArcDeg: 120,       // 圆弧线形（v2.6.1）的上限：弯道都在站台之外，能否通过由半径决定
@@ -189,9 +215,12 @@
       // 地铁站内换乘的基础惩罚（v2.9）：同台换乘只计这一项；节点换乘两侧站台各多走 0.5 分钟通道（步行权重计后约合原来的 4 分钟），
       // 天地换乘再加垂直通道（见 metro.levelXferMin、Metro.xferKind）。站外换乘沿用原来的总惩罚。
       xferBase: 2.4,
+<<<<<<< HEAD
       // 客流分摊（v3.7）：选站按住处（离哪座站近）与方便程度分摊，stTheta 为方便程度的灵敏度（1/分钟），stPrior 为不在最近的站也愿意去的底数，stGap 为比最优多出多少分钟以后不再考虑；
       // 路线按各种走法的快慢分摊（rtTheta、rtGap 同理）DEFAULT
       stTheta: 0.2, stPrior: 0.3, stGap: 12, rtTheta: 0.3, rtGap: 12,
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       carAccess: 4,             // 停车与取车附加分钟
       // 枢纽接驳（v2.9 玩家反馈：主要火车站客流太少）：往返火车站、机场的旅客带着行李、多不开自家车、打车要排队，
       // 同样的地铁条件下比一般出行更愿意乘地铁，相当于地铁一侧少算这么多分钟
@@ -261,6 +290,7 @@
     // metroLed 地铁带动发展：每座运营车站对半径 radius 格内产生吸引，强度 = base + 每多一条线 xfer + 客流（flowFull 人次/日取满）flow
     // + 车站商业开发 tod[等级]，开通后约 years 年形成。线网成熟度按地铁覆盖比例（cov0 起、cov1 满）：成熟度越高，车站吸引的权重
     // 越大（wMin → 1），历史阶段预设的片区增长权重越弱（flatten），车站周边可容纳的人口 / 岗位也提高（capR / capJ）。只重新分配增长，不改变全城总量
+<<<<<<< HEAD
     // newArea 新区开发（v3.4 玩家反馈：新城、新中心、新填海的需求增长太慢，后期修地铁拉动不明显）：规划为新市镇（newtown）或中心（cbd）的片区、
     // 以及填海形成的土地，按「已有人口岗位 ÷ 可容纳量」判断还在开发中（不到 full），增长权重最多提高 boost 倍。增长沿道路、已有城区与车站展开，加成按开放或成陆年份逐步结束。
     // churnP / churnJ 地铁带动迁居：线网成熟后（metroLed 的成熟度），每月有这一比例住在离车站较远处（步行 1.1 km 以外、不在车站吸引范围）的居民与岗位
@@ -270,5 +300,11 @@
     saves: { prefix: 'cm1.', maxManual: 12 },
     // 动态对象上限（代表性展示）：汽车、车站行人、街道行人、列车上下车乘客（每帧）；声音：列车声部与同时播放的环境短音
     perf: { solverInputMs: 1.5, solverBudgetMs: 5, solverBudgetMaxMs: 10, frameTargetMs: 13, jumpSliceMs: 10, trafficBuildMs: 8, jumpRenderMs: 1500, settlementRenderMs: 120, chunkBudgetMs: 6, sharpBudgetMs: 8, movingBudgetMs: 3, prefetchMs: 2, warmBudgetMs: 10, cacheMaxPx: 24e6, maxCars: 320, maxPeds: 180, maxWalkers: 120, maxRiders: 120, trainVoices: 3, maxOneShots: 6 },
+=======
+    metroLed: { radius: 4, years: 4, base: 0.3, xfer: 0.5, flow: 0.6, flowFull: 60000, tod: [0, 0.15, 0.4, 0.8], cov0: 0.08, cov1: 0.45, wMin: 0.25, res: 1.0, jobs: 1.8, flatten: 0.6, capR: 0.35, capJ: 0.9 },
+    saves: { prefix: 'cm1.', maxManual: 12 },
+    // 动态对象上限（代表性展示）：汽车、车站行人、街道行人、列车上下车乘客（每帧）；声音：列车声部与同时播放的环境短音
+    perf: { solverInputMs: 1.5, solverBudgetMs: 5, solverBudgetMaxMs: 10, frameTargetMs: 13, jumpSliceMs: 10, jumpRenderMs: 250, chunkBudgetMs: 6, sharpBudgetMs: 8, movingBudgetMs: 3, prefetchMs: 2, warmBudgetMs: 10, cacheMaxPx: 24e6, maxCars: 320, maxPeds: 180, maxWalkers: 120, maxRiders: 120, trainVoices: 3, maxOneShots: 6 },
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   };
 })(window.CM);

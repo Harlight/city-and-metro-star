@@ -91,6 +91,7 @@ C.useMap('tk');
 C.I18n.apply('zh-TW');
 assert.equal(C.I18n.text('冰川台'), '冰川台');
 console.log('PASS default station names, conservative old-save repair and localized filenames');
+<<<<<<< HEAD
 
 
 const T = C.Tasks, dedup = new T(), xy = (x, y = 0) => ({ x, y });
@@ -127,3 +128,5 @@ try {
   assert.equal(T.facServable(siteCity, { ...f, ext: true }, links), true, 'Off-map interchange is still eligible');
 } finally { C.Metro.checkSite = metroCheck; }
 console.log('PASS duplicate task anchors, regional cooldown and facility entrance accessibility');
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431

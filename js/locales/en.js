@@ -493,11 +493,14 @@
   "读取文件失败": "Could Not Read File",
   "正在读取存档…": "Loading save…",
   "无法载入": "Unable to Load",
+<<<<<<< HEAD
   "导出原存档": "Export Original Save",
   "原存档与当前进度已保留。可以重试载入、导出原存档，或选择其他存档。": "Your save and current progress are preserved. Retry, export the original save, or choose another save.",
   "该存档已在其他标签页更新，请重试保存": "This save was updated in another tab. Try saving again.",
   "存档版本格式不正确": "Invalid save version.",
   "存档日期无效": "Invalid date in the save.",
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   "原有存档与当前进度未受影响。": "Your existing saves and current game are unaffected.",
   "正在保存当前进度…": "Saving current progress…",
   "保存失败，未返回主菜单": "Save failed. Still in the game.",
@@ -5741,7 +5744,10 @@
   "并入 ": "Merge into ",
   "，主线往「{v0}」": ", main line towards “{v0}”",
   "{v0} · 已花 {v1} / 预算 {v2}{v3}": "{v0} · Spent {v1} / Budget {v2}{v3}",
+<<<<<<< HEAD
   "{v0} · 这段线路已花 {v1} / 预算 {v2}{v3}": "{v0} · Section cost {v1} / Budget {v2}{v3}",
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   "{v0} 最拥挤区段{v1}早高峰满载率 {v2} / 目标 ≤ {v3}": "{v0} busiest section{v1} morning-peak load factor {v2} / Target ≤ {v3}",
   "连续 3 个月（票款 + 车站商业收入）不低于运营费用的 {v0}%（近 3 个月约 {v1}%）。": "For three consecutive months, fare and station-commerce income must cover at least {v0}% of operating costs (about {v1}% over the last three months).",
   "把「{v0}」接入线网": "Connect “{v0}” to the network",
@@ -7244,8 +7250,11 @@
   "换乘客流在{v0}的比例 {v1} / 目标 ≤ {v2}": "Transfers taking place in {v0}: {v1} / Target ≤ {v2}",
   "已花 {v0} / 预算 {v1}（已超预算）": "Spent {v0} / Budget {v1} (over budget)",
   "已花 {v0} / 预算 {v1}": "Spent {v0} / Budget {v1}",
+<<<<<<< HEAD
   "这段线路已花 {v0} / 预算 {v1}（已超预算）": "Section cost {v0} / Budget {v1} (over budget)",
   "这段线路已花 {v0} / 预算 {v1}": "Section cost {v0} / Budget {v1}",
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   "线路建成后核算造价（目标 ≤ {v0}）": "Cost is calculated once the line is built (target ≤ {v0})",
   "这段线路造价 {v0} / 目标 ≤ {v1}": "Cost of this stretch {v0} / Target ≤ {v1}",
   "{v0}站城开发 {v1} 座 / 目标 {v2} 座 · 每月净收益 {v3}（需为正）": "{v0} station developments {v1} / Target {v2} · Monthly net {v3} (must be positive)",
@@ -10548,7 +10557,10 @@ Object.assign(window.CM.I18N_EN, {
   "已花 ": "Spent ",
   "线路建成后核算造价（目标 ≤ ": "Construction costs will be checked after completion (target ≤ ",
   "这段线路造价 ": "Construction cost for this section ",
+<<<<<<< HEAD
   "这段线路已花 ": "Section cost ",
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   "{v0}站城开发 {v1} 座 / 目标 {v2} 座 · 每月净收益 {v3}{v4}{v5}": "{v0} station-city developments {v1} / target {v2} · monthly net income {v3}{v4}{v5}",
   "全网": "Network-wide",
   "站城开发 ": " station-city developments ",
@@ -18793,6 +18805,7 @@ Object.assign(window.CM.I18N_EN_MAP.tk, {
 Object.assign(window.CM.I18N_EN_MAP.wh, {
   "车站街": "Chezhan Subdistrict"
 });
+<<<<<<< HEAD
 
 // 南京、迈阿密与 v3.0 网页界面
 Object.assign(window.CM.I18N_EN, {
@@ -22808,3 +22821,5 @@ Object.assign(window.CM.I18N_EN, {
   "快进减少重复的客流计算，收支仍逐日入账，政府按月发放拨款。建设预测和报表统一计算车站及换乘通道运营费。": "Fast-forward skips redundant ridership calculations while posting daily accounts and monthly grants. Construction forecasts and reports use the same operating costs for stations and transfer passages.",
   "旧档升级前保留原始备份，可核实的日期与账本缺项可恢复。线网回放按通道建成或改接的月份显示换乘。": "Upgrading an older save keeps an original backup and can recover verifiable gaps in the date or ledger. Replays show transfer passages from the month they were built or reconnected."
 });
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431

@@ -361,6 +361,7 @@ window.CM = window.CM || {};
   Emitter.prototype.emit = function (ev, data) { const a = this._h[ev]; if (a) for (const f of a.slice()) f(data); };
   U.Emitter = Emitter;
 
+<<<<<<< HEAD
   // 地名用作站名前的整理（v3.3）：去掉括号里的线路、规划等注记（「季华园（4号线）」→「季华园」）、末尾的「地铁站」，
   // 以及街道、社区一级的行政后缀（「吉大街道」→「吉大」，至少留两个字）
   U.stationLabel = function (n) {
@@ -370,6 +371,8 @@ window.CM = window.CM || {};
     return s || String(n);
   };
 
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   CM.U = U;
   // Browser download shared by network maps and city review posters.
   U.downloadBlob = function (blob, filename) {

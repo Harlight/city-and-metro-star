@@ -8,6 +8,7 @@ const config = await readFile(new URL('../js/config.js', import.meta.url), 'utf8
 const util = await readFile(new URL('../js/util.js', import.meta.url), 'utf8');
 const fault = name => Object.assign(new Error(name), { name });
 
+<<<<<<< HEAD
 // Star：导出为 .msmf 二进制（带缩略图头）。测试统一解包出正文 JSON 文本再断言。
 async function unpackExport(h, data) {
   if (typeof data === 'string') return data;
@@ -18,11 +19,19 @@ async function unpackExport(h, data) {
 function setup() {
   const data = new Map(), memory = new Map(), connections = [];
   const state = { opens: 0, transactions: 0, failOpen: 0, failTransaction: null, before: null, after: null, failIndex: false, failLocal: false, fastTimeouts: false, hangOpen: 0, hangTransaction: 0 };
+=======
+function setup() {
+  const data = new Map(), memory = new Map(), connections = [];
+  const state = { opens: 0, transactions: 0, failOpen: 0, failTransaction: null, before: null, after: null, failIndex: false, failLocal: false };
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   const indexedDB = {
     open() {
       state.opens++;
       const request = {};
+<<<<<<< HEAD
       if (state.hangOpen > 0) { state.hangOpen--; return request; }
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       queueMicrotask(() => {
         if (state.failOpen) { state.failOpen--; request.error = fault('UnknownError'); request.onerror?.(); return; }
         const connection = {
@@ -36,7 +45,10 @@ function setup() {
             const tx = { error: null };
             const operation = (type, key, value) => {
               const req = {};
+<<<<<<< HEAD
               if (state.hangTransaction > 0) { state.hangTransaction--; return req; }
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
               queueMicrotask(() => {
                 if (state.failTransaction) { tx.error = fault(state.failTransaction); state.failTransaction = null; }
                 if (tx.error) { tx.onabort?.(); return; }
@@ -69,9 +81,13 @@ function setup() {
     },
     removeItem: k => memory.delete(k),
   };
+<<<<<<< HEAD
   const context = { CM: {}, console, indexedDB, localStorage, clearTimeout, atob, btoa,
     TextEncoder, TextDecoder, Blob,
     setTimeout: (work, ms) => setTimeout(work, state.fastTimeouts && ms >= 5000 ? 10 : ms) };
+=======
+  const context = { CM: {}, console, indexedDB, localStorage, setTimeout, clearTimeout, atob, btoa };
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   context.window = context;
   vm.createContext(context);
   vm.runInContext(config, context, { filename: 'config.js' });
@@ -86,12 +102,21 @@ function setup() {
       return {
         meta: { gameId: this.id, name: this.name, mode: this.mode, map: 'test', mapVersion: 1, createdAt: 1 },
         clock: { ...this.clock }, rulesRevision: C.CFG.RULES_REVISION, traffic: { v: C.CFG.TRAFFIC_MODEL },
+<<<<<<< HEAD
         city: Object.fromEntries(Object.entries({ pop: 'f32', jobs: 'f32', bh: 'f32', taken: 'f32', lu: 'u8', street: 'u8', urbanYear: 'u16' }).map(([k, type]) => [k, C.U.packTyped([0], type)])),
         net: { stations: {} }, econ: { mode: 'free', funds: 0, cur: { y: this.clock.y, m: this.clock.m } }, tasks: {},
       };
     },
   };
   return { C, S: C.Save, game, data, memory, connections, state };
+=======
+        city: Object.fromEntries(['pop', 'jobs', 'bh', 'taken', 'lu', 'street', 'urbanYear'].map(k => [k, { b: 'AA==', n: 1 }])),
+        net: { stations: {} }, econ: { mode: 'free' }, tasks: {},
+      };
+    },
+  };
+  return { S: C.Save, game, data, memory, connections, state };
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 }
 
 async function save(h, kind = 'manual', opts) {
@@ -198,12 +223,19 @@ for (const indexFailure of [false, true]) {
 {
   const h = setup(), first = await save(h), original = h.memory.get('cm1.index');
   const before = new Map(h.data);
+<<<<<<< HEAD
   h.connections[0].close(); h.connections[0].onclose(); h.state.failOpen = 2;
   await assert.rejects(h.S.load(first.slotId), /IndexedDB 不可用/);
   assert.equal(h.memory.get('cm1.index'), original); assert.deepEqual(h.data, before);
   h.state.failOpen = 1;
   await checkLoad(h, first.slotId);
   assert.equal(h.state.opens, 5, 'A temporary open failure is retried within the same read');
+=======
+  h.connections[0].close(); h.state.failOpen = 1;
+  await assert.rejects(h.S.load(first.slotId), /IndexedDB 不可用/);
+  assert.equal(h.memory.get('cm1.index'), original); assert.deepEqual(h.data, before);
+  await checkLoad(h, first.slotId);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 }
 
 // Queued autosaves still rotate between exactly two slots after reconnecting.
@@ -225,9 +257,15 @@ for (const indexFailure of [false, true]) {
   h.game.clock.m = 2;
   const result = await h.S.save(h.game, 'manual', { slotId: first.slotId });
   assert.equal(result.ok, false); assert.equal(h.memory.get('cm1.index'), original);
+<<<<<<< HEAD
   let exported; h.S.download = data => { exported = data; };
   await h.S.exportGame(h.game);
   assert.equal(JSON.parse(JSON.parse(await unpackExport(h, exported)).body).clock.m, 2);
+=======
+  let exported; h.S.download = text => { exported = JSON.parse(text); };
+  h.S.exportGame(h.game);
+  assert.equal(JSON.parse(exported.body).clock.m, 2);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   assert.equal((await h.S.load(first.slotId)).clock.m, 1);
 }
 
@@ -237,6 +275,7 @@ for (const indexFailure of [false, true]) {
   const bytes = h.data.get(key); h.connections[0].close();
   await checkLoad(h, first.slotId);
   h.connections.at(-1).close();
+<<<<<<< HEAD
   let exported; h.S.download = data => { exported = data; };
   await h.S.exportSlot(first.slotId);
   // Star：导出为 .msmf；解包后正文应与存档正文一致
@@ -463,3 +502,11 @@ for (const indexFailure of [false, true]) {
 }
 
 console.log('PASS save storage: reconnects, timeouts, verified writes, concurrent reads, isolated cache faults, and unmodified legacy backups');
+=======
+  let exported; h.S.download = text => { exported = text; };
+  await h.S.exportSlot(first.slotId);
+  assert.equal(exported, bytes); assert.equal(h.data.get(key), bytes);
+}
+
+console.log('Save storage recovery: closing/closed connections, abort, read-back, reopen sharing, fallback/recovery, bounded retries, quota/index safety and export passed.');
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431

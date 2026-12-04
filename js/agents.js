@@ -65,12 +65,19 @@
   Agents.prototype.reset = function () { this.groups.clear(); this.trains = []; this.cars = []; this.carIndex.clear(); this.carOrder.length = this.carMoves.length = 0; this.peds = []; this.walkers = []; this.netRef = null; this.treeMaps.clear(); this.carBuckets = null; this.visibleRoads = null; this.roadRef = null; this.carPaths = new WeakMap(); this.roadEnds = null; this.screenRoads = null; this.crossings = null; this.tunCity = null; this.fillPending = true; this.linkInfo = null; this.carSpawnClock=this.pedSpawnClock=this.walkSpawnClock=0;this.trafficSample=null;this.turnCache=null; };
 
   Agents.prototype.update = function (dt, game, R) {
+<<<<<<< HEAD
     // 推进和月结期间保留当前动画状态，账目提交后再同步线网。
     if (game.jumping || game.pending) return;
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     const dtv = dt * game.visualRate() * CFG.time.visualPerSec;
     this.vt += dtv;
     const model = game.model;
     const W = model.weights(game.clock.minute);
+<<<<<<< HEAD
+=======
+    this.W = W;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     if (model.net !== this.netRef) this.syncNetwork(model.net);
     this.updateTrains(dtv, dt, model, W);
     if (CM.BgTransit) CM.BgTransit.update(dt, game);   // 背景交通的列车与渡轮（只用于画面）
@@ -103,7 +110,11 @@
     const mc = CFG.metro, a = mc.accel;
     const C = net.C;
     for (let r = 0; r < C.routes.length; r++) {
+<<<<<<< HEAD
       const rt = C.routes[r], n = rt.stIdx.length, dwell = rt.dwell ?? mc.dwell;
+=======
+      const rt = C.routes[r], n = rt.stIdx.length;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       const dirs = rt.loop ? [0, 1] : [0];
       for (const dir of dirs) {
         const legs = [];
@@ -112,12 +123,21 @@
           return { k: k, rev: rev, d0: rev ? rt.stopDist[k + 1] : rt.stopDist[k], d1: rev ? rt.stopDist[k] : rt.stopDist[k + 1], T: T, Lm: Lm, v: legSpeed(Lm, T, a), dwell: dwell };
         };
         if (!rt.loop) {
+<<<<<<< HEAD
           for (let k = 0; k < n - 1; k++) legs.push(mk(k, false, k + 1 === n - 1 ? mc.turnaround : (rt.dw?.[k + 1] ?? dwell)));
           for (let k = n - 2; k >= 0; k--) legs.push(mk(k, true, k === 0 ? mc.turnaround : (rt.dw?.[k] ?? dwell)));
         } else if (dir === 0) {
           for (let k = 0; k < n; k++) legs.push(mk(k, false, rt.dw?.[(k + 1) % n] ?? dwell));
         } else {
           for (let k = n - 1; k >= 0; k--) legs.push(mk(k, true, rt.dw?.[k] ?? dwell));
+=======
+          for (let k = 0; k < n - 1; k++) legs.push(mk(k, false, k + 1 === n - 1 ? mc.turnaround : mc.dwell));
+          for (let k = n - 2; k >= 0; k--) legs.push(mk(k, true, k === 0 ? mc.turnaround : mc.dwell));
+        } else if (dir === 0) {
+          for (let k = 0; k < n; k++) legs.push(mk(k, false, mc.dwell));
+        } else {
+          for (let k = n - 1; k >= 0; k--) legs.push(mk(k, true, mc.dwell));
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
         }
         let cycle = 0; for (const l of legs) cycle += l.T + l.dwell;
         const key = net.routeKey[r] + '#' + dir + '#' + legs.length;
@@ -188,6 +208,7 @@
       if (t.dying || !t.g) continue;
       const g = t.g;
       let rem = dtv;
+<<<<<<< HEAD
       const current = g.legs[t.leg];
       if (t.passengers == null) t.passengers = this.legPassengers(t, current, model, W);
       if (t.t >= current.T && t.nextPassengers == null) {
@@ -206,6 +227,18 @@
         if (t.leg >= g.legs.length) {
           t.leg = 0;
           if (g.count > g.need) { t.dying = true; g.count--; t.t = 0; t.leg = g.legs.length - 1; t.t = g.legs[t.leg].T + g.legs[t.leg].dwell; t.passengers = 0; rem = 0; break; }
+=======
+      let guard = 0;
+      while (rem > 0 && guard++ < 50) {
+        const L = g.legs[t.leg];
+        const end = L.T + L.dwell;
+        if (t.t + rem < end) { t.t += rem; rem = 0; break; }
+        rem -= end - t.t;
+        t.leg++; t.t = 0;
+        if (t.leg >= g.legs.length) {
+          t.leg = 0;
+          if (g.count > g.need) { t.dying = true; g.count--; t.t = 0; t.leg = g.legs.length - 1; t.t = g.legs[t.leg].T + g.legs[t.leg].dwell; rem = 0; break; }
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
           // 发车间隔控制：在控制点等候
           const due = g.lastDep + g.h;
           if (vt < due) { t.t = -(due - vt); }
@@ -224,6 +257,7 @@
   };
   // 车身：车厢长约 20 m、车厢之间留 1.6 m 间隙；车身中点即运行里程，停站时车身对准站台中心。
   // 非环线在端点处整体平移（车尾不越出线路），折返前后位置连续。
+<<<<<<< HEAD
   const CAR_M = 20, GAP_M = 1.6, SEC_GAP_M = 0.3;
   function wrapD(d, total, loop) { return loop ? ((d % total) + total) % total : U.clamp(d, 0, total); }
   // 车体型式（v3.6，fleet.js FORM）：每节车的长度与铰接段数、车宽车高、门位、车头式样；没有车队的列车按地铁电动车
@@ -232,6 +266,13 @@
   Agents.prototype.trainSpan = function (t, pos, out) {
     const rt = t.g.rt, total = rt.cum[rt.cum.length - 1];
     const Lt = Math.max(Agents.formOf(t).car * (t.cars || rt.cars) / CFG.CELL_M, 0.12), dir = pos.fwd ? 1 : -1;
+=======
+  const CAR_M = 20, GAP_M = 1.6;
+  function wrapD(d, total, loop) { return loop ? ((d % total) + total) % total : U.clamp(d, 0, total); }
+  Agents.prototype.trainSpan = function (t, pos, out) {
+    const rt = t.g.rt, total = rt.cum[rt.cum.length - 1];
+    const Lt = Math.max(CAR_M * (t.cars || rt.cars) / CFG.CELL_M, 0.12), dir = pos.fwd ? 1 : -1;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     let head = pos.d + dir * Lt / 2, rear = pos.d - dir * Lt / 2;
     if (!rt.loop) { const lo = Math.min(head, rear), hi = Math.max(head, rear), sh = lo < 0 ? -lo : (hi > total ? total - hi : 0); head += sh; rear += sh; }
     out.head = head; out.rear = rear; out.dir = dir; out.Lt = Lt; out.total = total; out.loop = rt.loop;
@@ -264,6 +305,7 @@
   // 代表性乘客人数：只按满载率决定（每次停站最多 8 人），不逐人模拟客流
   function paxCount(lf) { return lf <= 0.004 ? 0 : Math.min(8, Math.max(1, Math.round(lf * 6))); }
   Agents.paxCount = paxCount;
+<<<<<<< HEAD
   Agents.prototype.legPassengers = function (t, L, model, W) {
     const net = this.netRef, re = net && net.rideEdge && net.rideEdge[t.g.r];
     if (!model || !re || !L || !W) return 0;
@@ -277,6 +319,13 @@
   // 发车前与到站时采样。区间内仍显示本趟列车携带的人数，不追随客流模型的时段插值。
   Agents.prototype.trainPassengers = function (t) {
     return (t.nextPassengers ?? t.passengers) || 0;
+=======
+  Agents.prototype.legLoad = function (t, L, model, W) {
+    const net = this.netRef, re = net && net.rideEdge && net.rideEdge[t.g.r];
+    if (!model || !re || !W) return 0;
+    const f = model.freqAt(t.g.r, W, t.g.rt.loop ? (L.rev ? 1 : 0) : null);
+    return f > 0 ? model.edgeLoadAt(re[2 * L.k + (L.rev ? 1 : 0)], W) / (f * model.capOf(t.g.r, net)) : 0;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   };
   // 两种视图共用外观、门位及上下车动作；这些对象不进入存档或交通求解。
   Agents.DOOR_FRACTIONS = [0.3, 0.7];
@@ -316,6 +365,7 @@
     lk.window=night?'#ffe496':lf>1?'#ffc8c8':lk.win;
     return lk;
   };
+<<<<<<< HEAD
   Agents.prototype.trainRiders = function (t, ph, nCar, out) {
     out = out || []; out.length = 0;
     if (ph.door <= 0 || nCar <= 1) return out;
@@ -327,15 +377,33 @@
       if(p<=0||p>=1)continue;
       let car=Math.floor(U.hash2(stop,j,5)*nCar);const FM=Agents.formOf(t);if(FM.id==='tram'&&FM.sec>1&&nCar>1&&(car%FM.sec)%2===1)car--;   // 多模块电车只有单数模块开门：乘客走最近的有门模块
       out.push({car:car,f:DF[Math.min(DF.length-1,Math.floor(U.hash2(stop,j,6)*DF.length))],side:U.hash2(stop,j,7)<.5?-1:1,spread:U.hash2(stop,j,8)-.5,board,p,u:U.smooth(p),alpha:Math.min(1,(board?1-p:p)*4+.25)*Math.min(1,(board?p:1-p)*6),color:pal[(U.hash2(stop,j,9)*pal.length)|0]});
+=======
+  Agents.prototype.trainRiders = function (t, ph, nCar, model, W, out) {
+    out=out||[];out.length=0;const L=t.g.legs[t.leg];if(!L||ph.door<=0||nCar<=1)return out;
+    const next=ph.state==='hold'?L:t.g.legs[(t.leg+1)%t.g.legs.length],nA=ph.state==='dwell'?paxCount(this.legLoad(t,L,model,W)):0,nB=paxCount(this.legLoad(t,next,model,W)),stop=t.id*131+t.leg*17,pal=this.pal||PED_COLORS;
+    for(let j=0;j<nA+nB;j++){
+      const board=j>=nA,jj=board?j-nA:j,p=board?1-(ph.until-(DOOR.closeLead+.4+jj*DOOR.gap))/DOOR.walk:(ph.since-(DOOR.delay+DOOR.open*.5+jj*DOOR.gap))/DOOR.walk;
+      if(p<=0||p>=1)continue;
+      out.push({car:Math.floor(U.hash2(stop,j,5)*nCar),f:Agents.DOOR_FRACTIONS[U.hash2(stop,j,6)<.5?0:1],side:U.hash2(stop,j,7)<.5?-1:1,spread:U.hash2(stop,j,8)-.5,board,p,u:U.smooth(p),alpha:Math.min(1,(board?1-p:p)*4+.25)*Math.min(1,(board?p:1-p)*6),color:pal[(U.hash2(stop,j,9)*pal.length)|0]});
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     }return out;
   };
   Agents.prototype.drawTrains = function (ctx, R, ui) {
     const net = this.netRef; if (!net) return;
     const z = R.z, under = U.smooth(R.cam.under), game = R.game;
+<<<<<<< HEAD
     const tmp = {}, sp = {}, ph = {}, q = {};
     const width = U.clamp(z * 0.075, 2.4, 7.5);
     const v = R.view, hl = ui && ui.highlightLine, night = !!(R.th && R.th.night);
     const tier = R.detail ? R.detail.tier : 0;
+=======
+    const model = game && !game.preview ? game.model : null;
+    const W = this.W;
+    const tmp = {}, sp = {}, ph = {}, q = {};
+    const width = U.clamp(z * 0.075, 2.4, 7.5);
+    const v = R.view, hl = ui && ui.highlightLine, night = !!(R.th && R.th.night);
+    const tier = R.detail ? R.detail.tier : 0, carLen = CAR_M / CFG.CELL_M, carGap = GAP_M / CFG.CELL_M;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     const showWin = z >= 22, showDoor = z >= 30, showPax = z >= 30 && tier < 2 && (!game || game.speed <= 2);
     let paxBudget = Math.round(CFG.perf.maxRiders * (tier === 1 ? 0.5 : 1));
     const UD = CM.RENDER_CONST.UNDER_DEPTH;
@@ -348,10 +416,16 @@
       U.posAt(rt.pts, rt.cum, tmp.d, q);
       if (R.follow !== t && (q.x < v.x0 - 1 || q.x > v.x1 + 1 || q.y < v.y0 - 1 || q.y > v.y1 + 1)) continue;
       this.trainSpan(t, tmp, sp);
+<<<<<<< HEAD
       const fm = Agents.formOf(t), off = (fm.id === 'mono' ? fm.tc / CFG.CELL_M : 0.055) * sp.dir;
       // 车厢接缝的屏幕坐标：沿实际轨道曲线取点，转弯时各节车厢分别转向
       const fsec = fm.sec || 1;
       const allCars = z >= 14, nCar = allCars ? (t.cars || rt.cars) * fsec : 1, step = allCars ? fm.car / fsec / CFG.CELL_M : sp.Lt;
+=======
+      const off = 0.055 * sp.dir;
+      // 车厢接缝的屏幕坐标：沿实际轨道曲线取点，转弯时各节车厢分别转向
+      const allCars = z >= 14, nCar = allCars ? (t.cars || rt.cars) : 1, step = allCars ? carLen : sp.Lt;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       for (let k = 0; k <= nCar; k++) {
         const dd = k === nCar ? sp.rear : sp.head - sp.dir * k * step;
         U.posAt(rt.pts, rt.cum, wrapD(dd, sp.total, sp.loop), q);
@@ -374,9 +448,15 @@
       if (hl && hl !== rt.lineId) alpha *= 0.3;
       ctx.globalAlpha = alpha;
       this.phase(t,t.animation||(t.animation={}));Object.assign(ph,t.animation);t.door=ph.door;t.state=ph.state;
+<<<<<<< HEAD
       const lf = z >= 14 ? this.trainPassengers(t) / Math.max(1, Agents.trainCapacity(t)) : 0, look = this.trainLook(t, R, lf);
       const riders=t.riders||(t.riders=[]);riders.length=0;
       if(showPax&&paxBudget>0)this.trainRiders(t,ph,nCar,riders);
+=======
+      const L=t.g.legs[t.leg],lf=z>=14&&L?this.legLoad(t,L,model,W):0,look=this.trainLook(t,R,lf);
+      const riders=t.riders||(t.riders=[]);riders.length=0;
+      if(showPax&&paxBudget>0)this.trainRiders(t,ph,nCar,model,W,riders);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       if(riders.length>paxBudget)riders.length=paxBudget;paxBudget-=riders.length;t.riderFrame=R.frame;
       // 跟随中的列车：脉动圆环
       if (R.follow === t) {
@@ -389,9 +469,14 @@
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
         continue;
       }
+<<<<<<< HEAD
       const fwK = fm.id === 'metro' ? (look.wf || 1) : fm.w / 3.05, ends = fm.id === 'metro' || fm.id === 'deck2' ? look.ends : fm.cab === 'steam' ? 'square' : 'round';
       if (z < 14 && nCar === 1 && R.follow !== t && !(look.glow && night)) {
         const wb = width * fwK, ed = look.era === 'current' ? look.color : look.band, key = ed + '|' + look.body + '|' + wb + '|' + Math.round(alpha * 8);
+=======
+      if (z < 14 && nCar === 1 && R.follow !== t && !(look.glow && night)) {
+        const wb = width * (look.wf || 1), ed = look.era === 'current' ? look.color : look.band, key = ed + '|' + look.body + '|' + wb + '|' + Math.round(alpha * 8);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
         let b = batch.get(key);
         if (!b) { b = { edge: ed, body: look.body, w: wb, a: Math.round(alpha * 8) / 8, p: [] }; batch.set(key, b); }
         b.p.push(tail.x, tail.y, head.x, head.y);
@@ -399,14 +484,22 @@
         continue;
       }
       // 车体：外廓 + 线路色；近景各节车厢分开画（接缝留空）
+<<<<<<< HEAD
       const gapPx = nCar > 1 ? Math.min(0.5, (fsec > 1 ? SEC_GAP_M : GAP_M) / (fm.car / fsec)) : 0;
+=======
+      const gapPx = nCar > 1 ? Math.min(0.5, carGap / carLen) : 0;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       const carPath = function (k) {
         const a = joints[k], b = joints[k + 1], g0 = k > 0 ? gapPx / 2 : 0, g1 = k < nCar - 1 ? gapPx / 2 : 0;
         ctx.moveTo(a.x + (b.x - a.x) * g0, a.y + (b.y - a.y) * g0); ctx.lineTo(b.x + (a.x - b.x) * g1, b.y + (a.y - b.y) * g1);
       };
       ctx.lineCap = nCar > 1 ? 'butt' : 'round';
       // 年代外观（v2.3）：外缘为腰线 / 色带颜色，内部为车身颜色；端部按年代为方头、圆头或流线尖头；未来车夜间色带微微发光
+<<<<<<< HEAD
       const wB = width * fwK, edge = look.era === 'current' ? look.color : look.band;
+=======
+      const wB = width * (look.wf || 1), edge = look.era === 'current' ? look.color : look.band;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       ctx.strokeStyle = 'rgba(20,24,30,0.55)'; ctx.lineWidth = wB + 2;
       ctx.beginPath(); for (let k = 0; k < nCar; k++) carPath(k); ctx.stroke();
       if (look.glow && night) { ctx.shadowColor = look.color; ctx.shadowBlur = wB * 1.6; }
@@ -414,9 +507,15 @@
       ctx.beginPath(); for (let k = 0; k < nCar; k++) carPath(k); ctx.stroke();
       ctx.shadowBlur = 0;
       if (edge !== look.body && z >= 9) { ctx.strokeStyle = look.body; ctx.lineWidth = wB * 0.66; ctx.beginPath(); for (let k = 0; k < nCar; k++) carPath(k); ctx.stroke(); }
+<<<<<<< HEAD
       if (nCar > 1 && ends !== 'square') {
         ctx.fillStyle = edge;
         if (ends === 'pointed') {
+=======
+      if (nCar > 1 && look.ends !== 'square') {
+        ctx.fillStyle = edge;
+        if (look.ends === 'pointed') {
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
           // 流线车头：沿行进方向收成尖头；车尾仍为圆端
           const hx0 = head.x - joints[1].x, hy0 = head.y - joints[1].y, hl0 = Math.hypot(hx0, hy0) || 1, ux0 = hx0 / hl0, uy0 = hy0 / hl0;
           ctx.beginPath(); ctx.moveTo(head.x + uy0 * wB / 2, head.y - ux0 * wB / 2); ctx.lineTo(head.x + ux0 * wB * 1.1, head.y + uy0 * wB * 1.1); ctx.lineTo(head.x - uy0 * wB / 2, head.y + ux0 * wB / 2); ctx.fill();
@@ -446,7 +545,11 @@
           for (let k = 0; k < nCar; k++) {
             const a = joints[k], b = joints[k + 1], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
             const o0 = width / 2 - 0.5, o1 = width / 2 + 0.5 + 1.6 * ph.door;
+<<<<<<< HEAD
             for (const f of fm.doors) { const x = a.x + dx * f, y = a.y + dy * f; for (const s of [-1, 1]) { ctx.moveTo(x + nx * o0 * s, y + ny * o0 * s); ctx.lineTo(x + nx * o1 * s, y + ny * o1 * s); } }
+=======
+            for (const f of Agents.DOOR_FRACTIONS) { const x = a.x + dx * f, y = a.y + dy * f; for (const s of [-1, 1]) { ctx.moveTo(x + nx * o0 * s, y + ny * o0 * s); ctx.lineTo(x + nx * o1 * s, y + ny * o1 * s); } }
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
           }
           ctx.stroke();
         }

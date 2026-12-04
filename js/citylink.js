@@ -27,6 +27,7 @@
   // 对岸最新的存档：只看同一模式，备份不算
   const latest = function (mode) {
     const L = info(); if (!L || !CM.Save) return null;
+<<<<<<< HEAD
     // 经营失败后可以转为自由建造；同一进度的历史槽位可能属于不同模式。旧槽位缺少模式时沿用进度模式。
     let best = null;
     for (const game of CM.Save.list(L.map)) {
@@ -35,6 +36,11 @@
         if (!best || slot.savedAt > best.savedAt) best = slot;
       }
     }
+=======
+    // 分组顺序可能由升级前备份决定；跨进度比较正常存档的时间。
+    let best = null;
+    for (const G of CM.Save.list(L.map)) { if (G.mode !== mode) continue; for (const s of G.slots) if (s.kind !== 'backup' && (!best || s.savedAt > best.savedAt)) best = s; }
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     return best;
   };
   const modeName = function (mode) { return mode === 'free' ? '自由建造' : '经营挑战'; };

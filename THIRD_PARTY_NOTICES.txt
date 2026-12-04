@@ -13,6 +13,7 @@ js/geo_gz.js (Guangzhou), js/geo_hz.js (Hangzhou), js/geo_hk.js (Hong Kong),
 js/geo_tk.js (Tokyo), js/geo_tp.js (Taipei), js/geo_pa.js (Paris),
 js/geo_wh.js (Wuhan), js/geo_sh.js (Shanghai), js/geo_bj.js (Beijing),
 js/geo_sz.js (Shenzhen), js/geo_ld.js (London), js/geo_ny.js (New York),
+<<<<<<< HEAD
 js/geo_sg.js (Singapore), js/geo_sy.js (Sydney), js/geo_nj.js (Nanjing),
 js/geo_mi.js (Miami), js/geo_tj.js (Tianjin), js/geo_fs.js (Foshan),
 js/geo_gf.js (Guangzhou–Foshan), js/geo_cq.js (Chongqing), and the
@@ -22,6 +23,10 @@ js/geo_chongqing.js (Chongqing), js/geo_chengdu.js (Chengdu),
 js/geo_changchun.js (Changchun), js/geo_harbin.js (Harbin) and
 js/geo_xian.js (Xi'an)
 contain preprocessed
+=======
+js/geo_sg.js (Singapore), js/geo_sy.js (Sydney) and js/geo_shenyang.js
+(Shenyang, added in the Star Community Edition) contain preprocessed
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 OpenStreetMap geographic data, including waterways, roads, railways, green
 areas, boundaries and place names.
 That database remains available under ODbL 1.0. The game's non-commercial

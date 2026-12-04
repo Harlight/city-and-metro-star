@@ -18,6 +18,7 @@ export const isDocumentationAsset = (root, file) => documentationAssets.has(path
 const manifestName = 'game-manifest.json';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
+<<<<<<< HEAD
 // Give executable entry scripts a new URL whenever their contents change.
 export function deploymentEntry(source, manifest) {
   const html = source.replace(/<script src="(js\/[^"]+)"([^>]*)>/g, (tag, file, attrs) => {
@@ -28,6 +29,8 @@ export function deploymentEntry(source, manifest) {
   return { html, manifest: { ...manifest, hashes: { ...manifest.hashes, 'index.html': digest(html) } } };
 }
 
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 function localAsset(root, base, reference) {
   if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(reference)) return null;
   const file = path.resolve(base, decodeURIComponent(reference.split(/[?#]/)[0]));
@@ -66,14 +69,22 @@ export async function inspectGame(root = projectRoot) {
     return file;
   }
   const html = files.get(path.join(root, 'index.html')).bytes.toString();
+<<<<<<< HEAD
   const scripts = [...html.matchAll(/<script\s+src=["']([^"']+)["'][^>]*>\s*<\/script>/g)].map(m => m[1].split(/[?#]/)[0]);
+=======
+  const scripts = [...html.matchAll(/<script\s+src=["']([^"']+)["'][^>]*>\s*<\/script>/g)].map(m => m[1]);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   if (new Set(scripts).size !== scripts.length) throw new Error('入口重复加载脚本');
   if (scripts.at(-1) !== 'js/main.js') throw new Error('入口必须最后加载主循环');
   if (scripts.some(f => /(?:^|\/)(?:intro|desktop|achievements|view3d|actors3d|models3d|world|world_hd|world_water|worldmap|transitions)\.js$|\/vendor\/three\//i.test(f))) throw new Error('网页版不得加载独立版专属模块');
   for (const file of ['js/netmap.js', 'js/settings.js', 'js/stats.js']) {
     if (/CM\.Achievements|LSTYLE|Settings\.get\(['"]lineStyle/.test(files.get(path.join(root,file)).bytes.toString())) throw new Error('网页版包含独立版线路风格或成就入口：' + file);
   }
+<<<<<<< HEAD
   for (const [first, next] of [['js/ui.js','js/sketch.js'],['js/sketch.js','js/pages.js'],['js/pages.js','js/impact.js'],['js/impact.js','js/voices.js'],['js/journey.js','js/folks.js'],['js/folks.js','js/voices.js'],['js/voices.js','js/main.js']]) if (scripts.indexOf(first) < 0 || scripts.indexOf(next) <= scripts.indexOf(first)) throw new Error('v2.3 模块缺失或加载顺序错误：' + first + ' → ' + next);
+=======
+  for (const [first, next] of [['js/ui.js','js/sketch.js'],['js/sketch.js','js/pages.js'],['js/pages.js','js/impact.js'],['js/impact.js','js/voices.js'],['js/voices.js','js/main.js']]) if (scripts.indexOf(first) < 0 || scripts.indexOf(next) <= scripts.indexOf(first)) throw new Error('v2.3 模块缺失或加载顺序错误：' + first + ' → ' + next);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   for (const [first, next] of [['js/util.js', 'js/i18n.js'], ['js/locales/en.js', 'js/i18n.js'], ['js/vendor/opencc/cn2t.js', 'js/i18n.js'], ['js/vendor/pinyin/pinyin-pro.js', 'js/i18n.js'], ['js/data_ld.js', 'js/traits.js'], ['js/data_sz.js', 'js/traits.js'], ['js/traits.js', 'js/maps.js'], ['js/citylink.js', 'js/game.js'], ['js/netlayout.js', 'js/netmap.js'], ['js/netmap.js', 'js/netreplay.js'], ['js/netreplay.js', 'js/review.js'], ['js/config.js', 'js/maps.js'], ['js/maps.js', 'js/main.js'], ['js/settings.js', 'js/main.js'], ['js/ui.js', 'js/main.js'], ['js/road-kernel.js', 'js/sim.js'], ['js/sim-stamp.js', 'js/traffic-cache.js'], ['js/traffic-cache.js', 'js/save.js'], ['js/render.js', 'js/sites.js'], ['js/sites.js', 'js/main.js'], ['js/pages.js', 'js/quick.js'], ['js/quick.js', 'js/main.js'], ['js/economy.js', 'js/taskplans.js'], ['js/pages.js', 'js/corp.js'], ['js/corp.js', 'js/fleet.js'], ['js/fleet.js', 'js/opsapp.js'], ['js/voices.js', 'js/opsapp.js'], ['js/opsapp.js', 'js/main.js']]) {
     if (!scripts.includes(first) || !scripts.includes(next) || scripts.indexOf(first) >= scripts.indexOf(next)) throw new Error('脚本依赖或加载顺序错误：' + first + ' → ' + next);
   }
@@ -137,8 +148,12 @@ export async function writeManifest(root = projectRoot) {
 export async function verifyGame({ dist = false } = {}) {
   const { checkRoadKernel } = await import('./build-road-kernel.mjs');
   await checkRoadKernel();
+<<<<<<< HEAD
   const source = await inspectGame(projectRoot), folder = dist ? path.join(projectRoot, 'dist') : projectRoot;
   const expected = dist ? deploymentEntry(await readFile(path.join(projectRoot, 'index.html'), 'utf8'), source).manifest : source;
+=======
+  const expected = await inspectGame(projectRoot), folder = dist ? path.join(projectRoot, 'dist') : projectRoot;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   const recorded = JSON.parse(await readFile(path.join(folder, manifestName), 'utf8'));
   const actual = dist ? await inspectGame(folder) : expected;
   if (JSON.stringify(recorded) !== JSON.stringify(actual) || JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error('资源与发布清单不同，请检查改动后重新构建');

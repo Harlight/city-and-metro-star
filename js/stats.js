@@ -347,7 +347,11 @@
       const T = CM.TOD, mn = g.model.net, sd = g.model.dailyStale ? null : g.model.stDaily, C = mn ? mn.C : null, dev = [];
       if (C && sd) C.stations.forEach(function (s, k) {
         const st = g.net.stations[s.id]; if (!st || !st.tod || k >= sd.inn.length) return;
+<<<<<<< HEAD
         const flow = sd.inn[k] + sd.out[k] + sd.xfer[k], hub = CM.Metro.isXfer(C, k);
+=======
+        const flow = sd.inn[k] + sd.out[k] + sd.xfer[k], hub = C.stationLines[k].size >= 2;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
         dev.push({ name: st.name, lv: st.tod, flow: flow, hub: hub, month: (T.stationDaily(st.tod, flow, hub, g.clock.y, g) - T.stationCost(st.tod, g.clock.y, st.size, hub)) * 30.4 });
       });
       dev.sort(function (a, b) { return b.month - a.month; });

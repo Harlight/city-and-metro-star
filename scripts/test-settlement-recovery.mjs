@@ -19,6 +19,7 @@ const C = sandbox.CM;
 C.useMap('tutorial');
 const makeGame = () => C.Game.create({ mode: 'challenge', tutorial: true, seed: 20000101 });
 const clockEnd = 1440 - 0.001;
+<<<<<<< HEAD
 const warming = makeGame(), trafficReady = warming.model.trafficReady.bind(warming.model);
 let ready = false, liveSteps = 0;
 warming.model.trafficReady = () => ready && trafficReady();
@@ -42,6 +43,8 @@ assert.equal(warming.econ.cur.days, 1);
 assert.ok(!warming.pending && !warming.clockWaitingForTraffic());
 console.log('PASS live playback starts while traffic warms and bills the day once when data is ready');
 
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 const g = makeGame();
 const endDay = g.endDay;
 let attempts = 0, days = 0;
@@ -85,6 +88,7 @@ assert.equal(g.econ.cur.days, 0);
 assert.ok(g.econ.cur.grant > 0 && g.speed === 1);
 console.log('PASS normal clock retries both daily and monthly charges while preserving speed and save safety');
 
+<<<<<<< HEAD
 const paused = makeGame();
 const realMonthly = paused.monthGen;
 let pauseAttempts = 0;
@@ -113,6 +117,8 @@ assert.equal(paused.clock.minute, pausedMinute);
 assert.doesNotThrow(() => paused.serialize());
 console.log('PASS pausing during a monthly settlement survives the automatic retry and preserves a complete save');
 
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 const loss = makeGame();
 loss.econ.funds = -1e9;
 let failed, report;
@@ -156,6 +162,7 @@ try {
 } finally {
   Object.assign(pool, savedPool);
 }
+<<<<<<< HEAD
 
 const damaged = makeGame(), previousModel = damaged.model;
 previousModel.setNetwork(damaged.compiled);
@@ -252,3 +259,5 @@ assert.ok(annual.model.trafficReady());
 assert.ok(solves.includes('wd') && solves.length < 12);
 assert.equal(solves.at(-1), 'full');
 console.log('PASS 12-month jump groups traffic refreshes, finishes all periods and posts every grant');
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431

@@ -15,9 +15,12 @@
     ['jumpQuarter', '推进 3 个月', 'time', ['Comma']],
     ['jumpMonth', '推进 1 个月', 'time', ['Period']],
     ['jumpYear', '推进 1 年', 'time', ['Shift+Period']],
+<<<<<<< HEAD
     ['jump3y', '推进 3 年', 'time', []],
     ['jump5y', '推进 5 年', 'time', []],
     ['jump10y', '推进 10 年', 'time', []],
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     ['tool.select', '选择', 'tool', ['KeyC']],
     ['tool.station', '建站', 'tool', ['KeyV']],
     ['tool.line', '绘线', 'tool', ['KeyB']],

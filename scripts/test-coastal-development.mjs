@@ -229,6 +229,7 @@ assert.equal(BG.ferries.length, 0, 'the historical Seine service has retired');
 assert.ok(C.BgNet.stops(1900, paris).some(p => p.kind === 'ferry'));
 assert.ok(C.BgNet.stops(1935, paris).every(p => p.kind !== 'ferry'));
 console.log('PASS historical Seine service remains visible and retires on schedule');
+<<<<<<< HEAD
 
 
 C.useMap('tutorial');
@@ -319,3 +320,5 @@ for (const _ of reopened.generateGen(19700101, 1970, { deferGraphs: true })) { /
 reopened.restore(roadSave, year);
 assert.equal(reopened.roadsBuilt[k], 1, 'A previously opened road remains open after urban retreat and reload');
 console.log('PASS road growth checkpoint, lasting opening and unchanged traffic graph');
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431

@@ -48,6 +48,7 @@ for (const [map, before, open, first, last] of [
   delete altered.segments[track.id];
   assert.ok(M.evaluate(altered, game.net, game.city, game.clock.y).conflicts.some(c => c.type === 'takeover'));
   if (map === 'hk') {
+<<<<<<< HEAD
     const early = CM.Game.create({ mode: 'challenge', seed: 724 });
     CM.Fleet.ensure(early);
     early.econ.funds = 1e9;
@@ -60,6 +61,8 @@ for (const [map, before, open, first, last] of [
     assert.ok(TK.stationOf(early.net, railway, 'tp'));
     assert.equal(TK.plan(game, railway, 'tp', 'tpm').ok, false);
     console.log('PASS a player-owned historic Tai Po station remains a takeover endpoint after closure');
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     const g = M.geomFromControl(M.segControl(game.net, track), track.type, game.city);
     const mid = CM.U.posAt(g.pts, g.cum, g.cum.at(-1) / 2, {});
     const ownership = track.tkE.slice(), built = track.built.slice();
@@ -122,6 +125,7 @@ for (const [map, before, open, first, last] of [
   assert.ok(TK.bgCut(restored.net, restored.year()) > 0);
   assert.equal(TK.plan(restored, railway, first, last).ok, false);
   assert.equal(restored.econ.funds, game.econ.funds);
+<<<<<<< HEAD
   if (map === 'hk') {
     const draft = M.clone(restored.net);
     const originalTunnel = Object.values(draft.segments).find(s => draft.stations[s.a].tkStop === 'kt' && draft.stations[s.b].tkStop === 'tw');
@@ -209,6 +213,11 @@ for (const [map, before, open, first, last] of [
   console.log('PASS 2023 East Rail main line and branch, station rebuild, minor realignment, sharing, protected tunnel and one-click draft restoration');
 }
 
+=======
+  console.log('PASS', map, 'availability, construction, compatible trains, background deduction and ownership after map expansion');
+}
+
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 CM.useMap('hz');
 const city = CM.Game.create({ mode: 'challenge', seed: 724 });
 assert.ok(CM.BgNet.lines()?.length > 0);
@@ -277,6 +286,7 @@ const conflicts = evaluate(fresh).conflicts;
 assert.ok(conflicts.some(c => c.type === 'level' && c.ref === crossing));
 assert.ok(conflicts.some(c => c.type === 'protected' && c.ref === crossing));
 console.log('PASS existing alignment and shared/reassigned track; physical changes still enforce protected areas and crossings');
+<<<<<<< HEAD
 
 const junctionBase = M.clone(old), junction = M.clone(old);
 junctionBase.stations[a].tk = junction.stations[a].tk = 'fixture';
@@ -289,3 +299,5 @@ M.clearCaches();
 const spurConflict = M.evaluate(junction, junctionBase, sandbox.city, sandbox.clock.y).conflicts.find(c => c.type === 'rail' && c.ref === spur);
 assert.equal(spurConflict?.y, away[1], 'Only the crossing outside the adopted station platform should be reported');
 console.log('PASS surface spur keeps the adopted platform crossing and rejects a separate crossing');
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431

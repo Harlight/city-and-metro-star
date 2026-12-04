@@ -2,6 +2,7 @@
 // 广州场景数据。坐标单位为"格"（250 m），原点在地图左上角（东经 113.20°、北纬 23.215°）。
 // 河流、道路、铁路、公园、行政区界与地名来自 OpenStreetMap（见 geo_gz.js）；
 // 本文件补充游戏规则：区域开放年份、道路通车年份、地标、人口中心、历史事件与任务。人口与就业为估算，2020 年之后为模拟。
+<<<<<<< HEAD
 window.CM.makeGuangzhouData = function (GEO) {
   // 以真实地名定位（OSM 地名表），找不到时用备用坐标
   const PL = {};
@@ -13,6 +14,17 @@ window.CM.makeGuangzhouData = function (GEO) {
   // v3.5 地图向西扩大 92 格到花都西部（原点西移），直接写出的格坐标统一加上 OX（地理数据未扩大时为 0）
   const OX = Math.round((113.2 - GP.lon0) * GP.kx);
   const at = function (name, fx, fy, dx, dy) { const p = PL[name]; return { x: (p ? p[1] : fx + OX) + (dx || 0), y: (p ? p[2] : fy + OY) + (dy || 0) }; };
+=======
+(function (CM) {
+  // 以真实地名定位（OSM 地名表），找不到时用备用坐标
+  const PL = {};
+  for (const p of (CM.GEO && CM.GEO.places) || []) PL[p[0]] = p;
+  const GP = (CM.GEO && CM.GEO.proj) || { lon0: 113.2, lat0: 23.215, kx: 409.6, ky: 443 };
+  // 本文件中直接写出的格坐标（地标、模拟规划道路、少数锚点与备用坐标）以扩大前的格网（北界 23.215°N）为准；
+  // v2.1 地图向北扩大 16 格，载入时统一加上 OY（地理数据未扩大时为 0）
+  const OY = Math.round((GP.lat0 - 23.215) * GP.ky);
+  const at = function (name, fx, fy, dx, dy) { const p = PL[name]; return { x: (p ? p[1] : fx) + (dx || 0), y: (p ? p[2] : fy + OY) + (dy || 0) }; };
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   const anchor = function (label, place, r, fx, fy) { return Object.assign({ name: label, r: r }, at(place, fx, fy)); };
   const ll = function (lat, lon) { return [+((lon - GP.lon0) * GP.kx).toFixed(2), +((GP.lat0 - lat) * GP.ky).toFixed(2)]; };
   const pa = function (name, fx, fy) { const p = at(name, fx, fy); return [p.x, p.y]; };
@@ -20,7 +32,11 @@ window.CM.makeGuangzhouData = function (GEO) {
   const OLD_YUEXIU = ['东山街道', '人民街道', '光塔街道', '六榕街道', '农林街道', '北京街道', '华乐街道', '大东街道', '大塘街道', '建设街道', '梅花村街道', '洪桥街道', '流花街道', '珠光街道', '登峰街道', '白云街道', '矿泉街道', '黄花岗街道'];
   const OLD_LIWAN = ['沙面街道', '多宝街道', '龙津街道', '金花街道', '彩虹街道', '西村街道', '华林街道', '岭南街道', '逢源街道', '昌华街道', '南源街道', '站前街道', '桥中街道'];
 
+<<<<<<< HEAD
   const data = {
+=======
+  CM.DATA = {
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     // 城市特色（traits.js，规则见《地图设计与城市特色机制.md》）。新条目加在末尾，已触发事件按序号记录
     traits: [
       { use: 'foresight', level: 'mid', star: true, icon: 'building', label: '珠江新城提前布局', text: '金融中心动工前就通地铁，能得到开发商出资，片区也长得更快',
@@ -42,7 +58,10 @@ window.CM.makeGuangzhouData = function (GEO) {
       { use: 'finance', flavor: 'cn' },
     ],
     city: '广州',
+<<<<<<< HEAD
 
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     // 发展阶段：[截止年份（不含）, 名称]；史料截止年份（CFG.growth.histEnd）前的最后阶段为 stageLast
     stages: [[1997, '起步期（无地铁时代）'], [2005, '扩张期'], [2011, '亚运建设期']], stageLast: '网络化时期',
     // 历史发展阶段（v2.2，eras.js）：summary 中「史实」为可查证的史实，「估算」为模型设定的发展倾向；grow 为片区人口 / 就业增长权重倍数（只改变增长去向，
@@ -152,7 +171,11 @@ window.CM.makeGuangzhouData = function (GEO) {
       { id: 'tianhe_ne', name: '天河东北（棠下·珠村·新塘）', streets: ['棠下街道', '凤凰街道', '新塘街道', '珠吉街道'], open: 2003, plan: 'mix', growK: [1.8, 1.2], pop: 7.75e6 },
       { id: 'unicity', name: '广州大学城（小谷围岛）', streets: ['小谷围街道'], open: 2004, plan: 'campus', pop: 8.85e6, note: '2004 年大学城启用（史实）' },
       { id: 'luogang', name: '萝岗·科学城', streets: ['联和街道', '萝岗街道', '长岭街道'], open: 2005, plan: 'ind', pop: 8.45e6 },
+<<<<<<< HEAD
       { id: 'foshan', name: '佛山（南海·顺德·禅城·三水）', streets: ['大沥镇', '桂城街道', '里水镇', '陈村镇'], district: ['南海区', '顺德区', '禅城区', '三水区'], open: null, empty: true, passOnly: true, lockNote: '佛山市（同一存档）：画面里直接建设，镜头移过去自动切换到佛山', note: '2010 年广佛线开通，广佛同城（史实）' },
+=======
+      { id: 'foshan', name: '佛山（南海·顺德）', streets: ['大沥镇', '桂城街道', '里水镇', '陈村镇'], district: ['南海区', '顺德区'], open: 2010, plan: 'res', pop: 9.95e6, note: '2010 年广佛线开通，广佛同城（史实）' },
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       { id: 'panyu_e', name: '番禺东（新造·化龙）', streets: ['新造镇', '化龙镇', '石楼镇', '石碁镇'], open: 2010, plan: 'res', growK: [0.7, 1], pop: 9.95e6 },
       // v2.9 地图向北、向东扩大：新片区只用完全落在新增范围内的街道；跨接缝的太和、江高、龙归、大源等仍按白云区归入白云北，原有范围内每一格的归属不变
       { id: 'newair', name: '新白云机场', poly: [[23.4317, 113.2690], [23.4317, 113.3230], [23.3930, 113.3330], [23.3500, 113.3250], [23.3500, 113.3050], [23.3700, 113.2780], [23.3760, 113.2690]].map(function (p) { return ll(p[0], p[1]); }), open: null, hub: true, empty: true, lockNote: '民用机场照常运营，用地不开发', note: '2004 年 8 月启用（史实）；重要交通枢纽：范围内可以地下设站与地下穿越' },
@@ -162,6 +185,7 @@ window.CM.makeGuangzhouData = function (GEO) {
       { id: 'zskc', name: '中新广州知识城', streets: ['九佛街道', '龙湖街道'], open: 2010, plan: 'newtown', pop: 9.95e6, note: '2010 年 6 月知识城起步区奠基（史实）' },
       { id: 'yonghe', name: '永和·新龙', streets: ['永和街道', '新龙镇'], open: 2000, plan: 'ind', pop: 6.55e6 },
       { id: 'zengcheng', name: '增城西（新塘·永宁）', streets: ['新塘镇', '永宁街道', '中新镇'], open: 2014, plan: 'resind', growK: [3, 2], pop: 11.3e6, note: '2014 年增城撤市设区（史实）' },
+<<<<<<< HEAD
       { id: 'dongguan', name: '东莞（麻涌·沙田）', streets: ['麻涌镇', '沙田镇'], open: null, empty: true, passOnly: true, foreign: true, lockNote: '东莞市，不在本图开放范围：线路可以穿过，不能设站' },
       // 广州图向南扩大 76 格、向西扩大 92 格，新增南沙北部、番禺南部与花都西部。
       // 沙湾、桥南仍按番禺区归入番禺，石楼、石碁仍归番禺东
@@ -170,6 +194,9 @@ window.CM.makeGuangzhouData = function (GEO) {
       { id: 'huadu_w', name: '花都西部（炭步·赤坭·狮岭·秀全）', streets: ['炭步镇', '赤坭镇', '狮岭镇', '秀全街道'], open: 2000, plan: 'resind', pop: 6.55e6, note: '2000 年花都撤市设区（史实）；狮岭的皮具、炭步与赤坭的工业园是花都西部的就业中心' },
       { id: 'zhongshan', name: '中山（黄圃·东凤）', streets: ['黄圃镇', '东凤镇'], open: null, empty: true, passOnly: true, foreign: true, lockNote: '中山市，不在本图开放范围：线路可以穿过，不能设站' },
       { id: 'jiangmen', name: '江门（鹤山·蓬江）', district: ['鹤山市', '蓬江区'], open: null, empty: true, passOnly: true, foreign: true, lockNote: '江门市，不在本图开放范围：线路可以穿过，不能设站' },
+=======
+      { id: 'dongguan', name: '东莞（麻涌·沙田）', streets: ['麻涌镇', '沙田镇'], open: null, empty: true, passOnly: true, lockNote: '东莞市，不在本图开放范围：线路可以穿过，不能设站' },
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     ],
     defaultRegion: { id: 'outer', name: '外围地区', open: 2015, plan: 'res', pop: 12.25e6 },
     // 片区设施（商业中心、区域医院、文体公园）出现门槛的人口基准：保持扩图前 2020 年的全图人口，原有片区不因 v2.9 扩图推迟出现（见 facility.js）；
@@ -202,9 +229,15 @@ window.CM.makeGuangzhouData = function (GEO) {
       Object.assign(at('三元里', 22.3, 23.8), { pop: 12000, jobs: 5000, r: 2.0 }),
       Object.assign(at('芳村', 13.2, 51.6), { pop: 12000, jobs: 9000, r: 2.2 }),
       Object.assign(at('鱼珠', 92.9, 49.7, 4, -1), { pop: 9000, jobs: 11000, r: 2.4 }),
+<<<<<<< HEAD
       { x: 110.6 + OX, y: 51.0 + OY, pop: 3000, jobs: 9000, r: 2.4 },
       Object.assign(at('员村', 64.8, 43.1), { pop: 6000, jobs: 9000, r: 1.5 }),
       { x: 38.3 + OX, y: 27.6 + OY, pop: 9000, jobs: 4000, r: 1.5 },
+=======
+      { x: 110.6, y: 51.0 + OY, pop: 3000, jobs: 9000, r: 2.4 },
+      Object.assign(at('员村', 64.8, 43.1), { pop: 6000, jobs: 9000, r: 1.5 }),
+      { x: 38.3, y: 27.6 + OY, pop: 9000, jobs: 4000, r: 1.5 },
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       Object.assign(at('中大', 36.0, 53.3), { pop: 9000, jobs: 7000, r: 1.2 }),
       Object.assign(at('长洲', 91.5, 60.5), { pop: 3000, jobs: 1500, r: 1.0 }),
       // v2.1 扩大范围：番禺县城市桥、钟村与白云北部嘉禾一带（1990 年估算）
@@ -221,6 +254,7 @@ window.CM.makeGuangzhouData = function (GEO) {
       Object.assign((function () { const p = ll(23.2800, 113.3145); return { x: p[0], y: p[1] }; })(), { pop: 3000, jobs: 1500, r: 0.8 }),  // 龙归
       Object.assign((function () { const p = ll(23.1950, 113.5605); return { x: p[0], y: p[1] }; })(), { pop: 2000, jobs: 2500, r: 0.9 }),  // 永和
       Object.assign((function () { const p = ll(23.2822, 113.5682); return { x: p[0], y: p[1] }; })(), { pop: 2000, jobs: 1000, r: 0.8 }),  // 镇龙
+<<<<<<< HEAD
       // v3.5 向南扩大：番禺南部与南沙的镇（1990 年估算，位置取 OSM 镇街地名）
       Object.assign((function () { const p = ll(22.9109, 113.3409); return { x: p[0], y: p[1] }; })(), { pop: 5000, jobs: 3000, r: 0.9 }),  // 沙湾
       Object.assign((function () { const p = ll(22.8866, 113.4494); return { x: p[0], y: p[1] }; })(), { pop: 3500, jobs: 2000, r: 0.9 }),  // 东涌
@@ -231,13 +265,19 @@ window.CM.makeGuangzhouData = function (GEO) {
       // v3.5 向西扩大：花都西部的镇（1990 年估算）
       Object.assign((function () { const p = ll(23.3354, 113.1155); return { x: p[0], y: p[1] }; })(), { pop: 3000, jobs: 1500, r: 0.8 }),  // 炭步
       Object.assign((function () { const p = ll(23.3872, 113.0783); return { x: p[0], y: p[1] }; })(), { pop: 2500, jobs: 1500, r: 0.8 }),  // 赤坭
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     ],
     rural: { pop: 700, jobs: 120 },
 
     // 道路通车年份（参考）：按名称匹配 OSM 道路；未列出的道路随所在区域开放（老城区视为 1990 年前已有）
     // 铁路通车年份（线路名或前缀 → 年份，或 [通车, 停运]）：开局后才通车或停运的线路，按公开通车时间整理
+<<<<<<< HEAD
     railYears: { '广州东环城际线': 2024, '广惠城际线': 2017, '京广高速线': 2009, '荔南联络线': 2009, '贵广客专线': 2014, '南广线': 2014, '江荔联络线': 2018, '广珠城际线': 2011, '广清城际线': 2020, '花广联络线': 2020, '广肇城际线': 2016, '广深港高速线': 2011, '广南联络线': 2010, '广湛高速线': 2027,
       '南沙港线': 2021, '广州地铁18号线': 2021, '广州地铁22号线': 2022, '穗深城际线': 2019 },   // v3.5：南沙港铁路 2021 年 6 月通车；18、22 号线在 OSM 里标作普通铁路，2021 年 9 月、2022 年 3 月开通；穗深城际 2019 年 12 月通车
+=======
+    railYears: { '广州东环城际线': 2024, '广惠城际线': 2017, '京广高速线': 2009, '荔南联络线': 2009, '贵广客专线': 2014, '南广线': 2014, '江荔联络线': 2018, '广珠城际线': 2011, '广清城际线': 2020, '花广联络线': 2020, '广肇城际线': 2016, '广深港高速线': 2011, '广南联络线': 2010, '广湛高速线': 2027 },
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     roadYears: {
       '内环路': 2000, '广园快速路': 1997, '华南快速干线': 1999, '华南快速路': 1999, '新光快速路': 2006, '南沙港快速路': 2004, '广州大道': 1990,
       '广州环城高速公路': 1999, '北二环高速公路': 2002, '广深高速公路': 1997, '广佛高速公路': 1989, '机场高速公路': 2002, '广州机场高速公路': 2002,
@@ -246,7 +286,10 @@ window.CM.makeGuangzhouData = function (GEO) {
       '黄埔大道东': 1993, '开创大道': 1999, '开发大道': 1995, '广汕公路': 1990, '增槎路': 1990, '白云大道': 2006, '云城东路': 2006, '云城西路': 2006, '齐富路': 2006,
       '龙洞路': 2003, '金沙洲大桥': 2005, '芳村大道': 1990, '花地大道': 2000, '鹤洞路': 1998, '东晓南路': 1995, '南洲路': 1998, '新滘路': 1998, '艺苑路': 1998,
       '大学城外环西路': 2004, '大学城外环东路': 2004, '大学城中环西路': 2004, '大学城中环东路': 2004, '番禺大道': 2001, '迎宾路': 1995, '兴南大道': 2006,
+<<<<<<< HEAD
       '南沙港快速': 2004, '莞佛高速': 2019,   // v3.5 向南扩大：OSM 里南沙港快速路写作「南沙港快速」；莞佛高速的南沙大桥（原虎门二桥）2019 年 4 月通车
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     },
     // 桥梁与隧道通车年份（名称包含即匹配）；未列出的跨江桥梁默认 2000 年
     bridgeYears: {
@@ -303,11 +346,16 @@ window.CM.makeGuangzhouData = function (GEO) {
       { id: 'gdmus', name: '广东省博物馆', x: 49.73, y: 43.23, w: 147, d: 147, year: 2010, kind: 'box' },
       { id: 'gzlib', name: '广州图书馆', x: 49.40, y: 42.58, w: 145, d: 87, year: 2013, kind: 'library' },
       { id: 'ctf', name: '周大福金融中心', x: 49.40, y: 41.99, w: 78, d: 70, year: 2016, kind: 'skyscraper', h: 530, style: 'east' },
+<<<<<<< HEAD
       // v2.1 扩大范围新增：按经纬度换算（已是当前格网），先扣掉 OX、OY，下面与其他地标一起统一加回（v3.5 修正：以前只扣了 OY，西扩后被多推东 92 格）
       Object.assign((function () { const p = ll(22.9886, 113.2694); return { x: p[0] - OX, y: p[1] - OY }; })(), { id: 'gznz', name: '广州南站', w: 700, d: 460, rot: 90, year: 2010, kind: 'rail' }),
       // Star 社区版：珠江新城补充超高层（坐标按经纬度换算，同法扣 OX、OY）
       Object.assign((function () { const p = ll(23.1170, 113.3240); return { x: p[0] - OX, y: p[1] - OY }; })(), { id: 'gz_leetow', name: '利通广场', w: 65, d: 65, year: 2012, kind: 'skyscraper', h: 302, style: 'west' }),
       Object.assign((function () { const p = ll(23.1151, 113.3245); return { x: p[0] - OX, y: p[1] - OY }; })(), { id: 'gz_prtower', name: '珠江城大厦', w: 65, d: 65, year: 2013, kind: 'skyscraper', h: 302, style: 'east' }),
+=======
+      // v2.1 扩大范围新增（坐标按扩大前的格网写出，载入时与上面的地标一起加 OY）
+      Object.assign((function () { const p = ll(22.9886, 113.2694); return { x: p[0], y: p[1] - OY }; })(), { id: 'gznz', name: '广州南站', w: 700, d: 460, rot: 90, year: 2010, kind: 'rail' }),
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     ],
 
     // 重要设施（v1.9，见 facility.js）：位置按真实地理（近似）、启用/停用年份为史实参考；规模均为估算——
@@ -332,8 +380,11 @@ window.CM.makeGuangzhouData = function (GEO) {
       { id: 'gz_gzfph', n: '广州市第一人民医院', t: 'hosp', at: ll(23.13389, 113.25114), w: 0.035 },
       { id: 'gz_gzmu1', n: '广州医科大学附属第一医院', t: 'hosp', at: ll(23.11538, 113.25688), w: 0.025 },
       { id: 'gz_gdtcm', n: '广东省中医院', t: 'hosp', at: ll(23.12097, 113.25130), w: 0.025 },
+<<<<<<< HEAD
       // 商圈与商务区（v3.1 平衡：广州是商贸城市，以前合计只有约 0.16 与 0.04，是一线城市里最低的；按北京、上海、深圳的量级调高，
       // 天河路商圈是全国客流最大的商圈之一，珠江新城为全市第一商务区）
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       { id: 'gz_bjl', n: '北京路商圈', t: 'shop', at: pa('北京路', 26.6, 41.4), w: [[1990, 0.06], [2010, 0.05]] },
       { id: 'gz_sxj', n: '上下九步行街', t: 'shop', at: ll(23.11767, 113.24273), w: 0.035 },
       { id: 'gz_thl', n: '天河路商圈', t: 'shop', at: pa('体育西路', 47.6, 36.0), r: 1.4, w: [[1990, 0.006], [1996, 0.04], [2005, 0.08], [2015, 0.1]] },
@@ -356,7 +407,11 @@ window.CM.makeGuangzhouData = function (GEO) {
       { id: 'gz_hzsd', n: '海珠湿地', t: 'park', at: ll(23.08022, 113.33357), r: 1.5, y0: 2012, w: 0.012 },
       { id: 'gz_thty', n: '天河体育中心', t: 'stadium', lm: 'thty', w: 0.02 },
       { id: 'gz_yxst', n: '越秀山体育场', t: 'stadium', lm: 'yxst', w: 0.006 },
+<<<<<<< HEAD
       { id: 'gz_gzg', n: '广州体育馆', t: 'stadium', at: ll(23.1845, 113.2720), y0: 2001, w: 0.006 },   // v2.3 位置校正：白云大道南、白云山西麓（原坐标偏南约 1.5 km）
+=======
+      { id: 'gz_gzg', n: '广州体育馆', t: 'stadium', at: ll(23.1838, 113.2752), y0: 2001, w: 0.006 },   // v2.3 位置校正：白云大道南、白云山西麓（原坐标偏南约 1.5 km）
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       { id: 'gz_aoti', n: '广东奥林匹克体育中心', t: 'stadium', at: ll(23.14247, 113.40603), y0: [2001, 11], w: 0.008 },
       { id: 'gz_liuhua', n: '流花展馆（广交会）', t: 'venue', at: ll(23.144, 113.258), y0: 1974, y1: [2009, 1], w: 0.012, note: '2008 年起广交会全部移至琶洲。' },
       { id: 'gz_pzhz', n: '琶洲会展中心', t: 'venue', lm: 'pzhz', w: 0.02 },
@@ -368,7 +423,11 @@ window.CM.makeGuangzhouData = function (GEO) {
       ['荔湾', OLD_LIWAN], ['海珠', ['瑞宝街道', '南洲街道', '凤阳街道', '江海街道']], ['天河', ['天河南街道', '林和街道', '石牌街道', '员村街道', '天园街道']],
       ['白云', ['三元里街道', '棠景街道', '景泰街道', '同德街道', '黄石街道']], ['黄埔', ['黄埔街道', '鱼珠街道', '红山街道', '文冲街道', '大沙街道']],
       ['芳村', ['石围塘街道', '东漖街道', '茶滘街道', '海龙街道', '花地街道', '冲口街道']], ['番禺', ['大石街道', '钟村街道', '南村镇', '石壁街道']],
+<<<<<<< HEAD
       ['萝岗', ['萝岗街道', '联和街道']], ['大学城', ['小谷围街道']],
+=======
+      ['萝岗', ['萝岗街道', '联和街道']], ['大学城', ['小谷围街道']], ['佛山', ['大沥镇', '桂城街道']],
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     ],
 
     // 城市发展事件（tag：史实 / 估算 / 模拟）
@@ -406,7 +465,11 @@ window.CM.makeGuangzhouData = function (GEO) {
         id: 'h2', appear: [1995, 1], deadline: [2003, 12], type: 'connect', reward: 200000,
         title: '参考 2 号线（2002–2003 年开通）',
         desc: '建设连接广州火车站、老城中心与海珠的南北向越江线路。',
+<<<<<<< HEAD
         anchors: [{ name: '广州火车站一带', x: 21.0 + OX, y: 28.6 + OY, r: 4 }, anchor('海珠广场一带', '海珠广场', 4, 24.7, 43.2), anchor('海珠（江南西—昌岗一带）', '江南西', 5, 28.1, 51.0)],
+=======
+        anchors: [{ name: '广州火车站一带', x: 21.0, y: 28.6 + OY, r: 4 }, anchor('海珠广场一带', '海珠广场', 4, 24.7, 43.2), anchor('海珠（江南西—昌岗一带）', '江南西', 5, 28.1, 51.0)],
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       },
       {
         id: 'h3', appear: [1998, 1], deadline: [2006, 12], type: 'connect', reward: 250000,
@@ -429,13 +492,21 @@ window.CM.makeGuangzhouData = function (GEO) {
         id: 'h6', appear: [2005, 1], deadline: [2010, 12], type: 'connect', reward: 250000,
         title: '参考 5 号线（2009 年开通）',
         desc: '连接广州火车站、珠江新城与黄埔的东西向骨干线路。',
+<<<<<<< HEAD
         anchors: [{ name: '广州火车站一带', x: 21.0 + OX, y: 28.6 + OY, r: 4 }, anchor('珠江新城', '珠江新城', 4, 48.9, 40.5), anchor('黄埔（鱼珠—大沙地一带）', '大沙地', 8, 98.6, 48.3)],
+=======
+        anchors: [{ name: '广州火车站一带', x: 21.0, y: 28.6 + OY, r: 4 }, anchor('珠江新城', '珠江新城', 4, 48.9, 40.5), anchor('黄埔（鱼珠—大沙地一带）', '大沙地', 8, 98.6, 48.3)],
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       },
       {
         id: 'h7', appear: [2008, 1], deadline: [2010, 12], type: 'connect', reward: 100000,
         title: '广州塔通地铁（2010 年）',
         desc: '广州塔落成前后，在其 600 m 范围内设站并接入地铁网络。',
+<<<<<<< HEAD
         anchors: [{ name: '广州塔', x: 48.80 + OX, y: 46.95 + OY, r: 2.4 }],
+=======
+        anchors: [{ name: '广州塔', x: 48.80, y: 46.95 + OY, r: 2.4 }],
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       },
     ],
 
@@ -445,6 +516,7 @@ window.CM.makeGuangzhouData = function (GEO) {
       '#8e8c13', '#81312f', '#d9822b', '#4fa0a6', '#b36a9e', '#0047ba', '#9c8b6e', '#2c9f7a', '#201747', '#cd5a13'],
   };
   // 地名：OSM 地铁站、火车站与街区名（车站命名参考）
+<<<<<<< HEAD
   data.places = ((GEO && GEO.places) || []).map(function (p) { return [p[0], p[1], p[2], p[3]]; });
   // 直接写出格坐标的地标与模拟规划道路：换算到扩大后的格网（见 OY）
   if (OX || OY) {
@@ -466,6 +538,22 @@ window.CM.makeGuangzhouData = function (GEO) {
   CM.CFG.macro = {
     area: '地图范围（老城区、天河、海珠、白云、芳村、黄埔、番禺、南沙与花都等）', region: '中国内地',
     gdp0: 2910000, revRatio: [[1990, 0.2], [1994, 0.15], [2003, 0.17], [2010, 0.2], [2020, 0.18], [2040, 0.17]], revElastic: 1.5,
+=======
+  CM.DATA.places = ((CM.GEO && CM.GEO.places) || []).map(function (p) { return [p[0], p[1], p[2], p[3]]; });
+  // 直接写出格坐标的地标与模拟规划道路：换算到扩大后的格网（见 OY）
+  if (OY) {
+    for (const lm of CM.DATA.landmarks) lm.y += OY;
+    for (const sr of CM.DATA.simRoads) sr.p = sr.p.map(function (q) { return [q[0], q[1] + OY]; });
+  }
+
+  // 城市经济（macro.js）：地图范围 GDP、生产率趋势、价格、地方财政、产业结构与历史经济事件。
+  // gdp0 为开局年地图范围 GDP（万元，估算：1990 年广州全市 GDP 约 320 亿元，地图覆盖其主要城区与番禺北部，约 262 亿元；v2.9 加上花都城区与白云、黄埔北部后按全图岗位增加的比例（约 7%）上调，人均产出不变）；
+  // prod 为扣除就业增长后的劳动生产率实际增速（模型校准值）；revRatio 为地方财政可支配收入占 GDP 比重（估算）；
+  // struct 为外贸、金融、工业、旅游消费、房地产的暴露程度（0–1，决定各类事件的影响强弱）。
+  CM.CFG.macro = {
+    area: '地图范围（老城区、天河、海珠、白云、芳村、黄埔与花都城区等）', region: '中国内地',
+    gdp0: 2800000, revRatio: [[1990, 0.2], [1994, 0.15], [2003, 0.17], [2010, 0.2], [2020, 0.18], [2040, 0.17]], revElastic: 1.5,
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     prod: [[1990, 0.03], [1991, 0.09], [1993, 0.11], [1997, 0.09], [2000, 0.085], [2005, 0.09], [2008, 0.08], [2011, 0.07], [2015, 0.055], [2019, 0.045], [2025, 0.035], [2035, 0.022], [2050, 0.015], [2080, 0.012]],
     infl: 'cn', longRun: { infl: 0.02 }, histEnd: 2020, ref: 'cn',
     struct: { trade: 0.65, fin: 0.3, ind: 0.55, tour: 0.45, prop: 0.45 },

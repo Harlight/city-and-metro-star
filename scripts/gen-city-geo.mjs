@@ -2,7 +2,11 @@
 // 从 OpenStreetMap 生成城市级地图数据：沈阳单独图 / 济南单独图。
 // 用法：node scripts/gen-city-geo.mjs sy|jn
 // 原始响应缓存在 scripts/.osm-cache/sycity|jinan/，配合 scripts/fetch-osm-city.mjs 使用。
+<<<<<<< HEAD
 import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
+=======
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,6 +25,7 @@ const CFGS = {
     latMid: 36.65, title: '济南（济南主城、长清、遥墙机场与章丘西部）',
     rename: {},
   },
+<<<<<<< HEAD
   tj: {
     cache: 'tianjin', key: 'tianjin', W: 288, H: 288, LON0: 116.955, LAT0: 39.505,
     latMid: 39.178, title: '天津（天津市区、环城四区、滨海国际机场与滨海新区塘沽核心）',
@@ -53,6 +58,10 @@ const CFGS = {
   },
 };
 const C = CFGS[which]; if (!C) throw Error('用法: node scripts/gen-city-geo.mjs sy|jn|tj|cq|cd|cc');
+=======
+};
+const C = CFGS[which]; if (!C) throw Error('用法: node scripts/gen-city-geo.mjs sy|jn');
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);
 const outFile = path.join(root, 'js/geo_' + C.key + '.js');
 const KX = +(111320 * Math.cos(C.latMid * Math.PI / 180) / 250).toFixed(3), KY = 445.28;
@@ -70,6 +79,7 @@ const QUERIES = {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function get(category) {
+<<<<<<< HEAD
   // 缓存布局：旧式单文件 category.json + 新式分片 category.<tile>.json（fetch 脚本按 tile 各写各的，避免写后短时 EPERM）
   const out = [];
   const seen = new Set();
@@ -82,6 +92,11 @@ async function get(category) {
   }
   if (!out.length) throw new Error('缓存缺失：' + path.join(cacheDir, category + '.json') + '（先运行 scripts/fetch-osm-city.mjs ' + which + '）');
   return out;
+=======
+  const file = path.join(cacheDir, category + '.json');
+  try { return JSON.parse(await readFile(file, 'utf8')).elements; } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  throw new Error('缓存缺失：' + file + '（先运行 scripts/fetch-osm-city.mjs ' + which + '）');
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 }
 
 const BAD = /军区|部队|营区|军用|军事|保密|看守所|监狱/;
@@ -89,6 +104,7 @@ function zh(tags) {
   let s = tags['name:zh'] || tags['name'] || tags['name:zh-Hans'] || '';
   s = String(s).trim();
   if (!s || BAD.test(s)) return '';
+<<<<<<< HEAD
   if (!/[\u4e00-\u9fff]/.test(s)) return '';   // 无汉字的名字（OSM 英文垃圾名/拼音/编号）不进地名表
   if (s.includes(';')) s = s.split(';')[0].trim();   // 「xx高速;xxxx高速」只留一个
   s = s.replace(/（[^（）]*）/g, '').replace(/\([^()]*\)/g, '').trim();   // 「京滨线（津塘公路）」→「京滨线」
@@ -98,6 +114,9 @@ function zh(tags) {
     const t1 = s.replace(/\s*[-–—]\s*[A-Za-z][\x20A-Za-z0-9.'’·-]*$/, '').trim();
     s = (t1 !== s ? t1 : s.replace(/\s+[A-Za-z][\x20A-Za-z0-9.'’·-]*$/, '').trim()) || s;
   }
+=======
+  if (s.includes(';')) s = s.split(';')[0].trim();   // 「xx高速;xxxx高速」只留一个
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   if (C.rename[s]) s = C.rename[s];
   return s.length > 40 ? s.slice(0, 40) : s;
 }
@@ -306,15 +325,25 @@ for (const w of ways) {
   const row = polyRow(zh(t), [ring || []]); if (!row) continue;
   G.admin.push([level, row[0], ...row.slice(1)]);
 }
+<<<<<<< HEAD
 // 地名与车站：0=铁路车站，1=城镇，2=片区；村庄/农庄等地名剔除（玩家反馈：农村地名无建筑意义且拖慢生成）
+=======
+// 地名与车站：0=铁路车站，1=城镇，2=片区
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 for (const n of nodes) {
   const t = n.tags || {}, name = zh(t); if (!name) continue;
   const [x, y] = xy(n.lat, n.lon);
   if (x < 0 || y < 0 || x > W || y > H) continue;
+<<<<<<< HEAD
   if (/^(village|hamlet|farm|isolated_dwelling|locality)$/.test(t.place || '')) continue;
   let type = 2;
   if (t.railway === 'station' || t.public_transport === 'station') type = 0;
   else if (/^(city|town|borough|suburb|quarter|neighbourhood)$/.test(t.place || '')) type = 1;
+=======
+  let type = 2;
+  if (t.railway === 'station' || t.public_transport === 'station') type = 0;
+  else if (/^(city|town|village)$/.test(t.place || '')) type = 1;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   G.places.push([name, +x.toFixed(2), +y.toFixed(2), type]);
 }
 

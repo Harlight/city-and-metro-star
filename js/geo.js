@@ -56,6 +56,7 @@
   const KEYS = ['names', 'water', 'waterLines', 'roads', 'streets', 'rail', 'parks', 'reserves', 'woods', 'admin', 'places', 'streetBk'];
   Geo.init = function () {
     if (Geo.ready && Geo.src === CM.GEO) return Geo;
+<<<<<<< HEAD
     const G = CM.GEO;
     // 名称清洗（Star 社区版）：
     // 1) 剥掉「中文名 英文名」尾巴——OSM 的 name 标签常写成「东顺内街 Dongshun Street」「吉林街 - Jilin Street」，
@@ -72,6 +73,9 @@
     const waterNameIdx = new Set();
     for (const row of G.water) if (typeof row[0] === 'number') waterNameIdx.add(row[0]);
     for (const row of (G.waterLines || [])) if (typeof row[0] === 'number') waterNameIdx.add(row[0]);
+=======
+    const G = CM.GEO, names = G.names;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     const hit = cache.get(G);
     if (hit) { for (const k of KEYS) Geo[k] = hit[k]; Geo.src = G; Geo.ready = true; return Geo; }
     Geo.names = names;
@@ -84,8 +88,12 @@
     // 按水面处理，画面上不再出现一条条白线与碎块；较宽的码头、填海地与岛屿保留
     const ringStat = function (p) { let a = 0, l = 0; const n = p.length / 2; for (let k = 0; k < n; k++) { const j = (k + 1) % n, x0 = p[2 * k], y0 = p[2 * k + 1], x1 = p[2 * j], y1 = p[2 * j + 1]; a += x0 * y1 - x1 * y0; l += Math.hypot(x1 - x0, y1 - y0); } return [Math.abs(a) / 2, l]; };
     for (const f of Geo.water) f.rings = f.rings.filter(function (r) { if (r.outer) return true; const s = ringStat(r.p); return !(s[0] < 0.06 || (s[0] < 1.5 && s[0] / (s[1] || 1) < 0.065)); });
+<<<<<<< HEAD
     // 水系同名的「路」（河边步道、堤路被 OSM 标成水名）不带名字进路网：不再出现「南运河」路牌，也不进默认站名
     Geo.roads = G.roads.map(function (r) { const p = dec(r[3]); return { name: waterNameIdx.has(r[0]) ? '' : (names[r[0]] || ''), cls: r[1], flags: r[2], p: p, bbox: bboxOf(p) }; });
+=======
+    Geo.roads = G.roads.map(function (r) { const p = dec(r[3]); return { name: names[r[0]] || '', cls: r[1], flags: r[2], p: p, bbox: bboxOf(p) }; });
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     Geo.streets = G.streets ? G.streets.split('!').map(function (s) { const p = dec(s); return { p: p, bbox: bboxOf(p) }; }) : [];
     Geo.rail = G.rail.map(function (r) { const p = dec(r[2]); return { name: names[r[0]] || '', flags: r[1], p: p, bbox: bboxOf(p), year: r[3] || 0 }; });   // year：开通年份（可缺省）
     // 地图数据的 railYears（v2.9）：线路名（完全相同或前缀）→ 通车年份，或 [通车, 停运]；写了年份的线路 dated，通车后即使全在隧道里也显示
@@ -100,16 +108,21 @@
     Geo.reserves = G.reserves.map(function (r) { return polyFeat(r, names); });
     Geo.woods = G.woods.map(function (r) { return polyFeat(r, names); });
     Geo.admin = (G.admin || []).map(function (r) { const f = polyFeat(r.slice(1), names); f.level = r[0]; return f; });
+<<<<<<< HEAD
     // 地名点清洗：剥英文名尾巴（如「金桂园 - Jingui Court」），并去掉行政区划点（「XX街道/社区/居委会/村委会」）
     // ——它们经 stationLabel 剥后缀会变成「兴顺」「皇城」这类残词，此前被默认站名捡走
     Geo.places = (G.places || []).filter(function (p) { return !/街道$|社区$|居委会$|村委会$/.test(p[0]); })
       .map(function (p) { const n = cleanName(p[0]); return n === p[0] ? p : [n].concat(p.slice(1)); });
+=======
+    Geo.places = G.places || [];
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     Geo.streetBk = Geo.buckets(Geo.streets, 4, CM.CFG.W, CM.CFG.H);
     const saved = {}; for (const k of KEYS) saved[k] = Geo[k];
     cache.set(G, saved);
     Geo.src = G; Geo.ready = true;
     return Geo;
   };
+<<<<<<< HEAD
   // 去台阶（v3.4 玩家反馈：有些地图的小岛、岸线近看有格子状锯齿）：较早生成的地图（香港、纽约、新加坡、迈阿密、悉尼、深圳、台北、上海等）
   // 海面是从栅格描出来的，环上满是 1/R 格的直角台阶；巴黎、东京的部分林地与公园也是。只给画面用一份平滑后的副本（Geo.view）：
   // 台阶多的环先把短的轴向边换成中点（直角切成斜边，长直边保留两端点，人工岸线与地图外框的角不被切掉），再平滑三遍、略作简化。
@@ -172,6 +185,8 @@
     });
     viewCache.set(src, v); return v;
   };
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   // 丢掉某一数据源的解码结果（v3.0 内存）：该地图的完整地理数据被释放时（maps.js releaseGeo）一并释放，正在使用的不动
   Geo.forget = function (G) { if (G !== Geo.src) cache.delete(G); };
 

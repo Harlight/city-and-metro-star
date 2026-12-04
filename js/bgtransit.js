@@ -98,7 +98,11 @@
     const D = CM.DATA, y = g.clock.y, taken = CM.Takeover && CM.Takeover.takenRail ? CM.Takeover.takenRail(g.net) : null;
     const key = (CM.mapId || '') + ':' + y + ':' + (taken ? taken.sig : '');
     const tNow = g.year(), ferryKey = Math.round(tNow * 12) + ':' + g.city.terrainVer;
+<<<<<<< HEAD
     if (BG.city !== g.city) { BG.trains = []; BG.boats = []; BG.cables = []; BG.ferryKey = null; BG.key = ''; BG.city = g.city; }
+=======
+    if (BG.city !== g.city) { BG.trains = []; BG.boats = []; BG.ferryKey = null; BG.key = ''; BG.city = g.city; }
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     if (key === BG.key && ferryKey === BG.ferryKey) return;
     const rk = rkey(), bg = CM.Eras && CM.Eras.bg ? CM.Eras.bg(tNow) : null;
     const share = bg ? (bg.road != null ? 0.15 : bg.share) : 0, BN = CM.BgNet && CM.BgNet.lines();
@@ -136,6 +140,7 @@
       }
     });
     BG.boats = boats;
+<<<<<<< HEAD
     // 客运索道（v3.8，背景交通线路 kind 'cable'）：每一跨两端各一座索道站，两个轿厢往返对开（一个上行时另一个下行），到站停约一分钟
     const cabs = [];
     if (CM.BgNet && CM.BgNet.cables) for (const c of CM.BgNet.cables(tNow)) for (let j = 0; j + 1 < c.stops.length; j++) {
@@ -146,6 +151,9 @@
   };
   BG.cables = [];
   const CABLE_V = 6 / CM.CFG.CELL_M;   // 轿厢运行速度约 6 m/s（格/秒）
+=======
+  };
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   BG.update = function (dt, g) {
     if (!g || !g.city || !CM.Geo) return;
     BG.sync(g);
@@ -159,12 +167,15 @@
       if (atEnd && t.alpha <= 0) { if (t.out) BG.trains.splice(i, 1); else BG.trains[i] = newTrain(BG.routes, rk); }
     }
     advanceBoats(dt, dtv, CM.R?.z || CM.R?.cam?.zoom || 30);
+<<<<<<< HEAD
     for (const c of BG.cables) {
       if (!c.total) continue;
       if (c.wait > 0) { c.wait = Math.max(0, c.wait - dtv); continue; }
       c.u = U.clamp(c.u + c.dir * CABLE_V * dtv / c.total, 0, 1);
       if (c.u === 0 || c.u === 1) { c.dir *= -1; c.wait = 60; }
     }
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   };
   const BOAT_MAX = 3, BOAT_WIDTH = 9, BOAT_LENGTH = 30;
   function boatScale(zoom) {
@@ -238,6 +249,7 @@
   };
   // 2D：车厢为圆头粗线，渡轮为白色船身与淡淡的尾迹
   BG.draw2D = function (ctx, R, alpha) {
+<<<<<<< HEAD
     if (!BG.trains.length && !BG.boats.length && !BG.cables.length) return;
     const q = {}, a = {}, b = {}, pa = {}, pb = {}, w = U.clamp(R.z * 0.05, 2, 6.5);
     ctx.save(); ctx.lineCap = 'butt';   // 车厢方头，渡轮圆头
@@ -255,6 +267,11 @@
         ctx.fillStyle = '#f6efdb'; ctx.fillRect(x - 2, y - 1.5, 4, 1.5);
       }
     }
+=======
+    if ((!BG.trains.length && !BG.boats.length)) return;
+    const q = {}, a = {}, b = {}, pa = {}, pb = {}, w = U.clamp(R.z * 0.05, 2, 6.5);
+    ctx.save(); ctx.lineCap = 'butt';   // 车厢方头，渡轮圆头
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     for (const t of BG.trains) {
       const r = BG.routes[t.r]; if (!r || t.alpha <= 0.01) continue;
       ctx.globalAlpha = t.alpha * alpha;

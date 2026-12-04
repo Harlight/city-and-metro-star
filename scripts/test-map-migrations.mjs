@@ -21,7 +21,10 @@ for(const [id,m]of Object.entries(C.MAPS)){
   payload.impactReport={hot:[{x:7,y:8}]};
   payload.digs={[2*e.oldW+1]:1};payload.finds=[{id:'finding',x:1.5,y:1990,yy:2.5}];
   payload.congRef={year:1990};
+<<<<<<< HEAD
   payload.folks={list:[{home:{x:1,y:2,z:1},dest:{x:2,y:3,z:1},kid:{school:{x:3,y:4,z:1}}}]};
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   const body=JSON.stringify(payload),raw=JSON.stringify({format:C.CFG.SAVE_FORMAT,version:2,body,checksum:C.U.fnv(body)}),p=C.Save.parseEnvelope(raw).payload;
   assert.equal(p.netGone.stations.old.x,1.5+dx);assert.equal(p.netGone.stations.old.y,2.5+dy);
   assert.deepEqual(Array.from(p.netGone.segments.gone.pts[0]),[3.5+dx,4.5+dy]);assert.equal(JSON.stringify(p.netGone.segments.gone.lh),'[[1985,3,"l0"]]');
@@ -42,8 +45,11 @@ for(const [id,m]of Object.entries(C.MAPS)){
   assert.equal(p.corp.tenders[0].area.x,4+dx);assert.equal(p.corp.tenders[0].area.y,5+dy);
   assert.equal(p.corp.contracts[0].zone,z);assert.equal(p.corp.closed[0].zone,z);assert.equal(p.corp.cool['z:'+z],25);
   assert.equal(p.voices.follow.reader.posts[0].at.zone,z);
+<<<<<<< HEAD
   assert.equal(p.folks.list[0].kid.school.z,z);
   assert.equal(p.folks.list[0].kid.school.y,4+dy);
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   assert.equal(p.impactReport.hot[0].x,7+dx);assert.equal(p.impactReport.hot[0].y,8+dy);assert.equal(p.congRef,undefined);
   assert.equal(p.digs[(2+dy)*m.cfg.W+1+dx],1);
   assert.equal(p.finds[0].x,1.5+dx);assert.equal(p.finds[0].yy,2.5+dy);assert.equal(p.finds[0].y,1990);
@@ -71,6 +77,7 @@ for(const [id,m]of Object.entries(C.MAPS)){
   console.log('PASS migration',id,'v'+from+' -> v'+m.mapVersion,e.oldW+'x'+e.oldH,'->',m.cfg.W+'x'+m.cfg.H);
  }
 }
+<<<<<<< HEAD
 
 
 const nj = C.MAPS.nj;
@@ -115,3 +122,5 @@ const newBody = JSON.stringify(result);
 const parsedAgain = C.Save.parseEnvelope(JSON.stringify({ format: C.CFG.SAVE_FORMAT, version: 2, body: newBody, checksum: C.U.fnv(newBody) })).payload;
 assert.equal(parsedAgain.tasks.active[0].zone, newZone, 'A migrated save must not remap the zone twice');
 console.log('PASS Nanjing 1.5 km to 1 km migration, including nested tasks, contracts, school and untouched coordinates');
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431

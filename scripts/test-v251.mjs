@@ -10,6 +10,7 @@ for(const[,src]of(await readFile(new URL('index.html',root),'utf8')).matchAll(/<
 const C=c.CM,M=C.Metro,copy=x=>JSON.parse(JSON.stringify(x));
 C.UI=function(){};for(const src of ['settings','corp','fleet','screens'])await load('js/'+src+'.js');
 const F=C.Fleet;
+<<<<<<< HEAD
 assert.equal(C.CFG.GAME_VERSION,'3.1.0');assert.ok(C.CFG.RULES_REVISION>=15);
 assert.equal(C.MAP_ORDER.length,27);assert.equal(F.MODELS.length,104);assert.ok(C.MAPS.ld&&C.Traits);
 assert.equal(C.NEWS[0].v,'3.1');
@@ -22,6 +23,19 @@ memory.set('cm1.newsSeen','3.0.5');assert.equal(C.UI.prototype.newsUnread(),true
 memory.set('cm1.newsSeen','2.8.0');assert.equal(C.UI.prototype.newsUnread(),true);
 memory.set('cm1.newsSeen','2.4.0');assert.equal(C.UI.prototype.newsUnread(),true);
 assert.ok(!C.NEWS.some(n=>n.v==='2.7.1'||n.v===C.CFG.GAME_VERSION),'Patch release has no new announcement');
+=======
+assert.equal(C.CFG.GAME_VERSION,'2.9.6');assert.ok(C.CFG.RULES_REVISION>=15);
+assert.equal(C.MAP_ORDER.length,16);assert.equal(F.MODELS.length,78);assert.ok(C.MAPS.ld&&C.Traits);
+assert.equal(C.NEWS[0].v,'2.9');
+assert.equal(C.UI.prototype.newsUnread(),true);
+for(const seen of ['2.9','2.9.2','2.9.3','2.9.4','2.9.5','2.9.6']){
+  memory.set('cm1.newsSeen',seen);
+  assert.equal(C.UI.prototype.newsUnread(),false,seen);
+}
+memory.set('cm1.newsSeen','2.8.0');assert.equal(C.UI.prototype.newsUnread(),true);
+memory.set('cm1.newsSeen','2.4.0');assert.equal(C.UI.prototype.newsUnread(),true);
+assert.ok(!C.NEWS.some(n=>n.v==='2.7.1'),'Patch release has no new announcement');
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
 
 C.useMap('tutorial');const g=C.Game.create({mode:'free',tutorial:true,seed:20000101});F.ensure(g);
 // A legacy smooth segment must keep its shape and avoid a platform adjustment charge on extension.

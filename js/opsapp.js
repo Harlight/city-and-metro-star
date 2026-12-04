@@ -25,9 +25,14 @@
     const sd = m.stDailyWk || m.stDaily;
     if (sd && !m.dailyStale) C.stations.forEach(function (s, i) {
       if (!C.serviced[i] || i >= sd.peak.length) return;
+<<<<<<< HEAD
       const r = CM.Model.stRatio(sd, i, C); if (r < LIMIT.warn) return;
       const bn = CM.Model.stBottleneck(sd, i, C), wk = bn ? bn.worst : null, KN = { gate: '进出站', xfer: '换乘', plat: '站台' };   // v3.7：说明是哪一项不够
       out.push({ key: 's:' + s.id, kind: 'station', id: s.id, value: r, level: r >= LIMIT.bad ? 'bad' : 'warn', name: s.name, what: (wk ? KN[wk.kind] : '高峰') + '负荷 ' + U.fmtPct(r, 0), title: s.name + ' 站' + (wk ? KN[wk.kind] : '高峰') + '负荷 ' + U.fmtPct(r, 0), sub: wk ? KN[wk.kind] + '约 ' + U.fmtInt(wk.peak) + ' / ' + U.fmtInt(wk.cap) + ' 人次/时' : '约 ' + U.fmtInt(sd.peak[i]) + ' 人次/时' });
+=======
+      const r = sd.peak[i] / CFG.metro.stationCap[s.size]; if (r < LIMIT.warn) return;
+      out.push({ key: 's:' + s.id, kind: 'station', id: s.id, value: r, level: r >= LIMIT.bad ? 'bad' : 'warn', name: s.name, what: '高峰负荷 ' + U.fmtPct(r, 0), title: s.name + ' 站高峰负荷 ' + U.fmtPct(r, 0), sub: CFG.metro.sizeName[s.size] + '车站 · 约 ' + U.fmtInt(sd.peak[i]) + ' 人次/时' });
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     });
     return out.sort(function (a, b) { return b.value - a.value; });
   };
@@ -36,7 +41,11 @@
     const n = note(g), ym = g.ym();
     return A.scan(g).filter(function (x) { return (n.streak[x.key] || 0) >= STREAK && !(n.snooze[x.key] > ym); });
   };
+<<<<<<< HEAD
   // 每月一次（当月交通结果发布后）：更新持续月数，在界面空闲时提示最严重的过载。
+=======
+  // 每月一次（当月交通结果发布后）：更新持续月数，只在间隔足够、界面空闲时弹出一张最严重的卡片
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   A.monthly = function (g, ui) {
     if (g.tutorial) return;
     const n = note(g), ym = g.ym();
@@ -56,6 +65,7 @@
   A.plan = function (g, x) {
     const F = CM.Fleet, y = g.clock.y, steps = [];
     let cost = 0;
+<<<<<<< HEAD
     // v3.7：站厅（进出站、换乘）与站台（长度、形式）分开处理，按最紧的一项
     const hall = function (s) { const nx = sizeNext[s.size]; return nx ? (M.stationCost(s.type, nx, y, M.platLen(s)) - M.stationCost(s.type, s.size, y, M.platLen(s))) * 1.2 : 0; };
     const PLN = { S: 'M', M: 'L' };
@@ -71,6 +81,14 @@
       if (!sizeNext[s.size]) return { ok: false, text: (s.size === 'XL' ? '站厅已是超大型' : '站厅已是大型') + '：需要分流，例如修平行线路' + (kind === 'xfer' ? '或在附近另修换乘通道' : '') };
       cost = hall(s);
       return { ok: true, steps: [{ type: 'hall', ids: [s.id] }], cost: cost, text: '站厅扩为' + CFG.metro.sizeName[sizeNext[s.size]] };
+=======
+    const station = function (s) { const nx = sizeNext[s.size]; return nx ? (M.stationCost(s.type, nx, y) - M.stationCost(s.type, s.size, y)) * 1.2 : 0; };
+    if (x.kind === 'station') {
+      const s = g.net.stations[x.id]; if (!s) return { ok: false, text: '车站已不存在' };
+      if (!sizeNext[s.size]) return { ok: false, text: (s.size === 'XL' ? '已是超大型车站' : '已是大型车站') + '：需要分流，例如修平行线路或站外换乘' };
+      cost = station(s);
+      return { ok: true, steps: [{ type: 'upgrade', ids: [s.id] }], cost: cost, text: '升级为' + CFG.metro.sizeName[sizeNext[s.size]] + '车站' };
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     }
     const lid = x.id, L = g.net.lines[lid]; if (!L || !g.fleet) return { ok: false, text: '线路已不存在' };
     const o = g.fleet.ops[lid], info = F.lineInfo(g, lid) || [], parts = [];
@@ -90,6 +108,7 @@
     }
     if (moved) parts.push('调入闲置列车 ' + moved + ' 列');
     if (bought) parts.push('购买列车 ' + bought + ' 列');
+<<<<<<< HEAD
     // 列车够用仍过载：频率已到上限，只能靠加长编组（加长限制编组的车站的站台，v3.7 起不用扩站厅）
     if (!moved && !bought) {
       const C = g.compiled, rts = C.routes.filter(function (r) { return r.lineId === lid && !r.svc; }), SY = M.sysOf(L), CB = SY && SY.carsBySize || CFG.metro.carsBySize, top = CB.L || 8, min = rts.reduce(function (a, r) { return Math.min(a, r.cars); }, top);
@@ -97,6 +116,15 @@
         const ids = []; for (const r of rts) if (r.cars === min) for (const sid of r.stIds) { const s = g.net.stations[sid]; if (s && CB[M.platLen(s)] === min && ids.indexOf(sid) < 0) ids.push(sid); }
         for (const sid of ids) cost += plat(g.net.stations[sid]);
         steps.push({ type: 'plat', ids: ids }); parts.push('加长 ' + ids.length + ' 座车站的站台以加长编组');
+=======
+    // 列车够用仍过载：频率已到上限，只能靠加长编组（升级限制编组的车站）
+    if (!moved && !bought) {
+      const C = g.compiled, rts = C.routes.filter(function (r) { return r.lineId === lid && !r.svc; }), min = rts.reduce(function (a, r) { return Math.min(a, r.cars); }, 8);
+      if (min < 8) {
+        const ids = []; for (const r of rts) if (r.cars === min) for (const sid of r.stIds) { const s = g.net.stations[sid]; if (s && CFG.metro.carsBySize[s.size] === min && ids.indexOf(sid) < 0) ids.push(sid); }
+        for (const sid of ids) cost += station(g.net.stations[sid]);
+        steps.push({ type: 'upgrade', ids: ids }); parts.push('升级 ' + ids.length + ' 座车站以加长编组');
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       }
     }
     if (!steps.length) return { ok: false, text: '发车频率与编组都到上限：需要分流，例如修平行线路或加开交路' };
@@ -112,9 +140,14 @@
       if (st.type === 'auto') F.setMode(g, st.line, 'auto');
       else if (st.type === 'move') F.move(g, st.ids, st.line, st.svc);
       else if (st.type === 'buy') { const r = F.buy(g, st.line, st.svc, st.model, st.cars, st.n); if (r.error) return r; }
+<<<<<<< HEAD
       else if (st.type === 'hall' || st.type === 'plat' || st.type === 'form' || st.type === 'upgrade') {
         const PLN = { S: 'M', M: 'L' };
         const had = !!g.draft, r = g.edit(function (n) { for (const id of st.ids) { const s = n.stations[id]; if (!s) continue; if (st.type === 'plat') { if (PLN[M.platLen(s)]) M.setPlatLen(s, PLN[M.platLen(s)]); } else if (st.type === 'form') s.pf = 'spanish'; else if (sizeNext[s.size]) M.setHall(s, sizeNext[s.size]); } });
+=======
+      else if (st.type === 'upgrade') {
+        const had = !!g.draft, r = g.edit(function (n) { for (const id of st.ids) { const s = n.stations[id]; if (s && sizeNext[s.size]) s.size = sizeNext[s.size]; } });
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
         if (r.error) return r;
         if (had) drafted = true;
         else { const c = g.canConfirm(); if (c.ok) g.confirmDraft(); else drafted = true; }
@@ -160,7 +193,11 @@
   // 车站当前指标：[日客流, 高峰负荷 %]
   const stationNow = function (g) {
     const out = {}, C = g.model.net ? g.model.net.C : g.compiled, sd = g.model.dailyStale ? null : g.model.stDailyWk || g.model.stDaily; if (!sd) return out;
+<<<<<<< HEAD
     for (const sid in g.net.stations) { const k = C.sIndex.get(sid); if (k !== undefined && k < sd.peak.length) out[sid] = [Math.round(sd.inn[k] + sd.out[k] + sd.xfer[k]), Math.round(CM.Model.stRatio(sd, k, C) * 100)]; }
+=======
+    for (const sid in g.net.stations) { const k = C.sIndex.get(sid); if (k !== undefined && k < sd.peak.length) out[sid] = [Math.round(sd.inn[k] + sd.out[k] + sd.xfer[k]), Math.round(sd.peak[k] / CFG.metro.stationCap[g.net.stations[sid].size] * 100)]; }
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     return out;
   };
   // 每月一次（当月交通结果可用时）
@@ -246,9 +283,32 @@
       } }, ic('sparkle', 13), '自动处理', plan.ok && plan.cost > 0.5 ? h('em', { class: 'ops-cost' }, U.fmtMoney(plan.cost)) : null),
       h('button', { class: 'btn sm', onclick: function () { if (after) after('locate'); A.locate(g, ui, x); } }, ic('locate', 13), '定位处理'));
   };
+<<<<<<< HEAD
   CM.UI.prototype.showOpsPop = function (x) {
     const self = this; if (!this.g()) return;
     this.toast(x.kind === 'station' ? '车站过载' : '线路过载', x.level === 'bad' ? 'bad' : 'warn', { label: '查看待办', fn: function () { self.taskTab = 'todo'; self.openPage('tasks', 'todo', { root: true }); } });
+=======
+  CM.UI.prototype.hideOpsPop = function () { if (this._opsPop) { this._opsPop.remove(); this._opsPop = null; } clearTimeout(this._opsPopT); };
+  CM.UI.prototype.showOpsPop = function (x) {
+    const g = this.g(), self = this; if (!g) return;
+    this.hideOpsPop();
+    const close = function () { self.hideOpsPop(); };
+    const hold = function (on) { clearTimeout(self._opsPopT); if (!on) self._opsPopT = setTimeout(close, 16000); };
+    const plan = A.plan(g, x);
+    const pop = h('div', { class: 'ops-pop ' + x.level, role: 'status', 'aria-live': 'polite' },
+      h('div', { class: 'ops-pop-h' }, h('span', { class: 'ops-pop-i' }, ic('chip', 15)), h('small', { class: 'grow' }, '地铁芯'),
+        h('button', { class: 'iconbtn', 'aria-label': '暂不提醒', 'data-tip': '一年内不再提醒这一项', onclick: function () { A.snooze(g, self, x); close(); } }, ic('close', 13))),
+      h('b', { class: 'ops-pop-t' }, x.title),
+      h('div', { class: 'tiny muted' }, x.sub), h('div', { class: 'tiny ops-pop-plan' }, plan.ok ? '可以' + plan.text : plan.text),
+      actions(this, g, x, close));
+    pop.addEventListener('pointerenter', function () { hold(true); });
+    pop.addEventListener('pointerleave', function () { hold(false); });
+    this._opsPop = pop;
+    document.getElementById('app').appendChild(pop);
+    this.queueLayout();
+    hold(false);
+    sfx('opsAlert');
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   };
   // 随界面刷新调用：换月且当月交通结果已发布时做一次月度检查，打开的 App 随之刷新
   CM.UI.prototype.tickOps = function (g) {
@@ -470,8 +530,13 @@
       const C = g.model.net ? g.model.net.C : g.compiled, sd = g.model.dailyStale ? null : g.model.stDailyWk || g.model.stDaily;
       return M.sortIds(Object.keys(g.net.stations).filter(function (sid) { return !g.net.stations[sid].v; })).map(function (sid) {
         const s = g.net.stations[sid], k = C.sIndex.get(sid), ok = k !== undefined && sd && k < sd.peak.length;
+<<<<<<< HEAD
         const ds = g.draft && g.draft.net.stations[sid], next = ds && ds.size !== s.size ? ds.size : null;   // 草案里改了规模（v3.0 玩家反馈：批量改大型后列表看不出变化）
         return { sid: sid, s: s, next: next, lines: M.stationLines(g.net, sid), live: k !== undefined && !!C.serviced[k], flow: ok ? sd.inn[k] + sd.out[k] + sd.xfer[k] : 0, load: ok ? CM.Model.stRatio(sd, k, C) : 0 };
+=======
+        const ds = g.draft && g.draft.net.stations[sid], next = ds && ds.size !== s.size ? ds.size : null;   // 草案里改了规模（v2.7.1 玩家反馈：批量改大型后列表看不出变化）
+        return { sid: sid, next: next, s: s, lines: M.stationLines(g.net, sid), live: k !== undefined && !!C.serviced[k], flow: ok ? sd.inn[k] + sd.out[k] + sd.xfer[k] : 0, load: ok ? sd.peak[k] / CFG.metro.stationCap[s.size] : 0 };
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       });
     };
     const ends = function (r, net) {
@@ -646,7 +711,11 @@
         kpi('线路', String(rows.length), U.fmtNum(km, 1) + ' km', '', function () { setRoot('lines'); }),
         kpi('车站', String(srows.length), srows.filter(function (r) { return r.lines.length > 1; }).length + ' 座换乘', '', function () { setRoot('stations'); }),
         g.fleet ? kpi('列车', String(fl.length), '配属 ' + avail + ' / 需要 ' + need, need > avail ? 'warn' : '', function () { setRoot('fleet'); }) : null);
+<<<<<<< HEAD
       const sw = h('button', { class: 'switch' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': '自动弹出提醒', 'data-silent': '1', 'data-tip': '显示可直达待办的提示，最多每 3 个月一次；关闭后仍可在待办查看', onclick: function () { sfx('toggle'); CM.Settings.set('opsPop', !on); draw(); } }, h('i'));
+=======
+      const sw = h('button', { class: 'switch' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': '自动弹出提醒', 'data-silent': '1', 'data-tip': '在入口上方出现小卡片，最多每 3 个月一次；关闭后只显示角标', onclick: function () { sfx('toggle'); CM.Settings.set('opsPop', !on); draw(); } }, h('i'));
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       const todo = h('section', { class: 'mc-card' }, cardHead('待处理事项', al.length ? al.length + ' 项' : '', h('label', { class: 'mc-swl' }, h('span', null, '自动弹出提醒'), sw)),
         al.length ? al.map(todoRow) : (rows.length ? empty('check', '线网运行平稳', '线路或车站连续两个月负荷超过 110% 时列在这里。') : empty('route', '还没有线路', '回到地图用「绘线」修第一条线，修好后在这里管理。')));
       const topL = rows.filter(function (r) { return r.lf > 0; }).sort(function (a, b) { return b.lf - a.lf; }).slice(0, 6).map(function (r) { return { name: r.L.name, v: r.lf, badge: lb(r.L), go: function () { openLine(r.lid); } }; });
@@ -661,7 +730,11 @@
         { k: 'share', label: '地铁分担率', sub: '地铁占全部出行', short: '分担率', pts: hseries('share', function (v) { return Math.round(v * 1000) / 10; }), fmt: function (v) { return U.fmtNum(v, 1) + '%'; } },
         { k: 'sat', label: '满意度', sub: '满分 100', pts: hseries('sat', function (v) { return Math.round(v); }), fmt: function (v) { return String(Math.round(v)); } },
       ]);
+<<<<<<< HEAD
       setContent([self.tip1('ops'), kpis, h('div', { class: 'mc-cols' }, netCard, trendCard), todo, recentFx(), h('div', { class: 'mc-cols' }, rankCard('线路满载率', '早高峰最拥挤区段', topL, function () { setRoot('lines'); }), rankCard('车站负荷', '高峰客流 / 能力', topS, function () { setRoot('stations'); }))]);
+=======
+      setContent([kpis, h('div', { class: 'mc-cols' }, netCard, trendCard), todo, recentFx(), h('div', { class: 'mc-cols' }, rankCard('线路满载率', '早高峰最拥挤区段', topL, function () { setRoot('lines'); }), rankCard('车站负荷', '高峰客流 / 能力', topS, function () { setRoot('stations'); }))]);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     };
 
     // ---------------- 线路管理 ----------------
@@ -669,10 +742,17 @@
       { key: 'ord', label: '线路', value: function (r) { return r.ord; }, cell: function (r) { return h('span', { class: 'mc-obj' }, lb(r.L), h('b', null, r.L.name)); } },
       { key: 'ends', label: '走向', cls: 'mc-dim opt', cell: function (r) { return h('span', { class: 'mc-trunc' }, ends(r, g.net)); } },
       { key: 'km', label: '长度', cls: 'num', desc: true, value: function (r) { return r.km; }, cell: function (r) { return U.fmtNum(r.km, 1) + ' km'; } },
+<<<<<<< HEAD
       { key: 'st', label: '车站', cls: 'num opt pro', desc: true, value: function (r) { return r.st; }, cell: function (r) { return String(r.st); } },
       { key: 'kmh', label: '速度', cls: 'num opt pro', desc: true, value: function (r) { return r.kmh; }, cell: function (r) { return r.kmh + ' km/h'; } },
       { key: 'riders', label: '日客运量', cls: 'num', desc: true, value: function (r) { return r.riders; }, cell: function (r) { return r.calc ? '计算中' : (r.riders ? U.fmtPeople(r.riders) : '—'); } },
       { key: 'spark', label: '趋势', cls: 'opt pro', cell: function (r) { return sparkLine(A.rows(g, 'l', r.lid), 1); } },
+=======
+      { key: 'st', label: '车站', cls: 'num opt', desc: true, value: function (r) { return r.st; }, cell: function (r) { return String(r.st); } },
+      { key: 'kmh', label: '速度', cls: 'num opt', desc: true, value: function (r) { return r.kmh; }, cell: function (r) { return r.kmh + ' km/h'; } },
+      { key: 'riders', label: '日客运量', cls: 'num', desc: true, value: function (r) { return r.riders; }, cell: function (r) { return r.calc ? '计算中' : (r.riders ? U.fmtPeople(r.riders) : '—'); } },
+      { key: 'spark', label: '趋势', cls: 'opt', cell: function (r) { return sparkLine(A.rows(g, 'l', r.lid), 1); } },
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       { key: 'train', label: '配属 / 需要', cls: 'num', desc: true, value: function (r) { return r.need - r.avail; }, cell: function (r) { return h('span', { class: r.need > r.avail ? 'mc-warn' : '' }, r.avail + ' / ' + r.need); } },
       { key: 'lf', label: '高峰满载', desc: true, value: function (r) { return r.lf; }, cell: function (r) { return r.calc ? '—' : (r.noTrain ? '早高峰无列车' : loadBar(r.lf)); } },
       { key: 'state', label: '状态', cell: function (r) { return tag(lineState(r)); } },
@@ -764,7 +844,11 @@
       { key: 'xfer', label: '线路', desc: true, value: function (r) { return r.lines.length; }, cell: function (r) { return h('span', { class: 'mc-lbs' }, r.lines.slice(0, 6).map(function (l) { return g.net.lines[l] ? lb(g.net.lines[l]) : null; })); } },
       { key: 'flow', label: '日客流', cls: 'num', desc: true, value: function (r) { return r.flow; }, cell: function (r) { return r.flow ? U.fmtPeople(r.flow) : '—'; } },
       { key: 'load', label: '高峰负荷', desc: true, value: function (r) { return r.load; }, cell: function (r) { return loadBar(r.load); } },
+<<<<<<< HEAD
       { key: 'tod', label: '商业开发', cls: 'opt pro', desc: true, value: function (r) { return r.s.tod || 0; }, cell: function (r) { return r.s.tod ? '第 ' + r.s.tod + ' 级' : '—'; } },
+=======
+      { key: 'tod', label: '商业开发', cls: 'opt', desc: true, value: function (r) { return r.s.tod || 0; }, cell: function (r) { return r.s.tod ? '第 ' + r.s.tod + ' 级' : '—'; } },
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       { key: 'state', label: '状态', cell: function (r) { return tag(stationState(r)); } },
       { key: 'go', label: '', cls: 'mc-act', cell: function (r) { return locateBtn('station', r.sid, '在地图上定位这座车站'); } },
     ];
@@ -789,6 +873,7 @@
       const applySize = function (sz) {
         const ids = Array.from(st.sel), was = g.draft ? g.draftEval().total : 0;
         let n = 0;
+<<<<<<< HEAD
         const r = g.edit(function (net) { for (const id of ids) { const s = net.stations[id]; if (s && s.size !== sz) { M.setHall(s, sz); n++; } } });   // v3.7：只改站厅，站台长度不变
         if (r && r.error) { self.toast(r.error, 'bad'); return; }
         if (!n) { self.toast('所选车站的站厅已经都是' + mc.sizeName[sz], 'info'); return; }
@@ -804,6 +889,13 @@
         if (!n) { self.toast('所选车站的站台已经都是 ' + mc.carsBySize[pl] + ' 节', 'info'); return; }
         const cost = g.draftEval().total - was;
         self.toast('已把 ' + n + ' 座车站的站台改为 ' + mc.carsBySize[pl] + ' 节，加入草案' + (cost > 0 ? '（约 ' + U.fmtMoney(cost) + '）' : '') + '，确认建设后生效，可以撤销', 'good', { label: '确认建设', fn: function () { const can = g.canConfirm(); if (can.ok) self.confirmDraft(); else self.toast(can.reason, 'bad'); } });
+=======
+        const r = g.edit(function (net) { for (const id of ids) { const s = net.stations[id]; if (s && s.size !== sz) { s.size = sz; n++; } } });
+        if (r && r.error) { self.toast(r.error, 'bad'); return; }
+        if (!n) { self.toast('所选车站已经都是' + mc.sizeName[sz] + '车站', 'info'); return; }
+        const cost = g.draftEval().total - was;
+        self.toast('已把 ' + n + ' 座车站改为' + mc.sizeName[sz] + '车站，加入草案' + (cost > 0 ? '（约 ' + U.fmtMoney(cost) + '）' : '') + '，确认建设后生效，可以撤销', 'good', { label: '确认建设', fn: function () { const can = g.canConfirm(); if (can.ok) self.confirmDraft(); else self.toast(can.reason, 'bad'); } });
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       };
       const T = CM.TOD, levels = T.LEVELS.map(function (L, l) { return l; }).filter(Boolean);
       const applyDecor = function (patch, renov) {
@@ -821,8 +913,12 @@
         const ids = Array.from(st.sel);
         const swatch = function (c, label) { return h('button', { class: 'dec-sw' + (c ? '' : ' line'), style: c ? { background: c } : null, 'aria-label': c || '线路色', 'data-tip': c ? null : '线路色', onclick: function () { applyDecor({ color: c }); } }, c ? null : label); };
         return h('div', { class: 'mc-batch-ops' },
+<<<<<<< HEAD
           group('站厅规模', h('div', { class: 'seg-ctl sm' }, sizes.map(function (sz) { return h('button', { 'data-sz': sz, 'data-tip': mc.sizeName[sz] + '站厅：进出站 ' + U.fmtInt(mc.stationCap[sz]) + ' 人次/时（站台长度不变）', onclick: function () { applySize(sz); } }, mc.sizeName[sz]); }))),
           group('站台长度', h('div', { class: 'seg-ctl sm' }, M.PL_LIST.map(function (pl) { return h('button', { 'data-pl': pl, 'data-tip': '站台最长停 ' + mc.carsBySize[pl] + ' 节编组（轻轨、电车按本制式的节数）', onclick: function () { applyPlat(pl); } }, mc.carsBySize[pl] + ' 节'); }))),
+=======
+          group('车站规模', h('div', { class: 'seg-ctl sm' }, sizes.map(function (sz) { return h('button', { 'data-sz': sz, 'data-tip': mc.sizeName[sz] + '车站：' + U.fmtInt(mc.stationCap[sz]) + ' 人次/时 · 最长 ' + mc.carsBySize[sz] + ' 节', onclick: function () { applySize(sz); } }, mc.sizeName[sz]); }))),
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
           group('商业开发', h('div', { class: 'seg-ctl sm' }, levels.map(function (l) { const q = self.batchTodQuote(ids, l); return h('button', { class: st.ask === l ? 'on' : '', 'data-tod': String(l), disabled: q.items.length ? null : true, 'data-tip': q.items.length ? '可开发 ' + q.items.length + ' 座，约 ' + U.fmtMoney(q.cost) : '所选车站都已达到这一等级或还没有接入运营线路', onclick: function () { st.ask = st.ask === l ? 0 : l; st.syncBatch(); } }, T.LEVELS[l].name); }))),
           group('车站装修', decorSel('style', '建筑风格'), decorSel('art', '公共艺术'), decorSel('sign', '标识风格'),
             h('div', { class: 'dec-colors mc-batch-sw', 'aria-label': '主题色' }, [swatch(null, CM.I18n && CM.I18n.get() === 'en' ? 'L' : '线')].concat(CM.UI.DECOR_COLORS.map(function (c) { return swatch(c); }))),
@@ -880,24 +976,40 @@
       setBar([rootCrumb, [s.name]]);
       const official = !!g.net.stations[sid], ls = M.stationLines(net, sid).map(function (l) { return net.lines[l]; }).filter(Boolean);
       const C = g.model.net ? g.model.net.C : null, k = C ? C.sIndex.get(sid) : undefined, sd = g.model.stDaily, sw = g.model.stDailyWk, serviced = k !== undefined && !!C.serviced[k], live = serviced && sd && !g.model.dailyStale && k < sd.inn.length;
+<<<<<<< HEAD
       // v3.7：负荷取进出站、换乘、站台三项里最紧的一项
       const bnk = live && sw ? CM.Model.stBottleneck(sw, k, C) : null, wk = bnk ? bnk.worst : null, KN = { gate: '进出站', xfer: '换乘', plat: '站台' };
       const cap = wk ? wk.cap : CFG.metro.stationCap[s.size], peak = wk ? wk.peak : (live && sw ? sw.peak[k] : 0), load = live && sw ? CM.Model.stRatio(sw, k, C) : 0, kind = s.lv ? M.levelsText(M.stationLevels(net, sid)) : CFG.metro.typeName[s.type], I = official ? self.todInfo(sid) : null;
       const cars = M.platCars(net, sid);
+=======
+      const cap = CFG.metro.stationCap[s.size], peak = live && sw ? sw.peak[k] : 0, load = peak / cap, kind = s.lv ? M.levelsText(M.stationLevels(net, sid)) : CFG.metro.typeName[s.type], I = official ? self.todInfo(sid) : null;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       const headCard = h('section', { class: 'mc-card mc-dh' },
         h('span', { class: 'mc-swatch mc-st' }, ic('metro', 22)),
         h('div', { class: 'mc-dh-t' },
           nameInput(s.name, 16, '车站名称', function (el) { const r = self.setStationName(sid, el.value); if (r && r.error) { self.toast(r.error, 'bad'); el.value = s.name; } }),
+<<<<<<< HEAD
           h('div', { class: 'mc-meta' }, official ? tag(stationState({ live: serviced, load: load })) : tag(['', '草案']), h('span', null, CFG.metro.sizeName[s.size] + '站厅 · ' + cars + ' 节站台'), h('span', null, kind),
+=======
+          h('div', { class: 'mc-meta' }, official ? tag(stationState({ live: serviced, load: load })) : tag(['', '草案']), h('span', null, CFG.metro.sizeName[s.size] + '车站'), h('span', null, kind),
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
             ls.map(function (L) { return h('button', { class: 'mc-chip', 'data-tip': '打开线路', onclick: function () { openLine(L.id); } }, lb(L), L.name); }))),
         official ? h('button', { class: 'btn sm', 'data-tip': '在地图上定位这座车站', onclick: then(function () { A.locate(g, self, { kind: 'station', id: sid }); }) }, ic('locate', 14), '定位') : null);
       const kpis = live ? h('div', { class: 'mc-kpis' },
         kpi('日进站', U.fmtPeople(sd.inn[k])), kpi('日出站', U.fmtPeople(sd.out[k])), kpi('日换乘', U.fmtPeople(sd.xfer[k])),
+<<<<<<< HEAD
         kpi('高峰负荷', U.fmtPct(load, 0), (wk ? KN[wk.kind] + ' ' : '') + U.fmtInt(peak) + ' / ' + U.fmtInt(cap) + ' 人次/时', loadCls(load)),
         kpi('站厅与站台', CFG.metro.sizeName[s.size], cars + ' 节站台 · ' + M.pfName[M.platForm(s)]),
         I ? kpi('商业开发', I.lv ? '第 ' + I.lv + ' 级' : '未开发', I.lv ? '每月净 ' + U.fmtMoney(I.net(I.lv)) : '') : null) : null;
       const bar2 = tabBar('station', [['info', '拥挤诊断'], ['build', '站厅与站台'], ['tod', '商业开发'], ['decor', '车站装修']], official, 'build'), tab = st.tab.station, refresh = function () { draw(); };
       const artCap = CFG.metro.sizeName[s.size] + '站厅 · ' + kind + ' · ' + cars + ' 节站台' + (s.tod ? ' · 商业第 ' + s.tod + ' 级' : '');
+=======
+        kpi('高峰负荷', U.fmtPct(load, 0), U.fmtInt(peak) + ' / ' + U.fmtInt(cap) + ' 人次/时', loadCls(load)),
+        kpi('站台规模', CFG.metro.sizeName[s.size], '最长 ' + CFG.metro.carsBySize[s.size] + ' 节'),
+        I ? kpi('商业开发', I.lv ? '第 ' + I.lv + ' 级' : '未开发', I.lv ? '每月净 ' + U.fmtMoney(I.net(I.lv)) : '') : null) : null;
+      const bar2 = tabBar('station', [['info', '拥挤诊断'], ['build', '规模与站台'], ['tod', '商业开发'], ['decor', '车站装修']], official, 'build'), tab = st.tab.station, refresh = function () { draw(); };
+      const artCap = CFG.metro.sizeName[s.size] + '车站 · ' + kind + ' · 最长 ' + CFG.metro.carsBySize[s.size] + ' 节' + (s.tod ? ' · 商业第 ' + s.tod + ' 级' : '');
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       const preview = h('div', { class: 'mc-cols' },
         h('section', { class: 'mc-card' }, cardHead('位置预览', '圆圈为步行可达范围'), mapEl({ fit: [s.x - 10, s.y - 7, s.x + 10, s.y + 7], minW: 24, station: sid, onClick: official ? then(function () { A.locate(g, self, { kind: 'station', id: sid }); }) : null })),
         h('section', { class: 'mc-card' }, cardHead('车站示意', artCap), h('div', { class: 'st-artbox', html: stationArt(s, ls) })));
@@ -984,7 +1096,11 @@
       setBar([['票价管理']]);
       fareEditor = self.fareEditor();
       const body = h('section', { class: 'mc-card mc-fare' }, fareEditor);
+<<<<<<< HEAD
       setContent([self.tip1('fare'), body, h('button', { class: 'linkbtn mc-fin-link', onclick: then(function () { self.finTab = 'ov'; self.openPage('finance', 'ov', { root: true }); }) }, ic('coin', 14), '收支、财政和融资在顶栏「资金」', ic('chev', 14))]);
+=======
+      setContent([body, h('button', { class: 'linkbtn mc-fin-link', onclick: then(function () { self.finTab = 'ov'; self.openPage('finance', 'ov', { root: true }); }) }, ic('coin', 14), '收支、财政和融资在顶栏「资金」', ic('chev', 14))]);
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     };
 
     // ---------------- 口岸管理（v2.7，城市连接）：接驳口状态、跨境附加费、切换到对岸、对岸线网 ----------------
@@ -1125,6 +1241,10 @@
     this.opsApp = api;
     sfx('appOpen');
     document.body.classList.add('ops-open');
+<<<<<<< HEAD
+=======
+    this.hideOpsPop();
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     app.append(rail, h('div', { class: 'mc-body' }, bar, content, draftBar));
     document.getElementById('app').append(back, app);
     if (this.opsDock) this.opsDock.classList.add('vx-on');

@@ -19,7 +19,10 @@
     park: { name: '公园', icon: 'tree', p: { lz: 1 }, we: 1.15, L: 1.4, r: 1.0, group: '旅游休闲' },
     stadium: { name: '体育场馆', icon: 'stadium', p: { lz: 1 }, we: 1.3, L: 2.4, r: 0.6, group: '旅游休闲' },
     venue: { name: '会展中心', icon: 'expo', p: { sh: 0.6, lz: 0.4 }, we: 0.6, L: 2.4, r: 0.8, group: '商业' },
+<<<<<<< HEAD
     event: { name: '大型活动', icon: 'flag', p: { hb: 1 }, hub: true, we: 1.3, L: 0, r: 0.8, group: '旅游休闲' },
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   };
   const Fac = { TYPES: TYPES };
   CM.Fac = Fac;
@@ -109,6 +112,7 @@
     }
     if (best) { f.x = best[0]; f.y = best[1]; }
   }
+<<<<<<< HEAD
   // 场馆活动（v3.6，地图数据 D.venueEvents）：颁奖典礼、演唱会季、单项赛事与奥运会等在已有场馆举办的活动，按年份展开成活动设施
   // （t: 'event'，枢纽方式以人次计，观众从全城前来），只在活动月份出现。每项：{ id, n: 名称（{y} 年份，{n} 届数 = 年份 − nBase）,
   // lm: 地标 或 at: [x, y], from, to（年，含）, every（每几年一次，默认 1）, skip: [不在本地举办的年份], m: 开始月份, months: 持续月数,
@@ -133,11 +137,14 @@
     D._veSrc = L; D._ve = out.filter(function (s) { return s.at; });
     return D._ve;
   };
+=======
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
   // 当前地图的设施表（按地图数据缓存）。lm：引用地标（位置、场地与落成年份取自地标）
   // city：传入时同时生成片区设施（需要城市的片区划分）；不传时沿用最近一次生成的表
   Fac.list = function (city) {
     // 切换地图后旧城市的迟到调用：不按新地图的设施表生成，也不覆盖缓存（玩家反馈：不同城市的设施与需求混在一起）
     if (city && city.mapId && city.mapId !== CM.mapId) return [];
+<<<<<<< HEAD
     const c0 = city || D._facCity, pv = c0?.planFacVer || 0;
     if (D._facSrc === D.facilities && D._fac && (!city || D._facCity === city) && D._facPV === pv) return D._fac;
     if (!city && D._facSrc === D.facilities) city = c0;
@@ -148,6 +155,16 @@
       const f = { k: out.length, id: s.id || ('f' + i), name: s.n, label: s.label || s.n, t: s.t, T: T, x: 0, y: 0, r: s.r != null ? s.r : T.r, lmK: -1,
         open: null, openMonth: Array.isArray(s.y0) ? s.y0[1] : null, close: yrOf(s.y1), w: s.w != null ? curve(s.w) : null, pax: s.pax || null, p: s.p || T.p, we: s.we || null, note: s.note || '', src: s.src || null,
         ext: s.ext ? { dir: s.ext[0], km: s.ext[1], v: EXT_DIR[s.ext[0]] || [0, 0], gate: !!s.gate, to: s.to || null } : null, rw: s.rw || null, noModel: !!s.noModel, tour: !!s.tour, plan: s.plan || null };   // rw：机场自己的跑道（格坐标，v2.2，用于模型选址）；tour：旅游景点（v3.0）
+=======
+    if (D._facSrc === D.facilities && D._fac && (!city || D._facCity === city)) return D._fac;
+    const out = [];
+    const lms = D.landmarks || [];
+    (D.facilities || []).forEach(function (s, i) {
+      const T = TYPES[s.t]; if (!T) return;
+      const f = { k: out.length, id: s.id || ('f' + i), name: s.n, label: s.label || s.n, t: s.t, T: T, x: 0, y: 0, r: s.r != null ? s.r : T.r, lmK: -1,
+        open: null, openMonth: Array.isArray(s.y0) ? s.y0[1] : null, close: yrOf(s.y1), w: s.w != null ? curve(s.w) : null, pax: s.pax || null, p: s.p || T.p, we: s.we || null, note: s.note || '', src: s.src || null,
+        ext: s.ext ? { dir: s.ext[0], km: s.ext[1], v: EXT_DIR[s.ext[0]] || [0, 0], gate: !!s.gate, to: s.to || null } : null, rw: s.rw || null, noModel: !!s.noModel, tour: !!s.tour };   // rw：机场自己的跑道（格坐标，v2.2，用于模型选址）；tour：旅游景点（v3.0）
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
       if (s.lm) {
         const k = lms.findIndex(function (l) { return l.id === s.lm; });
         if (k < 0) return;
@@ -160,7 +177,11 @@
       out.push(f);
     });
     if (city) genDistrict(out, city);
+<<<<<<< HEAD
     D._fac = out; D._facSrc = D.facilities; D._facCity = city || null; D._facPV = pv;
+=======
+    D._fac = out; D._facSrc = D.facilities; D._facCity = city || null;
+>>>>>>> 7f726f40d018d114ecf24e4bd9cad92d65805431
     return out;
   };
   // 片区设施（v2.1 第二轮：重要设施集中在老城与天河，外围片区发展起来后没有设施需求）：真实地图的每个片区
