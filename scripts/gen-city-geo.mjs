@@ -66,6 +66,11 @@ const CFGS = {
     latMid: 26.135, title: '福州（鼓楼、台江、晋安、仓山、马尾、闽侯大学城与长乐国际机场）',
     rename: {},
   },
+  hk: {
+    cache: 'haikou', key: 'haikou', W: 200, H: 100, LON0: 110.130, LAT0: 20.150,
+    latMid: 20.040, title: '海口（主城四区、江东新区、新海港与美兰国际机场）',
+    rename: {},
+  },
 };
 const C = CFGS[which]; if (!C) throw Error('用法: node scripts/gen-city-geo.mjs sy|jn|tj|cq|cd|cc');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);
