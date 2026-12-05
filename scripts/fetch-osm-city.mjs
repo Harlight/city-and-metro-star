@@ -25,6 +25,7 @@ const CFGS = {
   sjz: { cache: 'shijiazhuang', LAT_S: 37.940, LAT_N: 38.200, LON_W: 114.280, LON_E: 114.780, latCuts: [37.940, 38.070, 38.200], lonCuts: [114.280, 114.530, 114.780] },
   ty: { cache: 'taiyuan', LAT_S: 37.720, LAT_N: 37.950, LON_W: 112.440, LON_E: 112.680, latCuts: [37.720, 37.835, 37.950], lonCuts: [112.440, 112.560, 112.680] },
   zz: { cache: 'zhengzhou', LAT_S: 34.550, LAT_N: 34.880, LON_W: 113.500, LON_E: 114.000, latCuts: [34.550, 34.715, 34.880], lonCuts: [113.500, 113.750, 114.000] },
+  hf: { cache: 'hefei', LAT_S: 31.660, LAT_N: 31.920, LON_W: 117.120, LON_E: 117.420, latCuts: [31.660, 31.790, 31.920], lonCuts: [117.120, 117.270, 117.420] },
 };
 const C = CFGS[which]; if (!C) throw Error('用法: node scripts/fetch-osm-city.mjs sy|jn|tj|cq|cd|cc|hr|xa');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);

@@ -91,6 +91,11 @@ const CFGS = {
     latMid: 34.715, title: '郑州（主城八区、郑东新区与龙子湖）',
     rename: {},
   },
+  hf: {
+    cache: 'hefei', key: 'hefei', W: 144, H: 144, LON0: 117.120, LAT0: 31.920,
+    latMid: 31.790, title: '合肥（主城四区、滨湖新区与三大开发区）',
+    rename: {},
+  },
 };
 const C = CFGS[which]; if (!C) throw Error('用法: node scripts/gen-city-geo.mjs sy|jn|tj|cq|cd|cc');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);

@@ -22826,6 +22826,7 @@ Object.assign(window.CM.I18N_EN, {
   "火车拉来的城市，从中山路跨过滹沱河": "A city built by the railway, reaching from Zhongshan Road across the Hutuo River",
   "两山夹一谷、2500 年晋阳的汾河线网": "A Fen River network for Jinyang, a 2,500-year-old city between two mountain ranges",
   "米字形高铁枢纽上的商都线网": "A Shang-capital network on the hub of the eight-pointed high-speed rail grid",
+  "大湖名城、创新高地的环湖线网": "A lakeside network for the City of the Great Lake and the Land of Innovation",
   "跨江主轴、湘江新区与山水洲城的线网": "A river-crossing network for the Xiang River new area, in a city of mountains and waters",
   "两江三岸、坡地与大桥之间的山城线网": "A mountain-city network between two rivers, slopes and bridges",
   "用取色器選擇任意顏色": "Pick any colour with the colour picker"
