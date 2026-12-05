@@ -2301,6 +2301,13 @@
   // 小区对的平均车速（时间、里程与直线距离之比）估一个值，存成负数，下一次汽车分配算到后换成实算值（见 iterate 的 merge）。
   // 已算出的小区对少于 3 个时不估，与从未算到时一样留 0（方式选择按直线距离估）。同一排列直接返回，不复制
   Model.prototype.alignSkims = function (P, od) {
+    const gen = this.alignSkimsGen(P, od);
+    let r = gen.next();
+    while (!r.done) r = gen.next();
+    return r.value;
+  };
+  // 分帧版：主线程求解时逐步 yield（v29 玩家反馈：月度结算卡顿），语义与同步版完全一致
+  Model.prototype.alignSkimsGen = function* (P, od) {
     const lay = od.skim;
     if (P.skimLay === lay && P.skimT && P.skimK && P.skimT.length === lay.n && P.skimK.length === lay.n) return lay;
     const T = new Float32Array(lay.n), K = new Float32Array(lay.n), old = P.skimLay, oT = P.skimT, oK = P.skimK;
@@ -2327,6 +2334,7 @@
           const b = d1[q], dd = U.dist(cx[a], cy[a], cx[b], cy[b]) * kmc;
           if (ok && dd > 0) { T[q] = -dd * rT; K[q] = -dd * rK; } else { T[q] = 0; K[q] = 0; }
         }
+        if ((a & 127) === 127) yield;
       }
     }
     P.skimT = T; P.skimK = K; P.skimLay = lay;
@@ -2375,7 +2383,7 @@
     const hasMetro = net && net.R > 0;
     if (hasMetro) { store = this.allocSkimStore(net, buf); yield* this.metroSkim(net, P, p, prm, store); store.D.fill(0); }
     // ---- 方式选择 ----
-    const lay = this.alignSkims(P, od);
+    const lay = yield* this.alignSkimsGen(P, od);
     if (!buf.carDem || buf.carDem.length !== lay.n) buf.carDem = new Float32Array(lay.n);
     if (!buf.hasCar || buf.hasCar.length !== Z) buf.hasCar = new Uint8Array(Z);
     const carDem = buf.carDem, hasCar = buf.hasCar;

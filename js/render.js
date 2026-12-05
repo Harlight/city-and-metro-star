@@ -1797,8 +1797,14 @@
     if (st === 'glass') { const pal = PAL[b[5]] || PAL[0]; base = pal[Math.floor(U.hash2(c, k, 4) * pal.length)]; }
     else { const P = st === 'old' ? (STYLE_PAL.old[rk] || STYLE_PAL.old.cn) : STYLE_PAL[st]; base = P[Math.floor(U.hash2(c, k, 4) * P.length)]; if (TH.night) base = nightCol(base); }
     const tall = b[4] > 40;
+    // 接地阴影：近景按高度投出；中远景（s<16）只画高层建筑的贴地小阴影——
+    // 玩家反馈远看高楼像「悬空」，给塔楼底部一个贴地的接触阴影即可落地（v29）
     if (s >= 16) {
       const so = CM.Settings.get('lighting') === false ? 0 : Math.min(1.0, h * 0.45);
+      const Cs = pj(C[0] + so, C[1] + so, 0), Bs = pj(B[0] + so, B[1] + so, 0);
+      fillPts(ctx, [Bb, Bs, Cs, Cb], TH.isoShadow);
+    } else if (tall && CM.Settings.get('lighting') !== false) {
+      const so = 0.18;
       const Cs = pj(C[0] + so, C[1] + so, 0), Bs = pj(B[0] + so, B[1] + so, 0);
       fillPts(ctx, [Bb, Bs, Cs, Cb], TH.isoShadow);
     }

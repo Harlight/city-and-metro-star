@@ -12,7 +12,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // 济南单独图（352 × 288 格，约 88 km × 72 km）：覆盖济南主城、长清、遥墙机场与章丘西部
 const CFGS = {
   sy: {
-    cache: 'sycity', key: 'shenyang', W: 288, H: 288, LON0: 122.995, LAT0: 42.180,
+    // v6（v29 玩家反馈：地图太大）：288×288 裁边到 216×224（54 × 56 km）。LON0/LAT0 相对 v5 精确移动 28/56 格
+    //（保留 latMid 使 KX 不变，格网内容随存档迁移整体平移 (-28,-56) 后与新底图逐格对齐），缓存仍读 sycity 旧分片。
+    cache: 'sycity', key: 'shenyang', W: 216, H: 224, LON0: 123.0794, LAT0: 42.0542,
     latMid: 41.855, title: '沈阳（沈阳市区、浑南、桃仙机场、沈北与棋盘山）',
     rename: { '开发大路': '开发大道' },
   },

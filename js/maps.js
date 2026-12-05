@@ -150,7 +150,9 @@
     const ZN = CFG.ZONE, from = spec.from;
     {
       const m = MAPS[p.meta.map || 'gz'], W = spec.newW || m.cfg.W, H = spec.newH || m.cfg.H, oW = spec.oldW, oH = spec.oldH, dx = spec.dx, dy = spec.dy;
-      if (dx < 0 || dy < 0 || dx + oW > W || dy + oH > H) throw new Error('新旧格网尺寸不匹配');
+      // v29 Star：支持「裁边」（dx / dy 为负，旧格网比新格网大，超出部分的内容与地形一并丢弃）与既有的扩图
+      if (dx + oW <= 0 || dy + oH <= 0 || dx >= W || dy >= H) throw new Error('新旧格网没有重叠');
+      const j0 = Math.max(0, -dy), j1 = Math.min(oH, H - dy), i0 = Math.max(0, -dx), i1 = Math.min(oW, W - dx);
       const C = p.city;
       // 逐格数据（前一步迁移留下的待生成标记一并平移）
       const keys = ['pop', 'jobs', 'bh', 'taken', 'lu', 'street', 'urbanYear'];
@@ -159,11 +161,11 @@
         const a = U.unpackTyped(C[k]);
         if (a.length !== oW * oH) throw new Error('城市数据尺寸与第 ' + from + ' 版地图不符');
         const b = new a.constructor(W * H);
-        for (let j = 0; j < oH; j++) b.set(a.subarray(j * oW, (j + 1) * oW), (j + dy) * W + dx);
+        for (let j = j0; j < j1; j++) b.set(a.subarray(j * oW + i0, j * oW + i1), (j + dy) * W + i0 + dx);
         C[k] = U.packTyped(b, C[k].t || (a instanceof Float32Array ? 'f32' : a instanceof Uint16Array ? 'u16' : 'u8'));
       }
       const fill = new Uint8Array(W * H).fill(1);
-      for (let j = 0; j < oH; j++) { if (prevFill && prevFill.length === oW * oH) fill.set(prevFill.subarray(j * oW, (j + 1) * oW), (j + dy) * W + dx); else fill.fill(0, (j + dy) * W + dx, (j + dy) * W + dx + oW); }
+      for (let j = j0; j < j1; j++) { if (prevFill && prevFill.length === oW * oH) fill.set(prevFill.subarray(j * oW + i0, j * oW + i1), (j + dy) * W + i0 + dx); else fill.fill(0, (j + dy) * W + i0 + dx, (j + dy) * W + i1 + dx); }
       C.fillNew = U.packTyped(fill, 'u8');
       if (!prevFill) {
         C.fillYear = p.clock.y;
@@ -193,22 +195,24 @@
       const ir = p.impactReport;
       if (ir) for (const k of ['stations', 'hot', 'roads', 'roadsWorse']) for (const o of ir[k] || []) if (o && typeof o.x === 'number' && typeof o.y === 'number') { o.x += dx; o.y += dy; }
       delete p.congRef;
-      // 考古调查按格号去重，发现的位置也跟随格网移动。
+      // 考古调查按格号去重，发现的位置也跟随格网移动；裁边后落在新格网之外的发现直接丢弃。
       if (p.digs) p.digs = Object.fromEntries(Object.entries(p.digs).map(function ([key, value]) {
         const cell = Number(key);
         return [((cell / oW | 0) + dy) * W + cell % oW + dx, value];
-      }));
+      }).filter(function ([cell]) { return cell >= 0 && cell < W * H; }));
       for (const find of p.finds || []) { find.x += dx; find.yy += dy; }
       // 片区编号
-      const oZW = oW / ZN, nZW = W / ZN, zmap = function (z) { return ((z / oZW) | 0) * nZW + (z % oZW) + dx / ZN + (dy / ZN) * nZW; };
+      const oZW = oW / ZN, nZW = W / ZN, zLim = nZW * (H / ZN), zmap = function (z) { const v = ((z / oZW) | 0) * nZW + (z % oZW) + dx / ZN + (dy / ZN) * nZW; return v >= 0 && v < zLim ? v : Math.max(0, Math.min(zLim - 1, v)); };
       const shiftCool = function (key) {
         return key.replace(/^at:(-?[\d.]+),(-?[\d.]+)$/, (s, x, y) => 'at:' + (+x + dx).toFixed(1) + ',' + (+y + dy).toFixed(1));
       };
       migrateZoneRefs(p, zmap, sh, shiftCool);
-      // 城市经济：载入后按新增范围调整统计口径（连续迁移时原范围随后续步骤平移）
-      if (p.macro) { const ar = p.macro.areaRebase; if (ar && ar.oldBox && from > from0) { ar.oldBox[0] += dx; ar.oldBox[1] += dy; } else p.macro.areaRebase = { from: from, oldBox: [dx, dy, oW, oH] }; }
+      // 城市经济：载入后按新增范围调整统计口径（连续迁移时原范围随后续步骤平移）；裁边没有新增范围，跳过
+      const cropping = dx < 0 || dy < 0 || oW > W || oH > H;
+      if (p.macro && !cropping) { const ar = p.macro.areaRebase; if (ar && ar.oldBox && from > from0) { ar.oldBox[0] += dx; ar.oldBox[1] += dy; } else p.macro.areaRebase = { from: from, oldBox: [dx, dy, oW, oH] }; }
+      if (p.macro && cropping) delete p.macro.areaRebase;
       const prevNote = p.mapUpgrade && from > from0 ? p.mapUpgrade.note : '';
-      p.mapUpgrade = { from: from0, to: m.mapVersion, at: [p.clock.y, p.clock.m, p.clock.d], note: (prevNote ? prevNote + '；' : '') + (spec.note || '') };
+      p.mapUpgrade = { from: from0, to: m.mapVersion, at: [p.clock.y, p.clock.m, p.clock.d], note: (prevNote ? prevNote + '；' : '') + (spec.note || ''), crop: cropping };
     }
   }
 

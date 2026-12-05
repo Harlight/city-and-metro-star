@@ -1474,6 +1474,9 @@
         } else if (mu.displayOnly) {
           g.logEvent({ tag: '版本', title: '地图展示更新', desc: mu.note });
           g.upgradeNote = s.__backupFailed ? '地图展示已更新；升级前备份未能建立，不会自动保存，原存档保持不变' : '地图展示已更新，原有线网与经营进度保留；升级前的存档已单独备份';
+        } else if (mu.crop) {
+          g.logEvent({ tag: '版本', title: '地图范围更新（第 ' + mu.from + ' 版 → 第 ' + mu.to + ' 版）', desc: (mu.note ? mu.note + '。' : '') + '地图裁边到市区范围，原有车站、线路、资金、债务、任务与历史记录全部保留；落到图外的线路端点需要重新接入。' });
+          g.upgradeNote = s.__backupFailed ? '地图已裁边更新，升级前备份未能建立，原存档保持不变' : '地图已更新到新的市区范围：原有建设与经营进度全部保留（升级前的原存档已另存为「升级前备份」）';
         } else {
         g.logEvent({ tag: '版本', title: '地图范围扩展（第 ' + mu.from + ' 版 → 第 ' + mu.to + ' 版）', desc: (mu.note ? mu.note + '。' : '') + '新增范围按 ' + g.clock.y + ' 年的城市状态生成，原有车站、线路、资金、债务、任务与历史记录全部保留；城市经济按新范围调整统计口径。' });
         g.upgradeNote = s.__backupFailed ? '存档已在内存中升级到新的地图范围；升级前备份未能建立（' + s.__backupFailed + '），不会自动保存，原存档保持不变' :

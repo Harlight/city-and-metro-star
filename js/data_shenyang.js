@@ -71,10 +71,10 @@
       { id: 'qipanshan', name: '棋盘山风景区', scenic: true, open: null, relief: 420, poly: poly([[41.975, 123.545], [41.985, 123.720], [41.865, 123.720], [41.86, 123.60]]), note: '沈阳东北部的棋盘山丘陵与秀湖（棋盘山水库），山林与库区不开发，地铁可地下穿越' },
       { id: 'taoxian', name: '桃仙机场', poly: poly([[41.652, 123.460], [41.652, 123.512], [41.628, 123.512], [41.628, 123.460]]), open: null, hub: true, lockNote: '民用机场照常运营，范围内可以设站接驳，跑道范围内不能设站', note: '沈阳桃仙国际机场：航站楼一带可以设站接驳，跑道范围内不能设站' },
     ],
-    defaultRegion: { id: 'outer', name: '沈阳近郊（抚顺、铁岭方向）', open: 2010, plan: 'res' },
+    defaultRegion: { id: 'outer', name: '沈阳近郊（铁岭、抚顺方向）', open: 2010, plan: 'res' },
     plans: CM.DATA.plans,
     centers: [
-      at(41.7980, 123.3860, { pop: 26000, jobs: 48000, r: 1.1 }),   // 太原街
+      at(41.7940, 123.3970, { pop: 26000, jobs: 48000, r: 1.1 }),   // 太原街（按 OSM 太原街步行街实际位置校正，原坐标偏西约 1 km）
       at(41.8014, 123.4550, { pop: 28000, jobs: 42000, r: 1.1 }),   // 中街
       at(41.8035, 123.4315, { pop: 22000, jobs: 36000, r: 1.0 }),   // 人民广场（市府）
       at(41.8161, 123.4287, { pop: 16000, jobs: 26000, r: 0.9 }),   // 沈阳北站
@@ -102,14 +102,14 @@
     bridgeYears: { '浑河大桥': 2001, '长青桥': 2003, '富民桥': 2004, '浑河通行桥': 2008 }, bridgeDefaultYear: 2000,
     simRoads: [],
     landmarks: [
-      Object.assign(at(41.7996, 123.4520), { id: 'sy_gugong', name: '沈阳故宫', w: 320, d: 260, year: 1636, kind: 'palace', h: 25, noStationName: true }),
+      Object.assign(at(41.7962, 123.4496), { id: 'sy_gugong', name: '沈阳故宫', w: 320, d: 260, year: 1636, kind: 'palace', h: 25, noStationName: true }),
       Object.assign(at(41.8380, 123.4260), { id: 'sy_beiling', name: '北陵公园', w: 1200, d: 1000, year: 1927, kind: 'temple' }),
       Object.assign(at(41.8110, 123.4480), { id: 'sy_9_18', name: '九一八历史博物馆', w: 180, d: 120, year: 1997, kind: 'museum', h: 30 }),
       Object.assign(at(41.7924, 123.3879), { id: 'sy_station', name: '沈阳站', w: 350, d: 180, year: 1910, kind: 'rail', h: 40 }),
       Object.assign(at(41.8161, 123.4287), { id: 'sy_north', name: '沈阳北站', w: 380, d: 220, year: 1990, kind: 'rail', h: 45 }),
       Object.assign(at(41.8035, 123.4315), { id: 'sy_cityhall', name: '人民广场', w: 240, d: 180, year: 1996, kind: 'hall', h: 60 }),
       Object.assign(at(41.7540, 123.4480), { id: 'sy_olympic', name: '奥体中心', w: 520, d: 480, year: 2007, kind: 'stadium', h: 60 }),
-      Object.assign(at(41.8180, 123.4240), { id: 'sy_tvtower', name: '沈阳电视塔', w: 60, d: 60, year: 1985, kind: 'tvtower', h: 305 }),
+      Object.assign(at(41.7804, 123.4280), { id: 'sy_tvtower', name: '辽宁广播电视塔', w: 60, d: 60, year: 1985, kind: 'tvtower', h: 305 }),
       Object.assign(at(41.8170, 123.4030), { id: 'sy_neu', name: '东北大学', w: 900, d: 700, year: 1923, kind: 'campus' }),
       Object.assign(at(41.8520, 123.4550), { id: 'sy_uni_town', name: '沈北大学城', w: 1200, d: 900, year: 2006, kind: 'campus' }),
       Object.assign(at(41.7810, 123.4380), { id: 'sy_liao_museum', name: '辽宁省博物馆', w: 420, d: 300, year: 2015, kind: 'museum', h: 35 }),
@@ -122,7 +122,8 @@
       { id: 'sy_station_f', n: '沈阳站', t: 'rail', lm: 'sy_station', pax: [[2000, 3.2], [2012, 5.5], [2020, 6.2], [2030, 7]] },
       { id: 'sy_north_f', n: '沈阳北站', t: 'rail', lm: 'sy_north', pax: [[2000, 2.6], [2012, 5], [2020, 6], [2030, 6.8]] },
       { id: 'sy_taoxian', n: '桃仙机场', t: 'air', at: ll(41.6393, 123.4828), pax: [[2000, 0.5], [2005, 0.9], [2010, 1.6], [2015, 2.4], [2020, 2.8], [2030, 3.6]] },
-      { id: 'sy_taiyuan', n: '太原街商圈', t: 'shop', at: ll(41.7980, 123.3860), w: [[2000, 0.055], [2015, 0.065]] },
+      { id: 'sy_taiyuan', n: '太原街商圈', t: 'shop', at: ll(41.7940, 123.3970), w: [[2000, 0.055], [2015, 0.065]] },
+      { id: 'sy_nanshichang', n: '南市场商圈', t: 'shop', at: ll(41.7870, 123.4138), w: [[2000, 0.02], [2015, 0.03]] },
       { id: 'sy_zhongjie', n: '中街商圈', t: 'shop', at: ll(41.8014, 123.4550), w: [[2000, 0.055], [2015, 0.07]] },
       { id: 'sy_wuai_f', n: '五爱市场', t: 'shop', lm: 'sy_wuai', w: 0.025 },
       { id: 'sy_tiexi', n: '铁西商圈', t: 'shop', at: ll(41.8060, 123.3540), w: [[2000, 0.02], [2015, 0.035]] },
@@ -191,7 +192,14 @@
     id: 'shenyang', name: '沈阳', title: '沈阳 · 2010', sub: '真实地理 · 2010 年起 · 人民币 · 从沈阳老城到浑南新城',
     desc: '2010 年的沈阳：地铁 1 号线刚刚通车，中街与太原街仍是老中心，铁西正从工业区转型。向东是棋盘山与清福陵的山林，向南过了浑河是浑南新城与桃仙机场——用一张覆盖市区的线网把老城与新城串起来。',
     facts: [['范围', '约 72 km × 72 km'], ['起始', '2010 年'], ['人口', '约 800 万'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 5,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 6,
+    // 第 6 版（v29 玩家反馈：地图太大、月度结算卡顿）：从 288 × 288（72 km 见方）裁边到 216 × 224（54 × 56 km），
+    // 西缘东移到于洪以西 8 km、北缘南移到沈北大学城以北、东缘收到棋盘山以东（抚顺方向出图）、南缘收到苏家屯以南。
+    // 投影原点按旧 KX 精确移动 28 / 56 格，旧存档内容整体平移 (-28, -56) 后与新底图对齐（见 maps.js extentMigration 裁边迁移）。
+    extent: [{ from: 5, dx: -28, dy: -56, oldW: 288, oldH: 288, newW: 216, newH: 224,
+      note: '地图裁边到沈阳市区：西起于洪以西、北到沈北新区北缘、东到棋盘山、南到苏家屯与桃仙机场',
+      oldRegionIds: ['heping', 'shenhe', 'huanggu', 'tiexi', 'dadong', 'yuhong', 'hunnan', 'sujiatun', 'shenbei', 'dongling', 'qipanshan', 'taoxian', 'outer'],
+      oldLandmarkIds: ['sy_gugong', 'sy_beiling', 'sy_9_18', 'sy_station', 'sy_north', 'sy_cityhall', 'sy_olympic', 'sy_tvtower', 'sy_neu', 'sy_uni_town', 'sy_liao_museum', 'sy_wuai', 'sy_fuling', 'sy_hanglung', 'sy_mao'] }],
     retiredNote: '不支持该地图：旧版「辽宁」全省图（v4 及更早）已重构为「沈阳」城市图（v5），范围与格网完全不同，旧存档无法迁移，请用新地图重新开局。',
     scenario: 'shenyang-2010',
     region: '中国内地', tagline: '从老工业城到浑南新城、跨河发展的市中心线网', difficulty: 2, tags: ['无地铁开局', '跨河', '新区成长', '机场接驳'],
@@ -201,8 +209,8 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 288, H: 288, ZONE: 4, START: { y: 2010, m: 1, d: 1, minute: 360 },
-      // ZONE=4（交通小区 1 km）：288 × 288 格（约 72 km 见方）的城市幅面，交通小区 72 × 72 = 5184 个，与省级图的求解量同一量级。
+      W: 216, H: 224, ZONE: 4, START: { y: 2010, m: 1, d: 1, minute: 360 },
+      // ZONE=4（交通小区 1 km）：216 × 224 格（54 × 56 km）的市区幅面，交通小区 54 × 56 = 3024 个，比 72 km 见方的旧版少约四成，月度结算与求解显著变轻。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2000, 6.9e6], [2005, 7.3e6], [2010, 7.9e6], [2015, 8.3e6], [2020, 9.1e6], [2030, 9.4e6], [2050, 9.3e6], [2300, 9.0e6]], histEnd: 2020, jobsRatio: [[2000, 0.46], [2005, 0.49], [2010, 0.52], [2015, 0.55], [2020, 0.57], [2040, 0.6]] }),
       money: { code: 'CNY', unit: '元', wan: '万元', yi: '亿元', sym: '¥' },
@@ -235,6 +243,6 @@
         ],
       },
     },
-    cam: { cx: 148, cy: 166, zoom: 15 },
+    cam: { cx: 113, cy: 112, zoom: 15 },
   });
 })(window.CM);

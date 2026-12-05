@@ -27,15 +27,16 @@ for(const [id,m]of Object.entries(C.MAPS)){
   assert.deepEqual(Array.from(p.netGone.segments.gone.pts[0]),[3.5+dx,4.5+dy]);assert.equal(JSON.stringify(p.netGone.segments.gone.lh),'[[1985,3,"l0"]]');
   assert.equal(p.meta.mapVersion,m.mapVersion);assert.equal(p.city.pop.n,m.cfg.W*m.cfg.H);assert.equal(JSON.stringify(payload),body,'Parsing must not alter original input');
   const actual=C.U.unpackTyped(p.city.pop),fill=C.U.unpackTyped(p.city.fillNew);let newCells=0;
+  const cov=(Math.min(m.cfg.W,dx+e.oldW)-Math.max(0,dx))*(Math.min(m.cfg.H,dy+e.oldH)-Math.max(0,dy));
   for(let y=0;y<m.cfg.H;y++)for(let x=0;x<m.cfg.W;x++){
    const k=y*m.cfg.W+x,inside=x>=dx&&x<dx+e.oldW&&y>=dy&&y<dy+e.oldH;
    assert.equal(fill[k],inside?0:1);if(inside)assert.equal(actual[k],old[(y-dy)*e.oldW+x-dx]);else newCells++;
   }
-  assert.equal(newCells,m.cfg.W*m.cfg.H-n);assert.equal(p.net.stations.s1.x,2.5+dx);assert.equal(p.net.stations.s1.y,3.5+dy);
+  assert.equal(newCells,m.cfg.W*m.cfg.H-cov);assert.equal(p.net.stations.s1.x,2.5+dx);assert.equal(p.net.stations.s1.y,3.5+dy);
   assert.deepEqual(Array.from(p.net.stations.s1.site),[2.5+dx,3.5+dy],'Paid site must move with its station');
   assert.equal(p.net.stations.s1.name,'Custom name');assert.equal(p.net.stations.s1.angle,30);
   assert.deepEqual(Array.from(p.net.segments.g1.pts[0]),[4.5+dx,5.5+dy]);
-  const z=1+dx/4+dy/4*(m.cfg.W/4);assert.equal(p.tasks.active[0].zone,z);assert.equal(p.tasks.active[0].coolKey,'cong:'+z);assert.equal(p.tasks.cool['cov:'+z],20);
+  const zRaw=1+dx/4+dy/4*(m.cfg.W/4),zLim=m.cfg.W*m.cfg.H/4,z=Math.max(0,Math.min(zLim-1,zRaw));assert.equal(p.tasks.active[0].zone,z);assert.equal(p.tasks.active[0].coolKey,'cong:'+z);assert.equal(p.tasks.cool['cov:'+z],20);
   assert.equal(p.city.fillT,m.cfg.START.y+1/12);
   assert.equal(p.tasks.offers[0].parts[0].zone,z);
   assert.equal(p.tasks.offers[0].parts[0].anchors[0].y,9+dy);
@@ -45,11 +46,14 @@ for(const [id,m]of Object.entries(C.MAPS)){
   assert.equal(p.folks.list[0].kid.school.z,z);
   assert.equal(p.folks.list[0].kid.school.y,4+dy);
   assert.equal(p.impactReport.hot[0].x,7+dx);assert.equal(p.impactReport.hot[0].y,8+dy);assert.equal(p.congRef,undefined);
-  assert.equal(p.digs[(2+dy)*m.cfg.W+1+dx],1);
+  {const r2=2+dy,c2=1+dx,e2=Object.entries(p.digs);
+   if(r2>=0&&r2<m.cfg.H&&c2>=0&&c2<m.cfg.W){assert.deepEqual(e2,[[String(r2*m.cfg.W+c2),1]]);}
+   else assert.deepEqual(e2,[]);}
   assert.equal(p.finds[0].x,1.5+dx);assert.equal(p.finds[0].yy,2.5+dy);assert.equal(p.finds[0].y,1990);
   assert.equal(p.tasks.active[0].anchors[0].x,8+dx);assert.equal(p.tasks.active[0].anchors[0].y,9+dy);
   assert.equal(JSON.stringify(p.econ),JSON.stringify(payload.econ));assert.equal(p.mapUpgrade.displayOnly||false,false);assert.equal(p.city.regionIds.length,e.oldRegionIds.length);
-  assert.deepEqual(Array.from(p.macro.areaRebase.oldBox),[dx,dy,e.oldW,e.oldH]);
+  const cropping=dx<0||dy<0||e.oldW>m.cfg.W||e.oldH>m.cfg.H;
+  if(cropping)assert.equal(p.macro.areaRebase,undefined);else assert.deepEqual(Array.from(p.macro.areaRebase.oldBox),[dx,dy,e.oldW,e.oldH]);
   const broken=JSON.parse(body);broken.city.pop.n--;broken.city.pop.b='';assert.throws(()=>m.migrate(broken,from));
   const future=JSON.parse(body);future.meta.mapVersion=m.mapVersion+1;const fb=JSON.stringify(future);assert.throws(()=>C.Save.parseEnvelope(JSON.stringify({format:C.CFG.SAVE_FORMAT,version:2,body:fb,checksum:C.U.fnv(fb)})));
   if(id==='gz'){const legacy=JSON.parse(body);delete legacy.meta.map;m.migrate(legacy,from);assert.equal(legacy.city.pop.n,m.cfg.W*m.cfg.H);}
@@ -67,7 +71,7 @@ for(const [id,m]of Object.entries(C.MAPS)){
    }
   }
   const pending=JSON.parse(body),mask=new Uint8Array(n);mask[0]=1;pending.city.fillNew=C.U.packTyped(mask,'u8');pending.city.fillYear=1998;m.migrate(pending,from);
-  assert.equal(C.U.unpackTyped(pending.city.fillNew)[dy*m.cfg.W+dx],1,'Chained migration must retain pending generated cells');assert.equal(pending.city.fillYear,1998);
+  if(0>=-dy&&0>=-dx)assert.equal(C.U.unpackTyped(pending.city.fillNew)[dy*m.cfg.W+dx],1,'Chained migration must retain pending generated cells');assert.equal(pending.city.fillYear,1998);
   console.log('PASS migration',id,'v'+from+' -> v'+m.mapVersion,e.oldW+'x'+e.oldH,'->',m.cfg.W+'x'+m.cfg.H);
  }
 }

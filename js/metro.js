@@ -1199,7 +1199,11 @@
   // 高速公路名不做默认站名（玩家反馈）；其余沿用站名黑名单。
   // 环路/环线/辅路/快速路/匝道也不做（玩家反馈：四环路）；「XX街道」剥后缀的残词（兴顺/皇城…）
   // 在地名来源处直接跳过，见 ADMIN_PLACE。
-  const badAutoName = function (n) { return !n || DIGIT_STATION.test(n) || DIGIT_ROAD.test(n) || /换乘/.test(n) || /(东南|东北|西北|西南)$/.test(n) || /市$/.test(n) || /区$/.test(n) || /新区/.test(n) || /外围/.test(n) || /市外/.test(n) || /街道$/.test(n) || /火车站$/.test(n) || /新站/.test(n) || /高速/.test(n) || /环路$|环线$|辅路$|快速路$|匝道$/.test(n) || riverNames().has(n); };
+  // 玩家反馈（v29）：「沈阳西」「于洪东」「大成」这类铁路货运/支线小站名与「城市名＋方位」拼出来的站名
+  // 一律不做默认站名。FREIGHT_YARD 为各图 OSM 抓到的货运/支线车站名（裕国的旧名就是「沈阳西」）；
+  // 方位后缀生成（xx东/xx西/于洪东式）已在 realNameFallback / suggestName 中整体移除。
+  const FREIGHT_YARD = new Set(['大成', '裕国', '沈阳西', '于洪', '马三家', '三台', '文官屯', '田义屯', '辉山', '歪头山', '旧站', '车库', '机修', '水泥厂', '矿务局', '滴台', '建昌']);
+  const badAutoName = function (n) { return !n || DIGIT_STATION.test(n) || DIGIT_ROAD.test(n) || /换乘/.test(n) || /(东南|东北|西北|西南)$/.test(n) || /市$/.test(n) || /区$/.test(n) || /新区/.test(n) || /外围/.test(n) || /市外/.test(n) || /街道$/.test(n) || /火车站$/.test(n) || /新站/.test(n) || /高速/.test(n) || /环路$|环线$|辅路$|快速路$|匝道$/.test(n) || FREIGHT_YARD.has(n) || riverNames().has(n); };
   // 行政区划地名（街道/社区/居委会/村委会）：stationLabel 剥掉后缀会变成「兴顺」「皇城」这类残词，
   // 不作为默认站名候选（玩家反馈出现过黄河/兴顺/昆明湖/津桥/皇城/笃工/霁虹/明廉/民主/解放…）
   const ADMIN_PLACE = /街道办事处$|街道$|社区$|居委会$|村委会$/;
@@ -1301,23 +1305,16 @@
     return shortBest ? shortBest.n : best.n;
   };
   // 实名兜底（玩家反馈：不要「新站」「市外」这类占位名）：650 m 内无合格道路时，
-  // 从全部地名与道路里取最近的真实名字；名字被占用则加方向后缀（东/南/东北…）保证唯一。
+  // 从全部地名与道路里取最近的真实名字；名字被占用或与已有站名互为包含/简称时落到下一个候选
+  // （v29 玩家反馈：不再生成「于洪东」「沈阳西」这类「地名＋方位」拼名）。
   M.realNameFallback = function (x, y, city, used) {
     const usedNames = used || new Set();
-    const dirs = function (px, py) {
-      const dx = x - px, dy = y - py, out = [];
-      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
-        if (dy < -0.5) out.push('北'); else if (dy > 0.5) out.push('南');
-        if (dx > 0.5) out.push('东'); else if (dx < -0.5) out.push('西');
-      }
-      return out;
-    };
     const cands = [];
     if (D.places && D.places.length) {
       D.places.map(function (p) { return { n: ADMIN_PLACE.test(p[0]) ? null : M.cleanStationCandidate(p[0]), d: U.dist(x, y, p[1], p[2]), px: p[1], py: p[2] }; })
         .filter(function (c) { return c.n && !badAutoName(c.n); })
         .sort(function (a, b) { return a.d - b.d; })
-        .slice(0, 3).forEach(function (c) { cands.push(c); });
+        .forEach(function (c) { cands.push(c); });
     }
     const r = city && city.roadNear ? city.roadNear(x, y, 999, function (gr) {
       const n = cleanNameText(gr.name);
@@ -1331,11 +1328,7 @@
       for (const u of usedNames) if (nameDup(nm, u)) return false;
       return true;
     };
-    for (const c of cands) {
-      if (freeOfDup(c.n)) return c.n;
-      for (const s of dirs(c.px, c.py)) { const nm = c.n + s; if (freeOfDup(nm)) return nm; }
-    }
-    for (const c of cands) for (const s of ['东', '西', '南', '北', '东南', '东北', '西南', '西北', '口']) { const nm = c.n + s; if (freeOfDup(nm)) return nm; }
+    for (const c of cands) if (freeOfDup(c.n)) return c.n;
     return cands.length ? cands[0].n + '口' : '无名站';
   };
   M.fixStationName = function (raw, x, y, city, used) {
@@ -1381,16 +1374,6 @@
     for (const c of cands) {
       if (c.d > 3.2) break;
       if (freeOfDup(c.n)) return c.n;
-    }
-    const c0 = cands.find(function (c) { return !!c.n; });
-    if (c0 && c0.d < 7) {
-      const n0 = M.cleanStationCandidate(c0.n);
-      if (n0 && !/站$/.test(n0)) {
-        const dx = x - c0.x, dy = y - c0.y;
-        const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '东' : '西') : (dy > 0 ? '南' : '北');
-        const nm = n0 + dir;
-        if (freeOfDup(nm)) return nm;
-      }
     }
     const road = M.roadStationName(x, y, city, used);
     if (road) return road;
