@@ -76,6 +76,11 @@ const CFGS = {
     latMid: 26.550, title: '贵阳（主城六区、贵安新区与龙洞堡国际机场）',
     rename: {},
   },
+  sjz: {
+    cache: 'shijiazhuang', key: 'shijiazhuang', W: 176, H: 116, LON0: 114.280, LAT0: 38.200,
+    latMid: 38.070, title: '石家庄（主城四区、高新区、正定、鹿泉与藁城西）',
+    rename: {},
+  },
 };
 const C = CFGS[which]; if (!C) throw Error('用法: node scripts/gen-city-geo.mjs sy|jn|tj|cq|cd|cc');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);
