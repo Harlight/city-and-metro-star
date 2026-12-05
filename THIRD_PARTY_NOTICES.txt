@@ -21,8 +21,8 @@ following added in the Star Community Edition: js/geo_shenyang.js
 js/geo_chongqing.js (Chongqing), js/geo_chengdu.js (Chengdu),
 js/geo_changchun.js (Changchun), js/geo_harbin.js (Harbin),
 js/geo_xian.js (Xi'an), js/geo_kunming.js (Kunming),
-js/geo_changsha.js (Changsha), js/geo_fuzhou.js (Fuzhou) and
-js/geo_haikou.js (Haikou)
+js/geo_changsha.js (Changsha), js/geo_fuzhou.js (Fuzhou),
+js/geo_haikou.js (Haikou) and js/geo_guiyang.js (Guiyang)
 contain preprocessed
 OpenStreetMap geographic data, including waterways, roads, railways, green
 areas, boundaries and place names.

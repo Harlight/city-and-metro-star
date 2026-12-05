@@ -22822,6 +22822,7 @@ Object.assign(window.CM.I18N_EN, {
   "中轴线、曲江文旅与高新区共织的地铁线网": "A metro network weaving the central axis, Qujiang culture belt and the high-tech zone",
   "机场转场、呈贡新城与滇池北岸的春城线网": "A Spring City network for the airport move, Chenggong new town and the Dianchi north shore",
   "椰城老街、江东新区与两港联动的海岛线网": "An island-city network for the old arcade streets, Jiangdong New Area and both hubs",
+  "两山夹一城、大数据与贵安新区的林城线网": "A forest-city network between mountains, for big data and the Gui’an New Area",
   "跨江主轴、湘江新区与山水洲城的线网": "A river-crossing network for the Xiang River new area, in a city of mountains and waters",
   "两江三岸、坡地与大桥之间的山城线网": "A mountain-city network between two rivers, slopes and bridges",
   "用取色器選擇任意顏色": "Pick any colour with the colour picker"

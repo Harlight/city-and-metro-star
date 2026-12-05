@@ -71,6 +71,11 @@ const CFGS = {
     latMid: 20.040, title: '海口（主城四区、江东新区、新海港与美兰国际机场）',
     rename: {},
   },
+  gy: {
+    cache: 'guiyang', key: 'guiyang', W: 176, H: 160, LON0: 106.560, LAT0: 26.730,
+    latMid: 26.550, title: '贵阳（主城六区、贵安新区与龙洞堡国际机场）',
+    rename: {},
+  },
 };
 const C = CFGS[which]; if (!C) throw Error('用法: node scripts/gen-city-geo.mjs sy|jn|tj|cq|cd|cc');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);
