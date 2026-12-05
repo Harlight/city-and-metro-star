@@ -93,6 +93,8 @@
     bridgeYears: { '迎泽大桥': 1954, '漪汾桥': 1992, '长风桥': 2001, '南中环桥': 2009, '祥云桥': 2012, '汾河桥群': 1995 }, bridgeDefaultYear: 1995,
     simRoads: [],
     landmarks: [
+      Object.assign(at(37.875, 112.545), { id: 'taiyuan_tw0', name: '信达国际金融中心', w: 78, d: 78, year: 2019, kind: 'skyscraper', h: 266, style: 'east' }),
+      Object.assign(at(37.7924, 112.5598), { id: 'taiyuan_tw1', name: '山西国际金融中心', w: 72, d: 72, year: 2018, kind: 'skyscraper', h: 220, style: 'west' }),
       Object.assign(at(37.8580, 112.5660), { id: 'ty_wyg', name: '五一广场', w: 260, d: 200, year: 1951, kind: 'mall' }),
       Object.assign(at(37.8660, 112.5640), { id: 'ty_lx', name: '柳巷·钟楼街', w: 380, d: 240, year: 1900, kind: 'mall', h: 40 }),
       Object.assign(at(37.8680, 112.5800), { id: 'ty_station', name: '太原站', w: 400, d: 200, year: 1907, kind: 'rail', h: 25 }),
@@ -182,7 +184,7 @@
     scenario: 'taiyuan-2020',
     region: '中国内地', tagline: '两山夹一谷、2500 年晋阳的汾河线网', difficulty: 1, tags: ['河谷城市', '全自动运行', '晋阳文旅', '龙城'],
     intro: '2020 年的太原正站在轨道时代的起点：2 号线刚通车，全国首条 FAO 全自动运行线路；迎泽大街即将下穿太原站，太原古县城正要出圈。东西两山夹着汾河谷地——用一条条线路，把龙城串成网，再跨过河去，一路修到晋祠的山脚下。',
-    features: [['water', '汾河与两山夹谷', '东西两山夹着汾河谷地，跨河通道有限，河谷布线是首选'], ['building', '长风—龙城大街新区', '城市重心南移，长风商务区与龙城大街沿线按年份快速成长'], ['train', '太原南站', '大西高铁枢纽（2014 年启用），列车不参与模拟，只产生市内接驳客流'], ['plane', '武宿国际机场', '航站楼一带可以设站接驳，跑道范围内不能设站'], ['flag', '晋阳文旅', '太原古县城与晋祠持续带来文旅客流高峰']],
+    features: [['water', '汾河与两山夹谷', '东山、西山夹着汾河谷地，跨河桥有限，线网只能沿河谷南北铺开'], ['building', '长风—龙城大街', '城市重心南移，长风商务区与龙城大街沿线从汾河滩地长成新中心'], ['train', '太原南站', '大西高铁枢纽（2014），城南的对外门户，接驳与换乘客流集中'], ['plane', '武宿国际机场', '东南近郊的空港，航站楼适合接驳，跑道范围内不能设站'], ['flag', '晋阳文旅', '晋祠与太原古县城在城西南，节假日文旅客流突出']],
     highlights: [[2020, '地铁 2 号线通车（FAO 全自动运行）'], [2021, '迎泽大街下穿太原站、古县城开城'], [2024, '2 号线跨年客流创纪录'], [2025, '1 号线通车、换乘时代'], [2028, '二期规划推进（模拟）'], [2030, '进入模拟发展阶段']],
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
@@ -202,7 +204,7 @@
       }),
       ops: Object.assign({}, CM.CFG.ops, { carKmCost: 0.0012, stationDaily: { S: 2.0, M: 3.5, L: 6.0 } }),
       road: Object.assign({}, CM.CFG.road, { capGrowth: [[2000, 1.25], [2010, 1.32], [2020, 1.4], [2040, 1.5]] }),
-      fareDefault: { mode: 'distance', base: 2, per: 1, km: 6, min: 2, max: 6 }, fareRange: { min: 0, max: 10, step: 0.1, scale: true },
+      fareDefault: { mode: 'flat', flat: 2 }, fareRange: { min: 0, max: 10, step: 0.1, scale: true },
       economy: Object.assign({}, CM.CFG.economy, { startFunds: 280000, grantBase: [[2000, 16000], [2005, 24000], [2010, 40000], [2015, 60000], [2020, 86000], [2050, 130000]], debtLimit: -200000, rewardScale: 1.2 }),
       macro: {
         area: '太原市主城区', region: '中国内地',

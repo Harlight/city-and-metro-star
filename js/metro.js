@@ -1174,6 +1174,9 @@
   // 地名都取不到时按最近的街 / 路名命名。修订记在线网，旧档加载时一次性规范化。
   const NAME_INVISIBLE = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
   const DIGIT_STATION = /\d+站$/;
+  // 数字+道路名不做默认站名（玩家反馈：出现「233 乡道」「677 国道」这类站名）。
+  // 只拦「数字+道路通名」，不误伤「中山路」这类正常路名；全角的「二三道街」等汉字数字不受影响。
+  const DIGIT_ROAD = /\d+\s*号?\s*(乡道|国道|省道|县道|村道|镇道|乡路|公路|道路|大道|大街|街|路|道|巷|胡同)(?:$|[（(])/;
   // 自动命名黑名单（玩家反馈）：不用「xx市」「xx区」这类行政区名、不含「新区」、不用「外围」一带的区域兜底名、
   // 不用「xx街道」（与「xx街」重复烦琐）、不用编号站名。真实存在的居民点 / 道路 / 特色建筑照常用。
   // 河流/海域名集合（玩家反馈：河流名不做默认站名）：惰性从 geo 水系收集一次
@@ -1196,24 +1199,30 @@
   // 高速公路名不做默认站名（玩家反馈）；其余沿用站名黑名单。
   // 环路/环线/辅路/快速路/匝道也不做（玩家反馈：四环路）；「XX街道」剥后缀的残词（兴顺/皇城…）
   // 在地名来源处直接跳过，见 ADMIN_PLACE。
-  const badAutoName = function (n) { return !n || DIGIT_STATION.test(n) || /市$/.test(n) || /区$/.test(n) || /新区/.test(n) || /外围/.test(n) || /市外/.test(n) || /街道$/.test(n) || /火车站$/.test(n) || /新站/.test(n) || /高速/.test(n) || /环路$|环线$|辅路$|快速路$|匝道$/.test(n) || riverNames().has(n); };
+  const badAutoName = function (n) { return !n || DIGIT_STATION.test(n) || DIGIT_ROAD.test(n) || /换乘/.test(n) || /市$/.test(n) || /区$/.test(n) || /新区/.test(n) || /外围/.test(n) || /市外/.test(n) || /街道$/.test(n) || /火车站$/.test(n) || /新站/.test(n) || /高速/.test(n) || /环路$|环线$|辅路$|快速路$|匝道$/.test(n) || riverNames().has(n); };
   // 行政区划地名（街道/社区/居委会/村委会）：stationLabel 剥掉后缀会变成「兴顺」「皇城」这类残词，
   // 不作为默认站名候选（玩家反馈出现过黄河/兴顺/昆明湖/津桥/皇城/笃工/霁虹/明廉/民主/解放…）
   const ADMIN_PLACE = /街道办事处$|街道$|社区$|居委会$|村委会$/;
   const cleanNameText = function (raw) { return String(raw == null ? '' : raw).replace(NAME_INVISIBLE, '').replace(/\s+/g, ' ').trim(); };
   let railBaseCache = null;
+  // 火车站短名集合：以方位（南/北/东/西/东南…）结尾的铁路车站常被 OSM 写成「广州南」「成都东」而不带「站」字。
+  // 只认铁路地标/设施与带「站/火车站」的 place，避免把普通地名「城西」「河东」误加「站」。
+  const DIR_END = /(南|北|东|西|东南|东北|西南|西北)$/;
   const railBases = function () {
     if (railBaseCache && railBaseCache.map === CM.mapId) return railBaseCache.set;
     const set = new Set();
-    const add = function (raw) {
+    const add = function (raw, allowDir) {
       let s = cleanNameText(raw).replace(/（[^（）]*）$/, '');
-      if (!/(火车站|站)$/.test(s)) return;
-      s = s.replace(/火车站$/, '站').replace(/站$/, '');
-      if (s) set.add(s);
+      if (/(火车站|站)$/.test(s)) {
+        s = s.replace(/火车站$/, '站').replace(/站$/, '');
+        if (s) set.add(s);
+      } else if (allowDir && DIR_END.test(s) && s.length >= 3 && !badAutoName(s)) {
+        set.add(s);   // 「广州南」「石家庄北」等无「站」字的铁路站短名
+      }
     };
-    for (const p of D.places || []) add(p[0]);
-    for (const lm of D.landmarks || []) if (lm.kind === 'rail') add(lm.name);
-    for (const f of D.facilities || []) if (f.t === 'rail') add(f.name || f.n);
+    for (const p of D.places || []) add(p[0], /(火车站|站)$/.test(cleanNameText(p[0])));
+    for (const lm of D.landmarks || []) if (lm.kind === 'rail') add(lm.name, true);
+    for (const f of D.facilities || []) if (f.t === 'rail') add(f.name || f.n, true);
     railBaseCache = { map: CM.mapId, set: set };
     return set;
   };

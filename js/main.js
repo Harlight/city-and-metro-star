@@ -379,8 +379,11 @@
       try { tools.tick(dt); CM.Twin.autoSwitch(ui, dt); } catch (e) { console.error(e); }
     } else return;
     // 推进或月结时降低地图重绘频率，状态和输入仍走正常的界面循环。
+    // 但正在拖动/缩放地图时必须跟手：交互期间不节流，只在前台无输入时降频省 CPU。
     const overlay = CM.NetMap && CM.NetMap.isOpen();
-    const paintInterval = g.jumping ? CFG.perf.jumpRenderMs : g.pending ? CFG.perf.settlementRenderMs : 0;
+    const busy = g.jumping || g.pending;
+    const interacting = R.interacting || t - inputAt < 150;
+    const paintInterval = busy && !interacting ? (g.jumping ? CFG.perf.jumpRenderMs : CFG.perf.settlementRenderMs) : 0;
     const hold = overlay || (paintInterval && t - lastTimePaint < paintInterval);
     // 静止画面降频（v2.5 性能）：暂停、没有操作、没有待补的地图块和动画时每 6 帧才重绘一次，把 CPU 与 GPU 省下来
     const still = !hold && isStill(g, t);

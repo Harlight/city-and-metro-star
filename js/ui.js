@@ -1020,10 +1020,11 @@
 
   // ======================== 提示 ========================
   const TOAST = { good: ['check', 'b-green'], bad: ['error', 'b-red'], info: ['info', 'b-blue'], warn: ['warn', 'b-orange'], money: ['coin', 'b-gold'], task: ['flag', 'b-violet'] };
-  // 同时只展示一张普通通知，其他提示保留到待办。错误可以立即接替当前提示。
+  // 同时最多展示 3 张普通通知（一次建设往往产生多条提示，全部立刻显示，不再排成一条一条）；
+  // 超出的提示保留到待办。错误与带操作的提示可以立即挤进当前可见列表。
   UI.prototype.clearToasts = function () {
-    clearTimeout(this._activeToast?.timer);
-    this._activeToast = null; this._toastQ = []; this._noteLog = []; this._toastDropped = 0;
+    for (const t of (this._liveToasts || [])) clearTimeout(t.timer);
+    this._liveToasts = []; this._activeToast = null; this._toastQ = []; this._noteLog = []; this._toastDropped = 0;
     this.toasts.replaceChildren();
   };
   UI.prototype.toast = function (text, kind, act) {
@@ -1031,46 +1032,50 @@
     const log = this._noteLog || (this._noteLog = []);
     log.push({ text: item.text, kind: item.kind, t: item.t });
     if (log.length > 30) log.shift();
-    if (this._activeToast && !this._activeToast.node.isConnected) {
-      clearTimeout(this._activeToast.timer); this._activeToast = null;
-    }
     const queue = this._toastQ || (this._toastQ = []);
     // 操作结果和错误立即可见，进入记录的提示仍可在待办查阅。
-    if ((act || kind === 'bad') && !this._celebrationActive) {
-      this._activeToast?.close(false);
-      queue.unshift(item);
-    } else queue.push(item);
-    if (queue.length > 3) { queue.splice(act || kind === 'bad' ? 1 : 0, 1); this._toastDropped = (this._toastDropped || 0) + 1; }
+    if ((act || kind === 'bad') && !this._celebrationActive) queue.unshift(item);
+    else queue.push(item);
+    const cap = 3;
+    if (queue.length > cap + 6) { queue.splice(act || kind === 'bad' ? cap : cap - 1, 1); this._toastDropped = (this._toastDropped || 0) + 1; }
     this.pumpToasts();
   };
   UI.prototype.pumpToasts = function () {
     if (this._celebrationActive) return;
-    const queue = this._toastQ;
-    if (!this._activeToast && queue?.length) {
-      const { text, kind, act } = queue.shift(), k = TOAST[kind] || TOAST.info, self = this;
+    const queue = this._toastQ || (this._toastQ = []), self = this;
+    const live = this._liveToasts || (this._liveToasts = []);
+    const maxLive = 3;
+    while (live.length < maxLive && queue.length) {
+      const { text, kind, act } = queue.shift(), k = TOAST[kind] || TOAST.info;
       const life = act ? 6500 : kind === 'bad' ? 4500 : 3400;
-      const close = function (next = true) {
-        if (self._activeToast?.node !== node) return;
-        clearTimeout(self._activeToast.timer);
-        self._activeToast = null; node.remove();
-        if (next) self.pumpToasts();
-      };
       const more = h('button', { class: 'toast-more', hidden: true, 'aria-label': '查看刚才的提示', onclick: function (e) {
         e.stopPropagation(); close(false); queue.length = 0; self._toastDropped = 0;
         self.taskTab = 'todo'; self.openPage('tasks', 'todo', { root: true });
         self.rBody.querySelector('.td-notes')?.scrollIntoView({ block: 'nearest' });
       } });
+      const close = function (next = true) {
+        const i = live.indexOf(entry); if (i < 0) return;
+        clearTimeout(entry.timer); live.splice(i, 1); node.remove();
+        self._activeToast = live[0] || null;
+        if (next) self.pumpToasts();
+      };
       const node = h('div', { class: 'toast t-' + kind + (act ? ' has-act' : ''), onclick: function () { close(); } },
         h('span', { class: 'badge ' + k[1] }, ic(k[0])), h('span', { class: 'tx' }, text),
         act ? h('button', { class: 'btn sm toast-act', onclick: function (e) { e.stopPropagation(); close(false); act.fn(); self.pumpToasts(); } }, act.label) : null,
         more, h('i', { class: 'life', style: { animationDuration: life + 'ms' } }));
+      const entry = { node, more, close, timer: 0 };
       this.toasts.appendChild(node);
-      this._activeToast = { node, more, close, timer: setTimeout(close, life) };
+      entry.timer = setTimeout(close, life);
+      live.push(entry);
       snd(kind === 'bad' ? 'error' : kind === 'good' ? 'good' : kind === 'warn' ? 'warn' : 'notify');
     }
-    if (!this._activeToast) { this._toastDropped = 0; return; }
-    const count = (queue?.length || 0) + (this._toastDropped || 0), more = this._activeToast.more;
-    more.hidden = !count || !this.g() || !!this.g().tutorial; more.textContent = '+' + count;
+    this._activeToast = live[0] || null;
+    if (!live.length) { this._toastDropped = 0; return; }
+    const count = (queue?.length || 0) + (this._toastDropped || 0);
+    for (const entry of live) {
+      entry.more.hidden = !count || !this.g() || !!this.g().tutorial;
+      entry.more.textContent = '+' + count;
+    }
   };
   UI.prototype.setTooltip = function (tip, sx, sy) {
     const el = this.tip;
@@ -1322,7 +1327,8 @@
     // 站厅规模与站台长度（v3.7 分开选）：站厅决定进出站能力，站台决定能停多长的列车
     const sizeCtl = function (label) { return grp(label, segc(T.stationSize, M.sizeList(y).map(function (sz) { return [sz, CM.I18n && CM.I18n.get() === 'en' ? mc.sizeName[sz] : mc.sizeName[sz].replace('型', ''), mc.sizeName[sz] + '站厅：进出站 ' + U.fmtInt(mc.stationCap[sz]) + ' 人次/时 · 约 ' + U.fmtMoney(M.stationCost(T.buildType, sz, y, T.platLen))]; }), function (v) { T.stationSize = v; })); };
     const platCtl = function () { return grp('站台', segc(T.platLen, M.PL_LIST.map(function (pl) { const n = mc.carsBySize[pl]; return [pl, n + ' 节', '站台长度：最长停 ' + n + ' 节编组（轻轨、电车按本制式的节数）· 约 ' + U.fmtMoney(M.stationCost(T.buildType, T.stationSize, y, pl))]; }), function (v) { T.platLen = v; })); };
-    const formCtl = () => grp('站台形式', h('select', { 'aria-label': '站台形式', onchange: e => { T.platForm = e.target.value; } }, M.PF_LIST.map(f => h('option', { value: f, selected: f === (T.platForm || M.defPf(T.buildType)) ? true : null }, M.pfName[f]))));
+    const pfTip = { island: '一座站台夹在两条轨道中间，两个方向共用；地下站默认', side: '两侧各一座站台，轨道在中间；地面、高架站默认，略便宜', spanish: '中间岛式加两侧侧式：停站更短、站台能力更强，造价约 1.3 倍' };
+    const formCtl = () => grp('站台形式', segc(T.platForm || M.defPf(T.buildType), M.PF_LIST.map(function (f) { return [f, M.pfName[f], pfTip[f]]; }), function (v) { T.platForm = v; }));
     this._replacingToolOpts = true;
     try { el.innerHTML = ''; } finally { this._replacingToolOpts = false; }
     if (T.tool === 'line') {

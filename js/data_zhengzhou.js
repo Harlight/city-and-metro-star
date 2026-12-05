@@ -101,6 +101,8 @@
     bridgeYears: { '贾鲁河桥群': 2000, '金水河桥群': 1990, '熊耳河桥群': 1995, '东风渠桥群': 1998 }, bridgeDefaultYear: 1995,
     simRoads: [],
     landmarks: [
+      Object.assign(at(34.7708, 113.7272), { id: 'zhengzhou_tw0', name: '绿地中心·千玺广场', w: 80, d: 80, year: 2012, kind: 'skyscraper', h: 280, style: 'citic' }),
+      Object.assign(at(34.769, 113.729), { id: 'zhengzhou_tw1', name: '郑东绿地中心', w: 78, d: 78, year: 2016, kind: 'skyscraper', h: 284, style: 'east' }),
       Object.assign(at(34.7540, 113.6590), { id: 'zz_eqt', name: '二七纪念塔', w: 180, d: 120, year: 1971, kind: 'mall', h: 63 }),
       Object.assign(at(34.7470, 113.6520), { id: 'zz_station', name: '郑州站', w: 420, d: 220, year: 1904, kind: 'rail', h: 25 }),
       Object.assign(at(34.7540, 113.7750), { id: 'zz_east', name: '郑州东站', w: 520, d: 260, year: 2012, kind: 'rail', h: 35 }),
@@ -189,7 +191,7 @@
     scenario: 'zhengzhou-2013',
     region: '中国内地', tagline: '米字形高铁枢纽上的商都线网', difficulty: 2, tags: ['平原城市', '米字形高铁', '郑东新区', '商都文脉'],
     intro: '2013 年的郑州正站在轨道时代的起点：1 号线刚通车，郑西高铁让郑州迈入"米"字形高铁时代，郑东新区一天一个样。商城遗址、二七塔与北龙湖都在等你——用一条条线路，把商都串成网，再修成一条环线，一路铺到 450 公里。',
-    features: [['water', '贾鲁河与黄河故道', '河道东西切割城区，跨河通道有限，防洪是城市底色'], ['building', '郑东新区', 'CBD、北龙湖金融岛与龙子湖高校区按年份快速成长'], ['train', '郑州东站', '米字形高铁枢纽（2012 年启用），列车不参与模拟，只产生市内接驳客流'], ['flag', '商都文脉', '商城遗址与拜祖大典持续带来文旅客流高峰']],
+    features: [['water', '贾鲁河与黄河', '贾鲁河横穿主城，黄河在北侧划出界线，跨河通道少、防洪是规划底色'], ['building', '郑东新区', 'CBD 千玺广场、北龙湖金融岛与龙子湖高校区从农田长成东部新城'], ['train', '郑州东站', '米字形高铁枢纽（2012），郑东新区的核心，换乘客流集中'], ['flag', '商都文脉', '商城遗址在老城、黄帝故里拜祖大典在新郑，一西一东两处文旅源']],
     highlights: [[2013, '地铁 1 号线一期通车'], [2016, '2 号线通车、城郊线通机场'], [2019, '5 号环线开通、里程破百'], [2020, '3、4 号线同日开通、破 200 公里'], [2021, '特大暴雨与防洪加固'], [2024, '三期收官、450 公里跻身全国前十'], [2028, '进入模拟发展阶段']],
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
@@ -209,7 +211,7 @@
       }),
       ops: Object.assign({}, CM.CFG.ops, { carKmCost: 0.0012, stationDaily: { S: 2.0, M: 3.4, L: 5.8 } }),
       road: Object.assign({}, CM.CFG.road, { capGrowth: [[2000, 1.25], [2010, 1.32], [2020, 1.4], [2040, 1.5]] }),
-      fareDefault: { mode: 'distance', base: 2, per: 1, km: 6, min: 2, max: 8 }, fareRange: { min: 0, max: 12, step: 0.1, scale: true },
+      fareDefault: { mode: 'flat', flat: 2 }, fareRange: { min: 0, max: 12, step: 0.1, scale: true },
       economy: Object.assign({}, CM.CFG.economy, { startFunds: 320000, grantBase: [[2000, 18000], [2005, 26000], [2010, 44000], [2015, 65000], [2020, 95000], [2050, 140000]], debtLimit: -240000, rewardScale: 1.2 }),
       macro: {
         area: '郑州市主城区', region: '中国内地',

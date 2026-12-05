@@ -34,7 +34,7 @@
         summary: '史实：2017 年 12 月 28 日石济高铁通车，石家庄东站启用，石家庄有了第二座高铁站。估算：东部高新区与东站之间的接驳需求上升。',
         grow: { pop: { gaoxin: 1.2, yuhua: 1.15 }, jobs: { gaoxin: 1.15 } },
         demand: { hub: 1.1 }, corridors: [{ a: 'gaoxin', b: 'yuhua', f: 1.1 }],
-        goals: [{ id: 'sjze-g2', type: 'connect', months: 60, reward: 40000, title: '东站通道', desc: '石家庄东站只有公交接驳。把东站、北国商城与新百广场连进同一张线网。', anchors: [anchor('石家庄东站', 38.0380, 114.6400, 3), anchor('北国商城', 38.0450, 114.5150, 3), anchor('新百广场', 38.0450, 114.4800, 3)] }] },
+        goals: [{ id: 'sjze-g2', type: 'connect', months: 60, reward: 40000, title: '东站通道', desc: '石家庄东站只有公交接驳。把东站、北国商城与新百广场连进同一张线网。', anchors: [anchor('石家庄东站', 38.0502, 114.6215, 3), anchor('北国商城', 38.0450, 114.5150, 3), anchor('新百广场', 38.0450, 114.4800, 3)] }] },
       { id: 'sjz-e3', from: 2019, name: '跨河进正定', tag: '史实',
         summary: '史实：2019 年 6 月 26 日 1 号线二期（洨河大道—福泽）开通，石家庄地铁第一次跨越滹沱河，进入正定新区。估算：北跨战略下新区人口与就业快速集聚，跨河通勤成为新走廊。',
         grow: { pop: { zhengding: 1.35, changan: 1.15 }, jobs: { zhengding: 1.3, changan: 1.1 } },
@@ -83,8 +83,8 @@
       at(38.0800, 114.5000, { pop: 9000, jobs: 8000, r: 1.0 }),    // 水上公园·柏林庄
       at(38.0800, 114.4400, { pop: 7000, jobs: 6000, r: 1.1 }),    // 西三庄
       at(38.0170, 114.4770, { pop: 3000, jobs: 14000, r: 0.9 }),   // 石家庄站
-      at(38.0760, 114.4720, { pop: 2000, jobs: 6000, r: 1.0 }),    // 石家庄北站
-      at(38.0380, 114.6400, { pop: 2000, jobs: 8000, r: 0.9 }),    // 石家庄东站
+      at(38.0663, 114.4658, { pop: 2000, jobs: 6000, r: 1.0 }),    // 石家庄北站
+      at(38.0502, 114.6215, { pop: 2000, jobs: 8000, r: 0.9 }),    // 石家庄东站
       at(38.0300, 114.5900, { pop: 10000, jobs: 20000, r: 1.0 }),  // 高新区·天山大街
       at(38.0000, 114.5150, { pop: 12000, jobs: 10000, r: 1.0 }),  // 河北师范大学·东南居住带
       at(38.1000, 114.6350, { pop: 10000, jobs: 12000, r: 1.0 }),  // 正定新区
@@ -102,13 +102,15 @@
     bridgeYears: { '滹沱河大桥': 1958, '体育大街北延跨滹沱河桥': 2010, '新城大道跨滹沱河桥': 2014, '中华大街北延桥': 2011, '滹沱河桥群': 2005 }, bridgeDefaultYear: 2005,
     simRoads: [],
     landmarks: [
+      Object.assign(at(38.048, 114.517), { id: 'shijiazhuang_tw0', name: '开元环球中心', w: 75, d: 75, year: 2013, kind: 'skyscraper', h: 245, style: 'citic' }),
+      Object.assign(at(38.046, 114.514), { id: 'shijiazhuang_tw1', name: '河北开元大厦', w: 65, d: 65, year: 2008, kind: 'skyscraper', h: 180, style: 'east' }),
       Object.assign(at(38.0450, 114.5150), { id: 'sjz_bgsc', name: '北国商城', w: 320, d: 240, year: 1995, kind: 'mall', h: 60 }),
       Object.assign(at(38.0450, 114.4800), { id: 'sjz_xbgc', name: '新百广场', w: 320, d: 240, year: 1988, kind: 'mall', h: 50 }),
       Object.assign(at(38.0450, 114.5100), { id: 'sjz_bw', name: '河北博物院', w: 360, d: 220, year: 1968, kind: 'temple' }),
       Object.assign(at(38.0600, 114.5250), { id: 'sjz_yts', name: '裕彤国际体育中心', w: 420, d: 320, year: 2000, kind: 'cbd', h: 40 }),
       Object.assign(at(38.0170, 114.4770), { id: 'sjz_station', name: '石家庄站', w: 460, d: 240, year: 2012, kind: 'rail', h: 35 }),
-      Object.assign(at(38.0760, 114.4720), { id: 'sjz_north', name: '石家庄北站', w: 360, d: 180, year: 1958, kind: 'rail', h: 20 }),
-      Object.assign(at(38.0380, 114.6400), { id: 'sjz_east', name: '石家庄东站', w: 400, d: 200, year: 2017, kind: 'rail', h: 25 }),
+      Object.assign(at(38.0663, 114.4658), { id: 'sjz_north', name: '石家庄北站', w: 360, d: 180, year: 1958, kind: 'rail', h: 20 }),
+      Object.assign(at(38.0502, 114.6215), { id: 'sjz_east', name: '石家庄东站', w: 400, d: 200, year: 2017, kind: 'rail', h: 25 }),
       Object.assign(at(38.0300, 114.5900), { id: 'sjz_gx', name: '高新区·天山大街', w: 560, d: 380, year: 1991, kind: 'ind' }),
       Object.assign(at(38.0000, 114.5150), { id: 'sjz_hsd', name: '河北师范大学', w: 620, d: 440, year: 1996, kind: 'campus' }),
       Object.assign(at(38.1000, 114.6350), { id: 'sjz_zdxq', name: '正定新区', w: 720, d: 460, year: 2010, kind: 'cbd', h: 45 }),
@@ -147,7 +149,7 @@
     ],
     histTasks: [
       { id: 'sjz01', appear: [2017, 6], deadline: [2025, 12], type: 'connect', reward: 45000, title: '中山主轴', desc: '新百广场到北国商城是最挤的一段中山路。用轨道把它们与高新区连起来。', anchors: [anchor('新百广场', 38.0450, 114.4800, 3), anchor('北国商城', 38.0450, 114.5150, 3), anchor('高新区', 38.0300, 114.5900, 3)] },
-      { id: 'sjz02', appear: [2018, 1], deadline: [2026, 12], type: 'connect', reward: 50000, title: '东站通道', desc: '石家庄东站只有公交接驳。把东站、北国商城与新百广场连进同一张线网。', anchors: [anchor('石家庄东站', 38.0380, 114.6400, 3), anchor('北国商城', 38.0450, 114.5150, 3), anchor('新百广场', 38.0450, 114.4800, 3)] },
+      { id: 'sjz02', appear: [2018, 1], deadline: [2026, 12], type: 'connect', reward: 50000, title: '东站通道', desc: '石家庄东站只有公交接驳。把东站、北国商城与新百广场连进同一张线网。', anchors: [anchor('石家庄东站', 38.0502, 114.6215, 3), anchor('北国商城', 38.0450, 114.5150, 3), anchor('新百广场', 38.0450, 114.4800, 3)] },
       { id: 'sjz03', appear: [2019, 6], deadline: [2027, 12], type: 'connect', reward: 55000, title: '跨河之旅', desc: '滹沱河把主城与正定隔开。把正定古城、正定新区与北国商城连起来。', anchors: [anchor('正定古城', 38.1450, 114.5720, 3), anchor('正定新区', 38.1000, 114.6350, 3), anchor('北国商城', 38.0450, 114.5150, 3)] },
       { id: 'sjz04', appear: [2021, 4], deadline: [2029, 12], type: 'connect', reward: 55000, title: '东南走廊', desc: '藁城西部的居民进城还靠一条国道。把乐乡、高新区与新百广场连成一线。', anchors: [anchor('藁城西（乐乡）', 38.0300, 114.7300, 3), anchor('高新区', 38.0300, 114.5900, 3), anchor('新百广场', 38.0450, 114.4800, 3)] },
       { id: 'sjz05', appear: [2020, 8], deadline: [2030, 12], type: 'coverage', target: 0.28, reward: 60000, title: '覆盖三成人口', desc: '2030 年前，步行 15 分钟可到达轨道车站的人口不低于全图人口的 28%。' },
@@ -164,7 +166,7 @@
         desc: '滹沱河北岸有古城、新区和园博园。让正定与长安四成以上的居民步行就能到轨道车站。',
         tips: ['跨河通道的成本很高，选好桥位', '古城文旅客流集中在节假日', '新区路网宽，地面线能省不少钱'] },
       { id: 'sjz-sc3', theme: '石家庄：三站联动', title: '用有限预算打通三大铁路枢纽', type: 'budgetConnect', from: [2017, 6], to: [2031, 12], months: 108, rewardMonths: 4, budgetX: 1.25,
-        anchors: [anchor('石家庄站', 38.0170, 114.4770, 3), anchor('石家庄东站', 38.0380, 114.6400, 3), anchor('石家庄北站', 38.0760, 114.4720, 3), anchor('北国商城', 38.0450, 114.5150, 3)],
+        anchors: [anchor('石家庄站', 38.0170, 114.4770, 3), anchor('石家庄东站', 38.0502, 114.6215, 3), anchor('石家庄北站', 38.0663, 114.4658, 3), anchor('北国商城', 38.0450, 114.5150, 3)],
         desc: '石家庄站、石家庄东站与石家庄北站散布三方，中间是老城核心。用有限的预算把三站与北国商城接起来。',
         tips: ['车站周边的接驳客流是天然客源', '铁路围城的格局要用好既有通道', '三站连线天然构成一个环'] },
     ],
@@ -193,7 +195,7 @@
     scenario: 'shijiazhuang-2017',
     region: '中国内地', tagline: '火车拉来的城市，从中山路跨过滹沱河', difficulty: 1, tags: ['平原城市', '正定新区', '铁路枢纽', '燕赵通衢'],
     intro: '2017 年的石家庄正站在轨道时代的起点：1、3 号线首开段刚通车，石济高铁的列车即将驶入石家庄东站，正定古城免费开放游客如织。铁路围城、滹沱河横亘——用一条条线路，把燕赵通衢串成网，再跨过河去，一路修到正定和藁城。',
-    features: [['water', '滹沱河与铁路围城', '主城与正定隔河相望，跨河通道有限；铁路切割城区，穿越点要精打细算'], ['building', '正定新区', '滹沱河北岸的新区按年份快速成长，行政会展功能与古城文旅双轮驱动'], ['train', '石家庄站', '京广高铁枢纽（2012 年新站启用），列车不参与模拟，只产生市内接驳客流'], ['flag', '园博园与旅发大会', '正定园博园等大型文旅活动持续带来客流高峰']],
+    features: [['water', '滹沱河与铁路围城', '主城与正定隔滹沱河相望，京广、石德铁路把城区切成碎块，穿越点要精打细算'], ['building', '正定新区', '滹沱河北岸的新城，省行政中心与园博园带动古城文旅双轮驱动'], ['train', '石家庄三站', '石家庄站（京广高铁）、东站（石济高铁）与北站分散三方，市内接驳是主要客流'], ['flag', '旅发大会', '正定园博园与河北省旅发大会带来持续的季节性客流高峰']],
     highlights: [[2017, '地铁 1、3 号线首开段通车'], [2017, '石济高铁通车、石家庄东站启用'], [2019, '1 号线二期跨过滹沱河'], [2020, '3 号线北段与 2 号线通车、初步成网'], [2021, '3 号线通藁城、一期建设收官'], [2022, '二期建设规划获批'], [2027, '进入模拟发展阶段']],
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
@@ -213,7 +215,7 @@
       }),
       ops: Object.assign({}, CM.CFG.ops, { carKmCost: 0.0012, stationDaily: { S: 2.0, M: 3.4, L: 5.8 } }),
       road: Object.assign({}, CM.CFG.road, { capGrowth: [[2000, 1.25], [2010, 1.32], [2020, 1.4], [2040, 1.5]] }),
-      fareDefault: { mode: 'distance', base: 2, per: 1, km: 7, min: 2, max: 7 }, fareRange: { min: 0, max: 10, step: 0.1, scale: true },
+      fareDefault: { mode: 'flat', flat: 2 }, fareRange: { min: 0, max: 10, step: 0.1, scale: true },
       economy: Object.assign({}, CM.CFG.economy, { startFunds: 300000, grantBase: [[2000, 17000], [2005, 25000], [2010, 42000], [2015, 62000], [2020, 90000], [2050, 135000]], debtLimit: -220000, rewardScale: 1.2 }),
       macro: {
         area: '石家庄市主城区', region: '中国内地',

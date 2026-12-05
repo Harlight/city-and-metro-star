@@ -102,6 +102,8 @@
     bridgeYears: { '南淝河桥群': 1990, '十五里河桥群': 2005, '派河大桥': 2010, '塘西河桥群': 2008 }, bridgeDefaultYear: 1995,
     simRoads: [],
     landmarks: [
+      Object.assign(at(31.8071, 117.2249), { id: 'hefei_tw0', name: '安徽广电新中心', w: 82, d: 82, year: 2013, kind: 'skyscraper', h: 301, style: 'citic' }),
+      Object.assign(at(31.82, 117.22), { id: 'hefei_tw1', name: '华润大厦 A 座', w: 78, d: 78, year: 2015, kind: 'skyscraper', h: 283, style: 'east' }),
       Object.assign(at(31.8650, 117.2850), { id: 'hf_sxk', name: '三孝口·四牌楼', w: 320, d: 240, year: 1950, kind: 'mall', h: 50 }),
       Object.assign(at(31.8760, 117.3090), { id: 'hf_station', name: '合肥站', w: 380, d: 200, year: 1935, kind: 'rail', h: 25 }),
       Object.assign(at(31.7910, 117.2870), { id: 'hf_south', name: '合肥南站', w: 460, d: 240, year: 2014, kind: 'rail', h: 35 }),
@@ -210,7 +212,7 @@
       }),
       ops: Object.assign({}, CM.CFG.ops, { carKmCost: 0.0012, stationDaily: { S: 2.0, M: 3.4, L: 5.8 } }),
       road: Object.assign({}, CM.CFG.road, { capGrowth: [[2000, 1.25], [2010, 1.32], [2020, 1.4], [2040, 1.5]] }),
-      fareDefault: { mode: 'distance', base: 2, per: 1, km: 8, min: 2, max: 7 }, fareRange: { min: 0, max: 10, step: 0.1, scale: true },
+      fareDefault: { mode: 'flat', flat: 2 }, fareRange: { min: 0, max: 10, step: 0.1, scale: true },
       economy: Object.assign({}, CM.CFG.economy, { startFunds: 300000, grantBase: [[2000, 17000], [2005, 25000], [2010, 42000], [2015, 63000], [2020, 90000], [2050, 135000]], debtLimit: -220000, rewardScale: 1.2 }),
       macro: {
         area: '合肥市主城区', region: '中国内地',
