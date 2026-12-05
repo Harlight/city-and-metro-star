@@ -293,7 +293,9 @@
           h('div', { class: 'ms2-tagline' }, mp.tagline || mp.sub),
           h('div', { class: 'msel-chips' }, levelEl(mp.difficulty || 2), (mp.tags || []).map(function (t) { return h('span', { class: 'tag glass-tag' }, t); }))),
         h('div', { class: 'ms2-facts' }, fl.map(function (f) { return h('div', null, h('span', null, f[0]), h('b', { title: f[1] }, f[1])); })));
-      const feats = h('div', { class: 'ms2-feats' }, (CM.Traits.cards(mp).concat(mp.features || []).slice(0, 4)).map(function (f, k) {
+      // 地图特色：招牌（traits）在前，特性去重——招牌与特性列表常出现同名或同一事物的两张卡（呈贡新区 ×2 等），标题相同只留一个
+      const traitCards = CM.Traits.cards(mp), featList = (mp.features || []).filter(function (f) { return !traitCards.some(function (t) { return t[1] === f[1]; }); });
+      const feats = h('div', { class: 'ms2-feats' }, (traitCards.concat(featList).slice(0, 4)).map(function (f, k) {
         return h('div', { class: 'ms2-feat', style: { animationDelay: (0.04 * k) + 's' } }, h('span', { class: 'badge ' + ['b-blue', 'b-teal', 'b-orange', 'b-violet'][k % 4] }, ic(f[0], 15)), h('div', null, h('b', null, f[1]), h('small', null, f[2])));
       }));
       // 大事年表：开局 + 关键历史节点，按历史阶段（与游戏内阶段同色）分组；没有大事的阶段补一个「阶段开始」节点

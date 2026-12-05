@@ -2988,6 +2988,21 @@ button.vx-act.like:hover .vx-ib { background: rgba(249, 24, 128, 0.1); }
 .vx-compose { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--vx-line); color: var(--muted); font-size: 16px; }
 .vx-compose .vx-ava.sm { width: 40px; height: 40px; }
 .vx-compose small { font-size: 12px; color: var(--faint); }
+/* 玩家回复（v3.1.2）：真实输入框 + 发送；自己的回复带浅蓝底，可删除 */
+.vx-compose .vx-input { flex: 1; min-width: 0; border: 1px solid var(--vx-line); border-radius: 999px; padding: 9px 16px; font: inherit; font-size: 14.5px; color: var(--x-text, inherit); background: var(--x-card, none); outline: none; transition: border-color .15s, box-shadow .15s; }
+.vx-compose .vx-input:focus { border-color: var(--x-blue); box-shadow: 0 0 0 2px rgba(29, 155, 240, 0.18); }
+.vx-compose .vx-send { flex: none; border: 0; border-radius: 999px; padding: 8px 18px; background: var(--x-blue); color: #fff; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.vx-compose .vx-send:hover { filter: brightness(1.08); }
+.vx-reply.mine { background: rgba(29, 155, 240, 0.06); }
+.vx-del { border: 0; background: none; color: var(--faint); font-size: 12.5px; cursor: pointer; padding: 0; }
+.vx-del:hover { color: #f0326e; }
+/* 帧率胶囊（v3.1.2 玩家反馈）：贴顶栏正下方，低调的玻璃小胶囊，颜色随帧率变化 */
+#fpsMeter { top: var(--fps-top, 64px); left: 14px; display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--text); pointer-events: none; z-index: 9; }
+#fpsMeter b { font-size: 12.5px; font-variant-numeric: tabular-nums; color: #22a06b; }
+#fpsMeter span { font-size: 10px; letter-spacing: 0.4px; color: var(--muted); }
+#fpsMeter.mid b { color: #d98a1f; }
+#fpsMeter.low b { color: #e04545; }
+#fpsMeter.hidden { opacity: 0; }
 .vx-to { margin-top: 1px; font-size: 13.5px; color: var(--muted); }
 .vx-to span { color: var(--x-blue); }
 .vx-reply.official-r { background: rgba(29, 155, 240, 0.04); }

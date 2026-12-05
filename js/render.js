@@ -5721,6 +5721,17 @@
         const model = models.get(f.id);
         mapLabels.push({ x: model ? model.x : f.x, y: model ? model.y : f.y, h: model ? model.h : (f.t === 'air' ? 46 : 16), name: f.label || f.name, hub: !!f.T.hub });
       }
+      // 同位置的重复标注（玩家反馈）：地标与独立设施在同一位置各画一个（武宿国际机场 ×2），或「下元」与「下元商圈」并存——
+      // 距离很近且名字相同或互为包含时，只保留更完整的那个名字
+      for (let i = mapLabels.length - 1; i >= 0; i--) {
+        const a = mapLabels[i], an = a.name;
+        for (let j = 0; j < mapLabels.length; j++) {
+          if (j === i) continue;
+          const b = mapLabels[j], bn = b.name;
+          if (Math.abs(a.x - b.x) > 3 || Math.abs(a.y - b.y) > 3) continue;
+          if (an === bn || bn.indexOf(an) >= 0) { mapLabels.splice(i, 1); break; }
+        }
+      }
     }
     const drawMapLabel = it => {
       if (it.x < v.x0 || it.x > v.x1 || it.y < v.y0 || it.y > v.y1) return;

@@ -259,8 +259,19 @@
     fac: ['上次去等公交等了半个小时。', '周末带孩子去，公交挤得不行。', '修个站吧，真的很需要。', { a: 1950, t: '附近停车也难，只能打车。' }, { b: 1950, t: '附近也不好叫车，只能走过去。' }],
     city: ['确实，这几年变化挺大的。', '外地朋友也这么说。', '还有进步空间，继续加油。', '希望明年更好。'],
   };
-  const OP = { cover: '谢谢大家顶，希望规划的人能看到。', newst: [{ a: 2015, t: '下次约着一起去打卡！' }, { b: 2015, t: '下次约着一起去坐一趟！' }], xfer: '是啊，尤其是拿着东西的时候。', crowd: '看来不止我一个人这样……', line: '对，推荐给大家。', fare: '主要是天天都要坐，积少成多。', road: '明天试试坐地铁。', fac: '对，就差一个站。', city: '一起加油。' };
-  const fillN = function (t, v) { return t.replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : ''; }); };
+  // 更生动的闲聊（v3.1.2 玩家反馈）：给每个话题补一批更有生活气的说法，和上面的通用闲聊混着用
+  const CHAT2 = {
+    cover: ['我们这片是老小区，规划的时候别把我们忘了。', '听说地铁要来，中介都开始拿这个当卖点了。', '每周进一次城，公交转三趟，腿都转麻了。', '孩子上学要跨半个城，就盼着这条线。', '不是不想坐地铁，是根本没有啊。'],
+    newst: ['站里的导向标识清清楚楚，好评。', '周末人也这么多，看来大家都在等这一天。', '从家走到站 5 分钟，幸福感直接拉满。', '站台真亮堂，拍照都好看了。', '首班车人不少，都是去赶早市的吧。'],
+    xfer: ['拖着行李箱走这段，直接累瘫。', '通道里能不能加个自动步道？', '换乘是远了点，但比出站绕一圈强多了。', '第一次走以为走错了，看了三遍指示牌。', '冬天这段倒是不冷，就是长。'],
+    crowd: ['挤到手机只能看到前面人的锁屏。', '早高峰两分钟一班也不够啊。', '周五晚高峰一样夸张。', '挤是挤，但胜在准点，忍了。', '自从错峰出门，头发都少掉了几根。'],
+    line: ['新车厢空调真给力。', '报站声音清楚，听着舒服。', '沿途几站全是生活区，选线的人懂行。', '末班车时间再晚一点就更好了。', '坐着坐着就坐过站，太舒服了。'],
+    fare: ['希望和公交联程能打折。', '比起打车，地铁还是划算多了。', '建议出个次卡，常坐更省。', '单看是贵了点，一个月下来其实还行。'],
+    road: ['地铁一开，路上车肉眼可见地少了。', '堵到怀疑人生 +1。', '公交专用道也该好好管管。', '下雨天更离谱，三步一刹车。'],
+    fac: ['大医院门口真的该有站。', '一到展会，周边公交根本不够用。', '景区通了地铁，外地朋友才愿意来。', '每次拖行李去那儿都是一次长征。'],
+    city: ['支持，继续修！', '每开通一条线，城市就大一圈。', '下一站：我家门口。', '坐地铁的人多了，城市才有味道。'],
+  };
+  const OP = { cover: '谢谢大家顶，希望规划的人能看到。', newst: [{ a: 2015, t: '下次约着一起去打卡！' }, { b: 2015, t: '下次约着一起去坐一趟！' }], xfer: '是啊，尤其是拿着东西的时候。', crowd: '看来不止我一个人这样……', line: '对，推荐给大家。', fare: '主要是天天都要坐，积少成多。', road: '明天试试坐地铁。', fac: '对，就差一个站。', city: '一起加油。' };  const fillN = function (t, v) { return t.replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : ''; }); };
   Voices.replies = function (g, p) {
     curY = Number.isFinite(p.ym) ? Math.floor(p.ym / 12) : g.clock.y;
     const M = p.meta || {}, out = [], off = { nick: (CM.DATA.city || '') + '地铁', handle: '@metro_official', color: 'var(--x-blue)', ch: '', official: true };
@@ -282,12 +293,20 @@
     }
     // 路人闲聊插在第二条，有时回复的是楼上；约三分之一的帖子楼主接一句（官方说明保持在最后）
     const tk = CHAT[p.topic] ? p.topic : 'city', hs = hash('chat' + p.id), offi = out.length && out[out.length - 1].official ? out.pop() : null;
-    const prev = out.length ? out[0] : null, chat = M.passage ? ['第一次来还以为自己走错了。', '老人小孩走这一段真的累。'] : eraList(CHAT[tk]); add(chat[hs % chat.length], {}, false, null, prev && hs % 2 ? prev.who.handle : null);
+    const prev = out.length ? out[0] : null, chat = M.passage ? ['第一次来还以为自己走错了。', '老人小孩走这一段真的累。'] : eraList((CHAT[tk] || []).concat(CHAT2[tk] || [])); add(chat[hs % chat.length], {}, false, null, prev && hs % 2 ? prev.who.handle : null);
     if (hs % 3 === 0 && OP[tk]) add(Array.isArray(OP[tk]) ? eraList(OP[tk])[0] : OP[tk], {}, false, p.who, out[out.length - 1].who.handle);
     if (offi) out.push(offi);
     return out;
   };
   Voices.eraRole = eraRole;   // folks.js 的固定市民用同一套年代叫法
+  // 玩家自己的回复（v3.1.2 玩家反馈）：按动态保存进存档，可删除；回复数一并计入
+  Voices.myReplies = function (g, id) { const V = g.voices || (g.voices = {}); if (!V.mine) V.mine = {}; return V.mine[id] || (V.mine[id] = []); };
+  Voices.addReply = function (g, p, text) {
+    const list = Voices.myReplies(g, p.id);
+    list.unshift({ id: hash(p.id + ':' + text + ':' + list.length), text: String(text).slice(0, 140), ym: g.ym(), likes: 0 });
+    return list;
+  };
+  Voices.delReply = function (g, id, rid) { const list = Voices.myReplies(g, id), i = list.findIndex(function (r) { return r.id === rid; }); if (i >= 0) list.splice(i, 1); };
   CM.Voices = Voices;
 
   // ======================== 「地铁圈」App：乘客之声（v2.3，仿社交平台） ========================
@@ -516,19 +535,37 @@
         h('p', { class: 'vx-text big' }, p.text + ' ', p.tags.map(function (t) { return h('button', { class: 'vx-tag', onclick: function () { setQ('#' + t); } }, '#' + t); })),
         p.pic && CM.Sketch && CM.Sketch.doodle ? h('div', { class: 'vx-media', html: CM.Sketch.doodle(p.pic[0], p.id, p.pic[1]) }) : null,
         h('div', { class: 'vx-time' }, (hh < 12 ? '上午 ' : '下午 ') + (hh > 12 ? hh - 12 : hh) + ':' + String(mm).padStart(2, '0') + ' · ' + (p.ym && p.ym < g.ym() ? ymText(p.ym) : p.ago + ' 天前') + ' · ', h('b', null, num(p.views)), ' 查看'),
-        h('div', { class: 'vx-stats' }, h('span', null, h('b', null, num(p.reposts)), ' 转发'), h('span', null, h('b', null, num(p.likes)), ' 喜欢'), h('span', null, h('b', null, num(p.replies)), ' 回复')),
+        h('div', { class: 'vx-stats' }, h('span', null, h('b', null, num(p.reposts)), ' 转发'), h('span', null, h('b', null, num(p.likes)), ' 喜欢'), h('span', null, h('b', null, num(p.replies + CM.Voices.myReplies(g, p.id).length)), ' 回复')),
         h('div', { class: 'vx-acts big' }, h('span', { class: 'vx-act' }, h('span', { class: 'vx-ib', html: XI.reply })), rp, like, loc ? h('button', { class: 'vx-loc', onclick: loc }, ic('locate', 14), p.at.line ? '看线路' : (p.at.road ? '拥堵图层' : '在地图上定位')) : null));
-      const compose = h('div', { class: 'vx-compose' }, h('span', { class: 'vx-ava sm', style: { background: 'var(--x-blue)' } }, ic('metro', 15)), h('span', { class: 'grow' }, '发布你的回复'), h('small', null, '乘客动态由模拟生成，只能浏览'));
-      const rl = reps.map(function (r, i) {
+      // 玩家回复（v3.1.2 玩家反馈）：发布后置顶显示，可删除；别人回复的喜欢也可以点了
+      const rliked = self._voRLiked || (self._voRLiked = new Set());
+      const mine = CM.Voices.myReplies(g, p.id);
+      const send = function () {
+        const v = input.value.trim(); if (!v) { input.focus(); return; }
+        CM.Voices.addReply(g, p, v); input.value = ''; sfx('notify'); threadView();
+        const box = feed.querySelector('.vx-compose.real .vx-input'); if (box) box.focus();
+      };
+      const input = h('input', { class: 'vx-input grow', type: 'text', maxlength: 140, placeholder: '发布你的回复…', 'aria-label': '发布你的回复', onkeydown: function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } } });
+      const compose = h('div', { class: 'vx-compose real' }, h('span', { class: 'vx-ava sm', style: { background: 'var(--x-blue)' } }, ic('metro', 15)), input, h('button', { class: 'btn sm vx-send', onclick: send }, '发送'));
+      const rl = mine.map(function (r) {
+        return h('article', { class: 'vx-post vx-reply mine' },
+          h('span', { class: 'vx-ava', style: { background: 'var(--x-blue)' } }, ic('metro', 18)),
+          h('div', { class: 'vx-body' },
+            h('div', { class: 'vx-who' }, h('b', null, '你'), h('span', { class: 'vx-hd' }, '@you · 刚刚')),
+            h('div', { class: 'vx-to' }, '回复 ', h('span', null, p.who.handle)),
+            h('p', { class: 'vx-text' }, r.text),
+            h('div', { class: 'vx-acts' }, h('span', { class: 'vx-act' }, h('span', { class: 'vx-ib', html: XI.like }), h('span', { class: 'vx-n' }, num(r.likes))), h('button', { class: 'vx-del', onclick: function () { CM.Voices.delReply(g, p.id, r.id); threadView(); } }, '删除'))));
+      }).concat(reps.map(function (r, i) {
+        const lk = rliked.has(p.id + ':' + r.id);
         return h('article', { class: 'vx-post vx-reply' + (r.official ? ' official-r' : '') },
           h('span', { class: 'vx-ava', style: { background: r.who.color } }, r.official ? ic('metro', 18) : AV(r.who)),
           h('div', { class: 'vx-body' },
             h('div', { class: 'vx-who' }, h('b', null, r.who.nick), r.official ? h('span', { class: 'vx-vb', html: XI.verified }) : null, r.op ? h('span', { class: 'vx-optag' }, '作者') : null, h('span', { class: 'vx-hd' }, r.who.handle + ' · ' + r.ago + '天')),
             h('div', { class: 'vx-to' }, '回复 ', h('span', null, r.to || p.who.handle)),
             h('p', { class: 'vx-text' }, r.text),
-            h('div', { class: 'vx-acts' }, h('span', { class: 'vx-act' }, h('span', { class: 'vx-ib', html: XI.reply })), h('span', { class: 'vx-act' }, h('span', { class: 'vx-ib', html: XI.like }), h('span', { class: 'vx-n' }, num(r.likes))))));
-      });
-      feed.replaceChildren.apply(feed, [main, compose].concat(rl, [h('div', { class: 'vx-end' }, '只显示最热门的几条回复；回复同样由本月的模拟数据生成（客流、负荷、步行距离、拥堵指数等）。')]));
+            h('div', { class: 'vx-acts' }, h('span', { class: 'vx-act' }, h('span', { class: 'vx-ib', html: XI.reply })), h('button', { class: 'vx-act like' + (lk ? ' on' : ''), 'aria-label': '喜欢这条回复', onclick: function () { if (lk) rliked.delete(p.id + ':' + r.id); else { rliked.add(p.id + ':' + r.id); sfx('good'); } threadView(); } }, h('span', { class: 'vx-ib', html: XI.like }), h('span', { class: 'vx-n' }, num(r.likes + (lk ? 1 : 0)))))));
+      }));
+      feed.replaceChildren.apply(feed, [main, compose].concat(rl, [h('div', { class: 'vx-end' }, '只显示最热门的几条回复；回复由本月的模拟数据生成（客流、负荷、步行距离、拥堵指数等），你也可以加入讨论。')]));
       I18(head); I18(feed);
     };
     // 市民主页：头像与简介、关注按钮、获赞与常聊的话题，下面是他的动态（本月的加上关注后存下的）

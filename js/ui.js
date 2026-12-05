@@ -144,6 +144,8 @@
     this.legendCard = h('aside', { id: 'legendCard', class: 'hud glass hidden' });
     // 地图比例尺（v2.6.1 玩家反馈）：按画面中心的地面距离换算，随缩放变化；显示网格时同时标出一格的大小
     this.scaleBar = h('div', { id: 'scaleBar', class: 'hud hidden', 'aria-hidden': 'true' }, h('span', { class: 'sb-t' }), h('i', { class: 'sb-b' }), h('small', { class: 'sb-g' }));
+    // 帧率显示（v3.1.2 玩家反馈）：顶栏下方的小胶囊，数字与颜色随帧率变化
+    this.fpsMeter = h('div', { id: 'fpsMeter', class: 'hud glass hidden', 'aria-hidden': 'true' }, h('b', null, '60'), h('span', null, 'FPS'));
     const R = this.R;
     this.zoomCtl = h('div', { id: 'zoomCtl' },
       h('button', { 'data-tip': '放大', 'data-act': 'cam.zoomIn', 'data-side': 'right', onclick: function () { R.zoomAt(R.w / 2, R.h / 2, 1.5); } }, ic('plus')),
@@ -243,7 +245,7 @@
       bs[e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : (i + (e.key === 'ArrowUp' ? -1 : 1) + bs.length) % bs.length].focus();
     }, true);
     this.brDock = h('div', { class: 'br-dock' }, this.opsDock, this.satDock);
-    app.append(this.top, this.dock, this.scaleBar, this.layerPanel, this.legendCard, this.right, this.toolbar, this.bstack, this.feed, this.newsHost, this.brDock, this.tip, this.uitip, this.fxLayer, this.statsEl, this.screen);
+    app.append(this.top, this.fpsMeter, this.dock, this.scaleBar, this.layerPanel, this.legendCard, this.right, this.toolbar, this.bstack, this.feed, this.newsHost, this.brDock, this.tip, this.uitip, this.fxLayer, this.statsEl, this.screen);
     this.initTips();
     this.initPress();
     this.renderDock();
@@ -331,6 +333,7 @@
     const hud = this.top.getBoundingClientRect(), toolbar = this.toolbar.getBoundingClientRect();
     const visible = function (el) { return el && !el.classList.contains('hidden') && !el.classList.contains('closed') && el.getClientRects().length; };
     px('--mobile-hud-bottom', hud.bottom + 6);
+    px('--fps-top', hud.bottom + 8);   // 帧率胶囊贴在顶栏正下方
     // 两组底栏放得下时并排；窄屏或界面放大时将 App 入口放到建设工具上方。
     // 全部使用实际像素测量，再由 CSS 抵消 zoom，避免固定偏移随语言和缩放失效。
     if (this.compact()) {
@@ -655,6 +658,19 @@
 
   // ======================== 每帧 ========================
   UI.prototype.tick = function (dt, force) {
+    // 帧率胶囊（v3.1.2 玩家反馈）：顶栏隐藏时跟着隐藏，数字每半秒刷新；颜色档位在 CSS 里
+    if (this.fpsMeter && this.R && this.R.stats) {
+      const show = !this.top.classList.contains('hidden');
+      this.fpsMeter.classList.toggle('hidden', !show);
+      const tnow = performance.now();
+      if (show && tnow - (this._fpsAt || 0) > 500) {
+        this._fpsAt = tnow;
+        const f = Math.max(0, Math.round(this.R.stats.fps)), b = this.fpsMeter.firstChild;
+        if (b.textContent !== String(f)) b.textContent = String(f);
+        this.fpsMeter.classList.toggle('low', f < 30);
+        this.fpsMeter.classList.toggle('mid', f >= 30 && f < 50);
+      }
+    }
     const g = this.g(); if (!g) return;
     if (CM.Quick) CM.Quick.tick();
     if (this._celebrationActive || this._celebrationQueue.length) {
