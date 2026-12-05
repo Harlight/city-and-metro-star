@@ -17,6 +17,9 @@ const CFGS = {
   cc: { cache: 'changchun', LAT_S: 43.336, LAT_N: 44.010, LON_W: 125.080, LON_E: 125.714, latCuts: [43.336, 43.67, 44.010], lonCuts: [125.080, 125.40, 125.714] },
   hr: { cache: 'harbin', LAT_S: 45.543, LAT_N: 45.920, LON_W: 126.200, LON_E: 126.947, latCuts: [45.543, 45.73, 45.920], lonCuts: [126.200, 126.573, 126.947] },
   xa: { cache: 'xian', LAT_S: 34.0708, LAT_N: 34.475, LON_W: 108.640, LON_E: 109.120, latCuts: [34.0708, 34.273, 34.475], lonCuts: [108.640, 108.880, 109.120] },
+  km: { cache: 'kunming', LAT_S: 24.845, LAT_N: 25.240, LON_W: 102.620, LON_E: 103.0365, latCuts: [24.845, 25.040, 25.240], lonCuts: [102.620, 102.830, 103.0365] },
+  cs: { cache: 'changsha', LAT_S: 28.060, LAT_N: 28.320, LON_W: 112.840, LON_E: 113.230, latCuts: [28.060, 28.190, 28.320], lonCuts: [112.840, 113.035, 113.230] },
+  fz: { cache: 'fuzhou', LAT_S: 25.905, LAT_N: 26.365, LON_W: 119.145, LON_E: 119.685, latCuts: [25.905, 26.135, 26.365], lonCuts: [119.145, 119.415, 119.685] },
 };
 const C = CFGS[which]; if (!C) throw Error('用法: node scripts/fetch-osm-city.mjs sy|jn|tj|cq|cd|cc|hr|xa');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);
@@ -37,6 +40,7 @@ const endpoints = ['https://overpass.private.coffee/api/interpreter', 'https://m
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function fetchQuery(q, tag) {
+  let emptySeen = false;
   for (let i = 0; i < 3; i++) {
     for (const ep of endpoints) {
       try {
@@ -45,13 +49,20 @@ async function fetchQuery(q, tag) {
         const r = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'city-metro-star-community-mapgen/1.0' }, body: 'data=' + encodeURIComponent(q), signal: ac.signal });
         clearTimeout(timer);
         const text = await r.text();
-        if (r.status === 200 && text.trimStart().startsWith('{')) return JSON.parse(text).elements;
+        if (r.status === 200 && text.trimStart().startsWith('{')) {
+          const els = JSON.parse(text).elements;
+          if (els.length > 0) return els;
+          emptySeen = true; // 某些镜像限流时返回 200 空结果——先记住，继续试下一个服务器
+          console.log(tag, ep.split('/')[2], 'HTTP 200 EMPTY（继续试其他服务器）');
+          await sleep(1500); continue;
+        }
         console.log(tag, ep.split('/')[2], 'HTTP', r.status, text.slice(0, 60).replace(/\s+/g, ' '), 'retry', i + 1);
       } catch (e) { console.log(tag, ep.split('/')[2], 'ERR', e.name, 'retry', i + 1); }
       await sleep(1500);
     }
     await sleep(Math.min(20000, 4000 * (i + 1)));
   }
+  if (emptySeen) { console.log(tag, '所有服务器都返回空结果，按真实空结果接受'); return []; }
   throw new Error('抓取失败：' + tag);
 }
 

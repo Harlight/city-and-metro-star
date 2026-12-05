@@ -19,8 +19,9 @@ js/geo_gf.js (Guangzhou–Foshan), js/geo_cq.js (Chongqing), and the
 following added in the Star Community Edition: js/geo_shenyang.js
 (Shenyang), js/geo_jinan.js (Jinan), js/geo_tianjin.js (Tianjin),
 js/geo_chongqing.js (Chongqing), js/geo_chengdu.js (Chengdu),
-js/geo_changchun.js (Changchun), js/geo_harbin.js (Harbin) and
-js/geo_xian.js (Xi'an)
+js/geo_changchun.js (Changchun), js/geo_harbin.js (Harbin),
+js/geo_xian.js (Xi'an), js/geo_kunming.js (Kunming),
+js/geo_changsha.js (Changsha) and js/geo_fuzhou.js (Fuzhou)
 contain preprocessed
 OpenStreetMap geographic data, including waterways, roads, railways, green
 areas, boundaries and place names.

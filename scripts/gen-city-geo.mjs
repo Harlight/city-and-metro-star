@@ -51,6 +51,21 @@ const CFGS = {
     latMid: 34.275, title: '西安（主城六区、高新、曲江、浐灞、咸阳城区与咸阳国际机场）',
     rename: {},
   },
+  km: {
+    cache: 'kunming', key: 'kunming', W: 168, H: 168, LON0: 102.620, LAT0: 25.240,
+    latMid: 25.040, title: '昆明（主城五区、呈贡、滇池北岸与长水国际机场）',
+    rename: {},
+  },
+  cs: {
+    cache: 'changsha', key: 'changsha', W: 168, H: 168, LON0: 112.840, LAT0: 28.320,
+    latMid: 28.190, title: '长沙（主城五区、望城、星沙与黄花国际机场）',
+    rename: {},
+  },
+  fz: {
+    cache: 'fuzhou', key: 'fuzhou', W: 200, H: 200, LON0: 119.145, LAT0: 26.365,
+    latMid: 26.135, title: '福州（鼓楼、台江、晋安、仓山、马尾、闽侯大学城与长乐国际机场）',
+    rename: {},
+  },
 };
 const C = CFGS[which]; if (!C) throw Error('用法: node scripts/gen-city-geo.mjs sy|jn|tj|cq|cd|cc');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);

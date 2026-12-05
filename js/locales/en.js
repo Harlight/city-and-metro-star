@@ -22806,5 +22806,22 @@ Object.assign(window.CM.I18N_EN, {
   "香港、伦敦、巴黎、新加坡、悉尼按年代开放轻铁、轻轨或有轨电车，新增 14 款车型。天津另有 5 款，广佛另有 2 款。": "Light rail and trams unlock by era in Hong Kong, London, Paris, Singapore and Sydney, with 14 new train models. Tianjin adds five and Guangzhou–Foshan adds two.",
   "附近车站和平行线路会分摊客流。可自建和加宽换乘通道，并分别设置站厅规模、站台长度和站台形式。": "Nearby stations and parallel lines share ridership. Build or widen transfer passages and set concourse size, platform length and platform layout separately.",
   "快进减少重复的客流计算，收支仍逐日入账，政府按月发放拨款。建设预测和报表统一计算车站及换乘通道运营费。": "Fast-forward skips redundant ridership calculations while posting daily accounts and monthly grants. Construction forecasts and reports use the same operating costs for stations and transfer passages.",
-  "旧档升级前保留原始备份，可核实的日期与账本缺项可恢复。线网回放按通道建成或改接的月份显示换乘。": "Upgrading an older save keeps an original backup and can recover verifiable gaps in the date or ledger. Replays show transfer passages from the month they were built or reconnected."
+  "旧档升级前保留原始备份，可核实的日期与账本缺项可恢复。线网回放按通道建成或改接的月份显示换乘。": "Upgrading an older save keeps an original backup and can recover verifiable gaps in the date or ledger. Replays show transfer passages from the month they were built or reconnected.",
+  "倍速与高峰慢放": "Speed and peak-hour slowdown",
+  "时间推进选项": "Time advance options",
+  "推进 3 年（结束后显示变化）": "Advance 3 years (summary afterwards)",
+  "推进 5 年（结束后显示变化）": "Advance 5 years (summary afterwards)",
+  "推进 10 年（结束后显示变化）": "Advance 10 years (summary afterwards)",
+  "点击任意地点开始新线路 · 点击线路端点站继续延长": "Tap any spot to start a line · tap an end station to extend it",
+  "从老工业城到浑南新城、跨河发展的市中心线网": "A downtown network from the old industrial city across the river to Hunnan",
+  "泉城老城、东西两翼与携河北跨的市中心线网": "Spring City downtown, east and west wings and a northward crossing of the Yellow River",
+  "从海河两岸到滨海新区、东西向的港口大城线网": "From both banks of the Hai River to Binhai: an east–west port metropolis",
+  "南北中轴、老城核心与南部新城的公园城市线网": "A park-city network along the north–south spine, old core and southern new town",
+  "南北中轴、汽车城与净月潭的轻轨线网": "A light-rail network for the north–south spine, the auto city and Jingyuetan",
+  "高寒地铁、过江线路与冰雪旅游的冰城线网": "An ice-city network with cold-climate metro, river crossings and winter tourism",
+  "中轴线、曲江文旅与高新区共织的地铁线网": "A metro network weaving the central axis, Qujiang culture belt and the high-tech zone",
+  "机场转场、呈贡新城与滇池北岸的春城线网": "A Spring City network for the airport move, Chenggong new town and the Dianchi north shore",
+  "跨江主轴、湘江新区与山水洲城的线网": "A river-crossing network for the Xiang River new area, in a city of mountains and waters",
+  "两江三岸、坡地与大桥之间的山城线网": "A mountain-city network between two rivers, slopes and bridges",
+  "用取色器選擇任意顏色": "Pick any colour with the colour picker"
 });
