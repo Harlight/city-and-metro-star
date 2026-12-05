@@ -56,5 +56,8 @@ assert.equal(M.cleanStationCandidate('换乘中心'), null, '「换乘中心」�
 assert.equal(M.cleanStationCandidate('中山路'), '中山路', '正常路名应保留');
 assert.equal(M.cleanStationCandidate('广州南'), '广州南站', '铁路车站方位短名应补「站」');
 assert.equal(M.cleanStationCandidate('广州南站'), '广州南站', '已带「站」的铁路站名保持不变');
+assert.equal(M.cleanStationCandidate('村东南'), null, '「东南」结尾的方位词不应做默认站名（玩家反馈）');
+assert.equal(M.cleanStationCandidate('小区东北'), null, '「东北」结尾的方位词不应做默认站名');
+assert.equal(M.cleanStationCandidate('六里桥西南'), null, '「西南」结尾的方位词不应做默认站名');
 
 console.log('PASS 站名规则：地标就近短名优先、互含/简称判重、数字道路/换乘过滤、铁路方位短名补站');

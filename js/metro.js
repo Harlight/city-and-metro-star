@@ -1199,7 +1199,7 @@
   // 高速公路名不做默认站名（玩家反馈）；其余沿用站名黑名单。
   // 环路/环线/辅路/快速路/匝道也不做（玩家反馈：四环路）；「XX街道」剥后缀的残词（兴顺/皇城…）
   // 在地名来源处直接跳过，见 ADMIN_PLACE。
-  const badAutoName = function (n) { return !n || DIGIT_STATION.test(n) || DIGIT_ROAD.test(n) || /换乘/.test(n) || /市$/.test(n) || /区$/.test(n) || /新区/.test(n) || /外围/.test(n) || /市外/.test(n) || /街道$/.test(n) || /火车站$/.test(n) || /新站/.test(n) || /高速/.test(n) || /环路$|环线$|辅路$|快速路$|匝道$/.test(n) || riverNames().has(n); };
+  const badAutoName = function (n) { return !n || DIGIT_STATION.test(n) || DIGIT_ROAD.test(n) || /换乘/.test(n) || /(东南|东北|西北|西南)$/.test(n) || /市$/.test(n) || /区$/.test(n) || /新区/.test(n) || /外围/.test(n) || /市外/.test(n) || /街道$/.test(n) || /火车站$/.test(n) || /新站/.test(n) || /高速/.test(n) || /环路$|环线$|辅路$|快速路$|匝道$/.test(n) || riverNames().has(n); };
   // 行政区划地名（街道/社区/居委会/村委会）：stationLabel 剥掉后缀会变成「兴顺」「皇城」这类残词，
   // 不作为默认站名候选（玩家反馈出现过黄河/兴顺/昆明湖/津桥/皇城/笃工/霁虹/明廉/民主/解放…）
   const ADMIN_PLACE = /街道办事处$|街道$|社区$|居委会$|村委会$/;

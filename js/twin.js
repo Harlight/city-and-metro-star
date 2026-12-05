@@ -143,11 +143,29 @@
       if (!pc || x < 0 || y < 0 || x >= pc.W || y >= pc.H) return 0;
       const r = pc.region[y * pc.W + x]; return pFgn[r] ? 0 : pMine[r] ? 1 : 2;
     };
-    const mine = function (i, j) { return side(i, j) === 1; };
-    const other = function (i, j) { return side(i, j) === 2; };
+    // 水面格不属于任何一方的片区时，市界会在水边断开（玩家反馈）。把这类中性的水面格按两侧领土就近归类，
+    // 让市界穿过水面连续；第三方城市（foreign）照旧不画界。
+    const mine = new Uint8Array(W * H), other = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const s = side(i, j), c = j * W + i;
+      if (s === 1) mine[c] = 1; else if (s === 2) other[c] = 1;
+    }
+    const waterCell = function (i, j) { return city.waterAt(i + 0.5, j + 0.5); };
+    for (let pass = 0; pass < 2; pass++) {
+      const fwd = pass === 0, pick = fwd ? mine : other, setTo = fwd ? mine : other;
+      for (let q = 0; q < W * H; q++) {
+        const c = fwd ? q : W * H - 1 - q, j = (c / W) | 0, i = c - j * W;
+        if (mine[c] || other[c] || !waterCell(i, j)) continue;
+        // 与上一格同侧则归并；行首借竖直方向的已归类邻格
+        const nbC = fwd ? (i > 0 ? c - 1 : (j > 0 ? c - W : -1)) : (i < W - 1 ? c + 1 : (j < H - 1 ? c + W : -1));
+        if (nbC >= 0 && pick[nbC]) setTo[c] = 1;
+      }
+    }
+    const mineAt = function (i, j) { return i >= 0 && j >= 0 && i < W && j < H ? mine[j * W + i] === 1 : side(i, j) === 1; };
+    const otherAt = function (i, j) { return i >= 0 && j >= 0 && i < W && j < H ? other[j * W + i] === 1 : side(i, j) === 2; };
     const run = function (edges) { let s = null; for (const e of edges) { if (s && e[0] === s[2] && e[1] === s[3]) { s[2] = e[2]; s[3] = e[3]; } else { if (s) out.push(s); s = e.slice(); } } if (s) out.push(s); };
-    for (let j = 0; j <= H; j++) { const e = []; for (let i = 0; i < W; i++) if ((mine(i, j - 1) && other(i, j)) || (mine(i, j) && other(i, j - 1))) e.push([i, j, i + 1, j]); run(e); }
-    for (let i = 0; i <= W; i++) { const e = []; for (let j = 0; j < H; j++) if ((mine(i - 1, j) && other(i, j)) || (mine(i, j) && other(i - 1, j))) e.push([i, j, i, j + 1]); run(e); }
+    for (let j = 0; j <= H; j++) { const e = []; for (let i = 0; i < W; i++) if ((mineAt(i, j - 1) && otherAt(i, j)) || (mineAt(i, j) && otherAt(i, j - 1))) e.push([i, j, i + 1, j]); run(e); }
+    for (let i = 0; i <= W; i++) { const e = []; for (let j = 0; j < H; j++) if ((mineAt(i - 1, j) && otherAt(i, j)) || (mineAt(i, j) && otherAt(i - 1, j))) e.push([i, j, i, j + 1]); run(e); }
     return out;
   };
 
