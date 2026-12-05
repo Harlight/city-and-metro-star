@@ -86,6 +86,11 @@ const CFGS = {
     latMid: 37.835, title: '太原（主城六区、汾河两岸与武宿国际机场）',
     rename: {},
   },
+  zz: {
+    cache: 'zhengzhou', key: 'zhengzhou', W: 176, H: 140, LON0: 113.500, LAT0: 34.880,
+    latMid: 34.715, title: '郑州（主城八区、郑东新区与龙子湖）',
+    rename: {},
+  },
 };
 const C = CFGS[which]; if (!C) throw Error('用法: node scripts/gen-city-geo.mjs sy|jn|tj|cq|cd|cc');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);
