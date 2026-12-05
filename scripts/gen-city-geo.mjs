@@ -81,6 +81,11 @@ const CFGS = {
     latMid: 38.070, title: '石家庄（主城四区、高新区、正定、鹿泉与藁城西）',
     rename: {},
   },
+  ty: {
+    cache: 'taiyuan', key: 'taiyuan', W: 120, H: 144, LON0: 112.440, LAT0: 37.950,
+    latMid: 37.835, title: '太原（主城六区、汾河两岸与武宿国际机场）',
+    rename: {},
+  },
 };
 const C = CFGS[which]; if (!C) throw Error('用法: node scripts/gen-city-geo.mjs sy|jn|tj|cq|cd|cc');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);
