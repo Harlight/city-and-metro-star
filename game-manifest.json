@@ -114,6 +114,17 @@
       }
     },
     {
+      "id": "huining",
+      "mapVersion": 1,
+      "displayRevision": 1,
+      "terrainRevision": 1,
+      "width": 240,
+      "height": 200,
+      "cellMeters": 250,
+      "fingerprint": "d134130a",
+      "projection": null
+    },
+    {
       "id": "wh",
       "mapVersion": 6,
       "displayRevision": 2,
@@ -588,7 +599,7 @@
     "img/menu-bg-dark.webp": "5b6f6a7ee44cbc19eef2656405bb37185cf256303c712614f807feadbf3f2ec2",
     "img/menu-bg-light.webp": "eb6816102104ca2af81c3396529d7d21f3b08025ad85e49207025b191c0ba8be",
     "img/shenyang-real.webp": "6c0565689e42c7c11e4a34a480d5af6a9d2bffcec6d180d6c187e9c8b6157c2f",
-    "index.html": "92a377c1badf2fd2e05459562f7b6e2b984f6b8cdd8c46135275c7b67c7bdb45",
+    "index.html": "11aa927d82c2585ab03c07867547dbbefaf6575cc4399231b6921f9894bab923",
     "js/accessibility.js": "c650e9c32c81a28b0e46cf8a756b22f84a1b69e55952170038251f4e412a37e0",
     "js/agents.js": "9da3cc78e233bd73277a5424458d5af5d33b057998e316b0d281ffd640868a34",
     "js/bgnet.js": "5c6f778ff31ebe9b33321d126bb2e878ee73d119432bdfc0931fbeaa2e6726ba",
@@ -612,6 +623,7 @@
     "js/data_harbin.js": "3a123f34824c783ae6223481db99951948d4fb9533cf367885a775cbd12af6d7",
     "js/data_hefei.js": "efb31d5b935ccc8fee8f9f273a327bdf596af74c767f4fc86245f11b5395dfbb",
     "js/data_hk.js": "c47dcdf845fcf0d8e0f3dc831c3d170ea0607dbc960526c96e9c06301096a4f2",
+    "js/data_huining.js": "1796134f562044ee56d5433e927dfa9fe50efa83ada26ff132487b581dbfcc78",
     "js/data_hz.js": "534662e913cd963090a37e65b7a1afc0c16e02018d32d38b43a9d1a60a98ef90",
     "js/data_jinan.js": "8007b692f919f531e095906d1cffa15bcc9270a5f9cfbd0ed87032a424f9914c",
     "js/data_kunming.js": "a2719f7c8277158e447c2066665cf8d85b50910cf8b51b421c720a055110959a",
@@ -708,7 +720,7 @@
     "js/scenery.js": "25366f37ed1b4805cb494f0f4f8a2cb0fa2a03622b11c48b0509b688279f2c43",
     "js/screens.js": "b495e1150bbe5743f4b495878377806d2bd636f373306ccdec925f3e8f82ba2c",
     "js/settings.js": "61f72fbae37d7873fe600336416abea2f4bf7bf8cf13f3c0aa9927acb51fb715",
-    "js/sim-stamp.js": "0cbc94bcf0c612488af23061dc3956d34ca4c4396f68f19eb8dd931ffbe9a549",
+    "js/sim-stamp.js": "2e1e307a38e853c3cef44efbc015f2549c7ed5161acb0354d5061e55acb59a50",
     "js/sim.js": "77450321641a57222123d1a4c88d6a5995e504ae6fd9747ab5b828fe6c93040b",
     "js/simplan.js": "cdfb504d077ddcc3653c60c146c681435a34a5631bb23603eeb7e4572d3b0166",
     "js/sites.js": "ae777e84b9b7a6ee6f441cc335511efa51c768e5f9529626e89a3c8d45aaba1e",
