@@ -1904,41 +1904,47 @@
     this._hd = d; this._hdCity = city;
     return d;
   };
-  // 水墨山峰：渐变填充的山形剪影，山脚融入雾中
+  // 水墨山峰（v3.3 玩家反馈：要层叠、不完整、不规整的群山感）：
+  // 每格一座扰动峰，颜色按山体深度分带——外围近雾色、腹地深青，远峰先画、近峰后画互相搭接，
+  // 加上随机的半透明「雾带」横向裁切，形成层叠山峦的观感。
   Renderer.prototype.isoPeak = function (ctx, pj, c, i, j, s) {
-    const depth = this.hillDepth()[c], pk = TH.peak;
+    const depth = this.hillDepth()[c], pk = TH.peak, fog = TH.fog;
     const m = Math.min(1, depth / 5);
-    // 峰更密、大小差异更大（玩家反馈：山要有层次感，不要方块感）：山脚也有峰，深浅两层互相搭接
-    if (U.hash2(c, 3, 41) > 0.34 + 0.2 * m) return 0;
-    const cx = i + 0.2 + U.hash2(c, 1, 42) * 0.6, cy = j + 0.2 + U.hash2(c, 2, 43) * 0.6;
+    // 峰更密、大小差异更大：山脚也有峰，深浅两层互相搭接
+    if (U.hash2(c, 3, 41) > 0.16 + 0.16 * m) return 0;
+    const cx = i + 0.15 + U.hash2(c, 1, 42) * 0.7, cy = j + 0.15 + U.hash2(c, 2, 43) * 0.7;
     const relief = this.game.city.regions[this.game.city.region[c]].relief;
     const scale = relief == null ? 1 : Math.max(0, relief) / 380;
-    const hm = (55 + 330 * m) * scale * (0.45 + 0.95 * U.hash2(c, 4, 44));
-    const r = (1.2 + 1.7 * m + U.hash2(c, 5, 45) * 0.9) * s;
+    const hm = (60 + 340 * m) * scale * (0.4 + 1.1 * U.hash2(c, 4, 44));
+    const r = (1.5 + 2.0 * m + U.hash2(c, 5, 45) * 1.1) * s;
     const P0 = pj(cx, cy, 0), A0 = pj(cx, cy, hm * EX * 0.6), A = [A0[0] + (U.hash2(c, 8, 47) - 0.5) * r * 0.5, A0[1]];
     const by = P0[1] + r * 0.18;
+    // 颜色分带：山腹（m 大）深青，山脚（m 小）接近雾色；每峰再随机 ±0.08 明度扰动
+    const jitc = (U.hash2(c, 9, 48) - 0.5) * 0.16;
+    const band = U.clamp(m * 0.9 + jitc + U.hash2(c, 6, 49) * 0.18, 0, 1);
+    const topC = U.mixc(U.mixc(fog, pk.top, 0.45 + 0.55 * band), pk.top, band * 0.6);
     const g = ctx.createLinearGradient(0, A[1], 0, by);
-    g.addColorStop(0, U.rgb(pk.top, 0.95)); g.addColorStop(0.5, U.rgb(U.mixc(pk.top, pk.base, 0.55), 0.8)); g.addColorStop(1, U.rgb(pk.base, 0));
+    g.addColorStop(0, U.rgb(topC, 0.95)); g.addColorStop(0.55, U.rgb(U.mixc(topC, fog, 0.45), 0.72)); g.addColorStop(1, U.rgb(fog, 0));
     const jit = function (k) { return (U.hash2(c, k, 46) - 0.5); };
-    const pts = [[P0[0] - r, by]];
-    for (let k = 1; k <= 3; k++) { const t = k / 4; pts.push([P0[0] - r + (A[0] - P0[0] + r) * t + jit(k) * r * 0.22, by + (A[1] - by) * Math.pow(t, 0.8) + jit(k + 5) * r * 0.16]); }
+    const pts = [[P0[0] - r * 1.08, by]];
+    for (let k = 1; k <= 4; k++) { const t = k / 5; pts.push([P0[0] - r * 1.08 + (A[0] - P0[0] + r * 1.08) * t + jit(k) * r * 0.3, by + (A[1] - by) * Math.pow(t, 0.75) + jit(k + 5) * r * 0.2]); }
     pts.push([A[0], A[1]]);
-    for (let k = 1; k <= 3; k++) { const t = k / 4; pts.push([A[0] + (P0[0] + r - A[0]) * t + jit(k + 10) * r * 0.22, A[1] + (by - A[1]) * Math.pow(t, 1.25) + jit(k + 15) * r * 0.16]); }
-    pts.push([P0[0] + r, by]);
+    for (let k = 1; k <= 4; k++) { const t = k / 5; pts.push([A[0] + (P0[0] + r * 1.08 - A[0]) * t + jit(k + 10) * r * 0.3, A[1] + (by - A[1]) * Math.pow(t, 1.3) + jit(k + 15) * r * 0.2]); }
+    pts.push([P0[0] + r * 1.08, by]);
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
     for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
     ctx.quadraticCurveTo(P0[0], by + r * 0.12, pts[0][0], pts[0][1]); ctx.fill();
     // 背光面
     const g2 = ctx.createLinearGradient(0, A[1], 0, by);
-    g2.addColorStop(0, U.rgb(U.shade(pk.top, 0.72), 0.55)); g2.addColorStop(1, U.rgb(pk.top, 0));
+    g2.addColorStop(0, U.rgb(U.shade(topC, 0.72), 0.5)); g2.addColorStop(1, U.rgb(topC, 0));
     ctx.fillStyle = g2; ctx.beginPath(); ctx.moveTo(A[0], A[1]);
     for (let k = 5; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
     ctx.lineTo(P0[0] + r * 0.15, by); ctx.closePath(); ctx.fill();
     if (s >= 16) { ctx.strokeStyle = pk.ridge; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pts[1][0], pts[1][1]); for (let k = 2; k <= 4; k++) ctx.lineTo(pts[k][0], pts[k][1]); ctx.stroke(); }
     // 山脚云雾
-    const mg = ctx.createRadialGradient(P0[0], by - r * 0.05, 0, P0[0], by - r * 0.05, r * 1.1);
-    mg.addColorStop(0, U.rgb(TH.fog, 0.55)); mg.addColorStop(1, U.rgb(TH.fog, 0));
-    ctx.fillStyle = mg; ctx.beginPath(); ctx.ellipse(P0[0], by - r * 0.05, r * 1.1, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+    const mg = ctx.createRadialGradient(P0[0], by - r * 0.05, 0, P0[0], by - r * 0.05, r * 1.15);
+    mg.addColorStop(0, U.rgb(fog, 0.5)); mg.addColorStop(1, U.rgb(fog, 0));
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.ellipse(P0[0], by - r * 0.05, r * 1.15, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
     return 1;
   };
 
@@ -2029,7 +2035,26 @@
         lit(-hw,hd*.6,hw,hd*.6,4,(lm.h||34)-3,4,10);break;
       }
       case 'garden': {
-        const green=N?[44,75,60]:[178,209,168];box(-hw,-hd,hw,hd,0,.7,green,green);
+        const green=N?[44,75,60]:[178,209,168];
+        // 有机草坪（v3.3 玩家反馈：矩形绿板悬空难看）：贴地的两片扰动椭圆草皮 +
+        // 深色草缘收边，不再画带侧棱的矩形平台；树团、园路都落在草皮范围内。
+        const lawn = function (cx, cy, ru, rv, ph, h, col) {
+          const pts = [];
+          for (let k = 0; k < 20; k++) {
+            const t = k / 20 * Math.PI * 2;
+            const rr = 1 + 0.17 * Math.sin(t * 3 + ph) + 0.1 * Math.sin(t * 5 + ph * 2.3);
+            const w = T(cx + Math.cos(t) * ru * rr, cy + Math.sin(t) * rv * rr);
+            pts.push(pj(w[0], w[1], h * E));
+          }
+          fillPts(ctx, pts, U.rgb(col));
+        };
+        const inLawn = function (u, v) {
+          const t = Math.atan2(v / (hd * 0.92), u / (hw * 0.92));
+          const rr = 1 + 0.17 * Math.sin(t * 3 + 0.8) + 0.1 * Math.sin(t * 5 + 1.84);
+          return Math.hypot(u / (hw * 0.92 * rr), v / (hd * 0.92 * rr)) < 1;
+        };
+        lawn(0, 0, hw * 0.98, hd * 0.94, 0.8, 0.52, U.shade(green, 0.9));
+        lawn(hw * 0.06, -hd * 0.04, hw * 0.9, hd * 0.86, 2.6, 0.62, green);
         if ((lm.w >= 600 || lm.d >= 600) && detail) {
           // 特色园林贴图 v3.2：克制的自然布局——一片带岸线的湖面、环湖小径、几组树团与一座小亭。
           // 不再画贯穿全园的长径与巨幅水面（v3.1 玩家反馈「像河流穿过公园」）。全部画进精灵缓存，逐帧零开销。
@@ -2072,8 +2097,13 @@
           trees(18, 153, function (u, v) { return clip(u, v) || inWater(u, v) || nearPath(u, v) || nearPav(u, v); });
           break;
         }
-        box(-8,-hd,8,hd,.7,.9,stone,stone);box(-hw,-7,hw,7,.7,.9,stone,stone);
-        if(detail)trees(28,41,(u,v)=>Math.abs(u)<14||Math.abs(v)<12);break;
+        // 园路：贴草坪的浅沙色步道（不再用带侧棱的石条）
+        ctx.strokeStyle = U.rgb(N ? [104, 98, 88] : [226, 216, 186]); ctx.lineWidth = Math.max(1.2, s / 40);
+        ctx.beginPath();
+        for (let k = 0; k <= 14; k++) { const t = k / 14, w = T(-hw * 0.8 + t * hw * 1.6, Math.sin(t * Math.PI * 2 + 1) * hd * 0.3), p = pj(w[0], w[1], 0.66 * E); if (!k) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); }
+        ctx.stroke();
+        if (detail) trees(30, 41, (u, v) => !inLawn(u, v));
+        break;
       }
       case 'cluster': {
         ordered([[-hw*.4,-hd*.25,()=>box(-hw,-hd,-hw*.03,hd*.3,0,(lm.h||140)*.72,glass)],
@@ -2861,17 +2891,15 @@
           const top = ring(0.55, Math.PI * 2 / 3), c0 = T(0, 0);
           frustumRings(ctx, pj, top, ring(0.45, Math.PI * 2 / 3 + 0.2), 580 * kh * E, H * E, U.shade(col, 1.1), c0[0], c0[1], false);
           if (N) dot(0, 0, H, 2, '#ff4d4d');
-        } else { // 东塔：方形分段收分，白色竖向陶板（其他城市的超高层按高度与占地等比缩放）
-          const kh = H / 530, kw = Math.min(1.2, (lm.w || 78) / 78);
-          const tiers = [[38, 0, 160], [36, 160, 330], [33, 330, 470], [29, 470, 515]];
-          // 裙楼（占地足够时）与塔冠亮带
-          if ((lm.w || 78) >= 90) box(-hw * 0.48, -hd * 0.48, hw * 0.48, hd * 0.48, 0, Math.min(36, 30 * kh * 1.6), N ? [80, 88, 104] : [216, 216, 212], null);
-          for (const t of tiers) box(-t[0] * kw, -t[0] * 0.9 * kw, t[0] * kw, t[0] * 0.9 * kw, t[1] * kh, t[2] * kh, N ? [80, 92, 112] : [214, 222, 230], null, { lines: function (fc, q) { if (s < 16) return; ctx.strokeStyle = N ? 'rgba(255,214,140,0.4)' : 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 0.08; k < 1; k += 0.14) { ctx.moveTo(q[0][0] + (q[1][0] - q[0][0]) * k, q[0][1] + (q[1][1] - q[0][1]) * k); ctx.lineTo(q[3][0] + (q[2][0] - q[3][0]) * k, q[3][1] + (q[2][1] - q[3][1]) * k); } ctx.stroke(); } });
-          box(-22 * kw, -20 * kw, 22 * kw, 20 * kw, 515 * kh, H, N ? [110, 120, 140] : [196, 204, 214]);
-          box(-29 * kw, -26.1 * kw, 29 * kw, 26.1 * kw, 505 * kh, 515 * kh, N ? [150, 170, 200] : [238, 242, 246]);   // 塔冠亮带
+        } else { // 默认超高层（v3.3 玩家反馈：冰山广场的「西塔」样式好看）：圆角三角形玻璃筒 + 斜交网格，按占地与高度等比缩放
+          const rb = Math.min(33, (lm.w || 78) * 0.37);
+          const tri = function (sc) { const o = []; for (let k = 0; k < 18; k++) { const t = k / 18 * Math.PI * 2; const r = rb * sc * (1 + 0.13 * Math.cos(3 * t)); o.push(T(Math.cos(t) * r, Math.sin(t) * r)); } return o; };
+          const segs = 6;
+          for (let k = 0; k < segs; k++) { const h0 = H * k / segs, h1 = H * (k + 1) / segs, sc0 = 1 - 0.12 * k / segs, sc1 = 1 - 0.12 * (k + 1) / segs; const c = T(0, 0); frustumRings(ctx, pj, tri(sc0), tri(sc1), h0 * E, h1 * E, N ? [60, 90, 130] : [168, 200, 226], c[0], c[1], k < segs - 1); }
+          if (s >= 16) { ctx.strokeStyle = N ? 'rgba(160,210,255,0.55)' : 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1; for (let k = 0; k < 10; k++) { const a0 = k / 10 * Math.PI * 2; ctx.beginPath(); for (let q = 0; q <= 20; q++) { const t = q / 20, a = a0 + t * 1.2 * (k % 2 ? 1 : -1); if (Math.cos(a) + Math.sin(a) < -0.2) continue; const r = rb * (1 - 0.12 * t); const w = T(Math.cos(a) * r, Math.sin(a) * r), p = pj(w[0], w[1], H * t * E); if (q) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); } ctx.stroke(); } }
           if (N) dot(0, 0, H, 2, '#ff4d4d');
+          break;
         }
-        break;
       }
       case 'opera': { // 广州大剧院：两块“圆润双砾”
         const facet = N ? [92, 98, 110] : [214, 214, 210];
@@ -5161,13 +5189,13 @@
         ctx.drawImage(it.cv, it.x0, it.y0, it.n / SCENIC_RES, it.n / SCENIC_RES);
         ctx.restore();
       }
-      // 圆周虚线弧：浅色衬底 + 圆头虚线，随视图投影（2D / 2.5D 都按地面点投影）
+      // 圆周边界（v3.3 玩家反馈：虚线圈太突兀）：不再画虚线，改用一层很淡的实线
+      // 与已有羽化填充衔接；只作示意，视觉重心仍在柔和的渐隐填充上。
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (const run of it.arcs) {
         ctx.beginPath();
         for (let k = 0; k < run.length; k++) { const a = run[k], p = this.P(it.f.x + Math.cos(a) * SCENIC_RAD, it.f.y + Math.sin(a) * SCENIC_RAD, 0, {}); if (k) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
-        ctx.setLineDash([]); ctx.strokeStyle = TH.halo; ctx.globalAlpha = this._sczA * (1 - 2 * under) * 0.6; ctx.lineWidth = 4; ctx.stroke();
-        ctx.setLineDash([1, 6]); ctx.strokeStyle = U.rgb(it.fillC, 0.9); ctx.globalAlpha = this._sczA * (1 - 2 * under); ctx.lineWidth = 2.6; ctx.stroke();
+        ctx.setLineDash([]); ctx.strokeStyle = U.rgb(it.fillC, 0.35); ctx.globalAlpha = this._sczA * (1 - 2 * under); ctx.lineWidth = 1.2; ctx.stroke();
       }
       ctx.setLineDash([]);
       if (z >= 10) {

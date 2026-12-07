@@ -88,6 +88,76 @@ const CFGS = {
     latMid: 37.835, title: '太原（主城六区、汾河两岸与武宿国际机场）',
     rename: {},
   },
+  dl: {
+    cache: 'dalian', key: 'dalian', W: 192, H: 176, LON0: 121.450, LAT0: 39.120,
+    latMid: 38.960, title: '大连（主城四区、金普新区与黄海海岸）',
+    rename: {},
+  },
+  xm: {
+    cache: 'xiamen', key: 'xiamen', W: 176, H: 168, LON0: 117.900, LAT0: 24.680,
+    latMid: 24.530, title: '厦门（本岛、集美、海沧与翔安）',
+    rename: {},
+  },
+  wlq: {
+    cache: 'urumqi', key: 'urumqi', W: 160, H: 176, LON0: 87.380, LAT0: 44.020,
+    latMid: 43.850, title: '乌鲁木齐（天山安区、头屯河两岸）',
+    rename: {},
+  },
+  hhht: {
+    cache: 'hohhot', key: 'hohhot', W: 152, H: 168, LON0: 111.520, LAT0: 40.980,
+    latMid: 40.830, title: '呼和浩特（回民区、赛罕区与草原新城）',
+    rename: {},
+  },
+  luo: {
+    cache: 'luoyang', key: 'luoyang', W: 168, H: 160, LON0: 112.300, LAT0: 34.800,
+    latMid: 34.660, title: '洛阳（洛河两岸、老城与伊滨）',
+    rename: {},
+  },
+  whu: {
+    cache: 'wuhu', key: 'wuhu', W: 152, H: 152, LON0: 118.280, LAT0: 31.460,
+    latMid: 31.330, title: '芜湖（镜湖、弋江与江北新区）',
+    rename: {},
+  },
+  sya: {
+    cache: 'sanya', key: 'sanya', W: 160, H: 144, LON0: 109.380, LAT0: 18.420,
+    latMid: 18.300, title: '三亚（三亚河两岸、海棠湾与天涯海角）',
+    rename: {},
+  },
+  nn: {
+    cache: 'nanning', key: 'nanning', W: 168, H: 152, LON0: 108.150, LAT0: 22.950,
+    latMid: 22.825, title: '南宁（邕江两岸、五象新区与东盟商务区）',
+    rename: {},
+  },
+  nc: {
+    cache: 'nanchang', key: 'nanchang', W: 152, H: 136, LON0: 115.780, LAT0: 28.820,
+    latMid: 28.700, title: '南昌（赣江两岸、红谷滩与高新区）',
+    rename: {},
+  },
+  su: {
+    cache: 'suzhou', key: 'suzhou', W: 160, H: 160, LON0: 120.450, LAT0: 31.450,
+    latMid: 31.300, title: '苏州（古城、园区与太湖东岸）',
+    rename: {},
+  },
+  lz: {
+    cache: 'lanzhou', key: 'lanzhou', W: 168, H: 128, LON0: 103.550, LAT0: 36.200,
+    latMid: 36.090, title: '兰州（黄河谷地、城关与新区）',
+    rename: {},
+  },
+  nb: {
+    cache: 'ningbo', key: 'ningbo', W: 160, H: 136, LON0: 121.380, LAT0: 30.040,
+    latMid: 29.910, title: '宁波（三江口、东部新城与鄞州）',
+    rename: {},
+  },
+  dg: {
+    cache: 'dongguan', key: 'dongguan', W: 176, H: 144, LON0: 113.600, LAT0: 23.120,
+    latMid: 23.010, title: '东莞（莞城、松山湖与滨海湾）',
+    rename: {},
+  },
+  qd: {
+    cache: 'qingdao', key: 'qingdao', W: 152, H: 136, LON0: 120.200, LAT0: 36.200,
+    latMid: 36.075, title: '青岛（胶州湾东岸、崂山与黄岛）',
+    rename: {},
+  },
   zz: {
     cache: 'zhengzhou', key: 'zhengzhou', W: 176, H: 140, LON0: 113.500, LAT0: 34.880,
     latMid: 34.715, title: '郑州（主城八区、郑东新区与龙子湖）',

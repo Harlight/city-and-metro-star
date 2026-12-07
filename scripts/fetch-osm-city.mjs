@@ -26,6 +26,20 @@ const CFGS = {
   ty: { cache: 'taiyuan', LAT_S: 37.720, LAT_N: 37.950, LON_W: 112.440, LON_E: 112.680, latCuts: [37.720, 37.835, 37.950], lonCuts: [112.440, 112.560, 112.680] },
   zz: { cache: 'zhengzhou', LAT_S: 34.550, LAT_N: 34.880, LON_W: 113.500, LON_E: 114.000, latCuts: [34.550, 34.715, 34.880], lonCuts: [113.500, 113.750, 114.000] },
   hf: { cache: 'hefei', LAT_S: 31.660, LAT_N: 31.920, LON_W: 117.120, LON_E: 117.420, latCuts: [31.660, 31.790, 31.920], lonCuts: [117.120, 117.270, 117.420] },
+  dl: { cache: 'dalian', LAT_S: 38.800, LAT_N: 39.120, LON_W: 121.450, LON_E: 121.950, latCuts: [38.800, 38.960, 39.120], lonCuts: [121.450, 121.700, 121.950] },
+  xm: { cache: 'xiamen', LAT_S: 24.380, LAT_N: 24.680, LON_W: 117.900, LON_E: 118.300, latCuts: [24.380, 24.530, 24.680], lonCuts: [117.900, 118.100, 118.300] },
+  wlq: { cache: 'urumqi', LAT_S: 43.680, LAT_N: 44.020, LON_W: 87.380, LON_E: 87.780, latCuts: [43.680, 43.850, 44.020], lonCuts: [87.380, 87.580, 87.780] },
+  hhht: { cache: 'hohhot', LAT_S: 40.680, LAT_N: 40.980, LON_W: 111.520, LON_E: 111.860, latCuts: [40.680, 40.830, 40.980], lonCuts: [111.520, 111.690, 111.860] },
+  luo: { cache: 'luoyang', LAT_S: 34.520, LAT_N: 34.800, LON_W: 112.300, LON_E: 112.680, latCuts: [34.520, 34.660, 34.800], lonCuts: [112.300, 112.490, 112.680] },
+  whu: { cache: 'wuhu', LAT_S: 31.200, LAT_N: 31.460, LON_W: 118.280, LON_E: 118.560, latCuts: [31.200, 31.330, 31.460], lonCuts: [118.280, 118.420, 118.560] },
+  sya: { cache: 'sanya', LAT_S: 18.180, LAT_N: 18.420, LON_W: 109.380, LON_E: 109.720, latCuts: [18.180, 18.300, 18.420], lonCuts: [109.380, 109.550, 109.720] },
+  nn: { cache: 'nanning', LAT_S: 22.700, LAT_N: 22.950, LON_W: 108.150, LON_E: 108.500, latCuts: [22.700, 22.825, 22.950], lonCuts: [108.150, 108.325, 108.500] },
+  nc: { cache: 'nanchang', LAT_S: 28.580, LAT_N: 28.820, LON_W: 115.780, LON_E: 116.100, latCuts: [28.580, 28.700, 28.820], lonCuts: [115.780, 115.940, 116.100] },
+  su: { cache: 'suzhou', LAT_S: 31.150, LAT_N: 31.450, LON_W: 120.450, LON_E: 120.800, latCuts: [31.150, 31.300, 31.450], lonCuts: [120.450, 120.625, 120.800] },
+  lz: { cache: 'lanzhou', LAT_S: 35.980, LAT_N: 36.200, LON_W: 103.550, LON_E: 103.950, latCuts: [35.980, 36.090, 36.200], lonCuts: [103.550, 103.750, 103.950] },
+  qd: { cache: 'qingdao', LAT_S: 35.950, LAT_N: 36.200, LON_W: 120.200, LON_E: 120.550, latCuts: [35.950, 36.075, 36.200], lonCuts: [120.200, 120.375, 120.550] },
+  nb: { cache: 'ningbo', LAT_S: 29.780, LAT_N: 30.040, LON_W: 121.380, LON_E: 121.720, latCuts: [29.780, 29.910, 30.040], lonCuts: [121.380, 121.550, 121.720] },
+  dg: { cache: 'dongguan', LAT_S: 22.900, LAT_N: 23.120, LON_W: 113.600, LON_E: 114.000, latCuts: [22.900, 23.010, 23.120], lonCuts: [113.600, 113.800, 114.000] },
 };
 const C = CFGS[which]; if (!C) throw Error('用法: node scripts/fetch-osm-city.mjs sy|jn|tj|cq|cd|cc|hr|xa');
 const cacheDir = path.join(root, 'scripts/.osm-cache', C.cache);

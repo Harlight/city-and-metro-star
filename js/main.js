@@ -220,6 +220,15 @@
       if (!CM.game) CM.MenuBg.run(true);
     }
   }
+  // 加载期调度（v3.3）：加载遮罩下 UI 无交互，放宽单批预算并用 MessageChannel 微任务让出，
+  // 替代 setTimeout(0) 的 ~4ms 钳制开销；大图（沈阳 216×224）生成明显提速。
+  const loadTick = (function () {
+    if (typeof MessageChannel === 'undefined') return function (fn) { setTimeout(fn, 0); };
+    const q = [];
+    const ch = new MessageChannel();
+    ch.port1.onmessage = function () { const f = q.shift(); if (f) f(); };
+    return function (fn) { q.push(fn); ch.port2.postMessage(0); };
+  })();
   function runLoad(mapId, message, makeGen, isNew, what, quiet) {
     if (loading) return;   // 包括尚未开始的延时任务，防止快速重复点击启动两次载入
     mapId = CM.MAPS[mapId] ? mapId : 'gz';
@@ -271,7 +280,7 @@
             return;
           }
           job.waitAt = null;
-          if (performance.now() - t0 >= 8) { job.timer = setTimeout(step, 0); return; }
+          if (performance.now() - t0 >= 24) { loadTick(step); return; }
         }
       } catch (e) {
         try { if (job.gen) job.gen.return(); } catch (closeError) { console.error(closeError); }
@@ -288,7 +297,7 @@
         else if (what === '载入存档') ui.showLoadError(e, ui._loadingSlotId); else fail(e, what);
       }
     };
-    job.resume = function () { if (loading === job) { clearTimeout(job.timer); job.timer = setTimeout(step, 0); } };
+    job.resume = function () { if (loading === job) { clearTimeout(job.timer); loadTick(step); } };
     const queue = function () { if (loading === job) job.timer = setTimeout(step, Math.max(60, (ui._zoomUntil || 0) - performance.now())); };
     const maps = [mapId, CM.Twin.partnerOf(mapId)].filter(Boolean);
     Promise.allSettled(maps.map(id => CM.holdGeo(id))).then(function (results) {

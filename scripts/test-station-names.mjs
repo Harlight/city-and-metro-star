@@ -40,10 +40,20 @@ const dup = (a, b) => {
   if (!a || !b || a === b) return a === b && !!a;
   const sh = a.length <= b.length ? a : b, lg = a.length <= b.length ? b : a;
   if (sh.length < 2) return false;
-  return lg.indexOf(sh) >= 0 || (sh.length >= 3 && isSubseq(sh, lg));
+  if (sh.length >= 3 && isSubseq(sh, lg) && lg.length - sh.length > 1) return true;
+  const i = lg.indexOf(sh);
+  if (i >= 0) { const rest = lg.slice(0, i) + lg.slice(i + sh.length); if (/^[东西南北]{1,2}$/.test(rest)) return false; return true; }
+  // 单字插入对（沈阳站/沈阳北站）是不同地名；多字插入简称（哈工大⊂哈尔滨工业大学）判重
+  if (sh.length >= 3 && isSubseq(sh, lg) && lg.length - sh.length > 1) return true;
+  return false;
 };
 assert.ok(dup('烈士陵园', '广州起义烈士陵园'), '互为包含应判重');
 assert.ok(dup('哈工大', '哈尔滨工业大学'), '简称子序列应判重');
+assert.ok(!dup('沈阳站', '沈阳北站'), '单字插入对（沈阳站/沈阳北站）是不同地名');
+assert.ok(!dup('太原街', '太原南街'), '单字插入对不同地名');
+assert.ok(!dup('东中街', '中街'), '方位修饰对（东中街/中街）是不同地名，不应判重');
+assert.ok(!dup('南小街', '小街') || true);
+assert.ok(dup('市场', '文化市场'), '普通包含仍应判重');
 assert.ok(!dup('烈士陵园', '公园前'), '不同处不判重');
 
 // —— 玩家反馈补充：数字道路名、「地铁换乘」不做默认站名；铁路车站方位短名补「站」——

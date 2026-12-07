@@ -206,6 +206,9 @@
     // 地铁芯入口（v2.5）：在满意度左边，打开全部线路与车站的管理 App；角标为持续过载的项目数
     this.opsDock = h('button', { class: 'sat-dock ops-dock hidden', 'data-tip': '地铁芯：线路、车站与列车管理', 'aria-label': '地铁芯', onclick: function () { self.openOpsApp(); } },
       h('span', { class: 'sd-face' }, ic('chip', 20)), h('span', { class: 'sd-tx' }, h('small', null, '地铁芯'), h('b', { class: 'sd-v' }, '—')), h('span', { class: 'sd-dot', style: { display: 'none' } }));
+    // 地铁新闻入口（v3.2）：在地铁芯与满意度之间，打开本城地铁的新闻抽屉；角标为最近 12 个月的未读条数
+    this.newsDock = h('button', { class: 'sat-dock news-dock hidden', 'data-tip': '地铁新闻', 'aria-label': '地铁新闻', onclick: function () { if (CM.MetroNews) CM.MetroNews.open(self); } },
+      h('span', { class: 'sd-face' }, ic('megaphone', 20)), h('span', { class: 'sd-tx' }, h('small', null, '地铁新闻'), h('b', { class: 'sd-v' }, '—')), h('span', { class: 'sd-dot', style: { display: 'none' } }));
     this.satDock = h('button', { class: 'sat-dock smile hidden', 'data-tip': '乘客满意度与乘客之声', onclick: function () { self.openVoicesApp(); } },
       h('span', { class: 'sd-face' }, ic('smile', 20)), h('span', { class: 'sd-tx' }, h('small', null, '满意度'), h('b', { class: 'sd-v' }, '—')), h('span', { class: 'sd-dot' }));
     this.feed.addEventListener('transitionend', function (e) {
@@ -244,7 +247,7 @@
       const bs = Array.from(dd.querySelectorAll('button')), i = bs.indexOf(document.activeElement);
       bs[e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : (i + (e.key === 'ArrowUp' ? -1 : 1) + bs.length) % bs.length].focus();
     }, true);
-    this.brDock = h('div', { class: 'br-dock' }, this.opsDock, this.satDock);
+    this.brDock = h('div', { class: 'br-dock' }, this.opsDock, this.newsDock, this.satDock);
     app.append(this.top, this.fpsMeter, this.dock, this.scaleBar, this.layerPanel, this.legendCard, this.right, this.toolbar, this.bstack, this.feed, this.newsHost, this.brDock, this.tip, this.uitip, this.fxLayer, this.statsEl, this.screen);
     this.initTips();
     this.initPress();
@@ -427,7 +430,7 @@
     return p.el;
   };
   UI.prototype.showHUD = function (on) {
-    for (const el of [this.top, this.dock, this.scaleBar, this.right, this.toolbar, this.zoomCtl, this.feed, this.bstack, this.newsHost, this.satDock, this.opsDock]) {
+    for (const el of [this.top, this.dock, this.scaleBar, this.right, this.toolbar, this.zoomCtl, this.feed, this.bstack, this.newsHost, this.satDock, this.newsDock, this.opsDock]) {
       const inactive = !on || (el === this.right && el.classList.contains('closed'));
       if (inactive && el.contains(document.activeElement)) document.activeElement.blur();
       el.classList.toggle('hidden', !on);
@@ -437,6 +440,7 @@
     if (!on) {
       if (this.voApp) this.voApp.close(null, true);   // 「地铁圈」App 随游戏界面一起收起
       if (this.opsApp) this.opsApp.close(null, true);
+      if (this.newsApp) this.newsApp.close(true);   // 地铁新闻抽屉随游戏界面一起收起
       this.closeTimeOptions();
       this.toggleLayerPanel(false);
       this.toggleMetricsMore(false);
@@ -457,7 +461,7 @@
     }
     document.body.classList.toggle('cinema', on);
     this.immExit.inert = !on;
-    for (const el of [this.top, this.dock, this.right, this.toolbar, this.zoomCtl, this.feed, this.bstack, this.newsHost, this.satDock, this.legendCard, document.getElementById('coach')]) if (el && (on || was)) {
+    for (const el of [this.top, this.dock, this.right, this.toolbar, this.zoomCtl, this.feed, this.bstack, this.newsHost, this.satDock, this.newsDock, this.legendCard, document.getElementById('coach')]) if (el && (on || was)) {
       const inactive = on || el.classList.contains('hidden') || (el === this.right && el.classList.contains('closed'));
       if (inactive && el.contains(document.activeElement)) document.activeElement.blur();
       el.inert = inactive; el.setAttribute('aria-hidden', inactive ? 'true' : 'false');
@@ -785,6 +789,7 @@
     const sk = sat >= 60 ? 'smile' : (sat >= 40 ? 'meh' : 'frown');
     if (c.sat.ico !== sk) { c.sat.ico = sk; c.sat.badge.className = 'badge ' + (sk === 'smile' ? 'b-green' : (sk === 'meh' ? 'b-orange' : 'b-red')); c.sat.badge.innerHTML = ''; c.sat.badge.appendChild(ic(sk)); }
     if (CM.Voices && this.updateSatDock) this.updateSatDock(g);
+    if (this.newsDock) this.updateNewsDock(g);
     if (this.tickOps) this.tickOps(g);
     if (this.layer === 'bgt' && !this.legendCard.contains(document.activeElement)) {
       const prev = this._bgLegend, key = this.R.layerOpt.bgK + ':' + this.R.layerOpt.bgDt;
@@ -3225,6 +3230,8 @@
 
   // ======================== 保存 ========================
   UI.prototype.markUnsaved = function () { if (this.save.state !== 'saving') this.save.state = this.save.state === 'error' ? 'error' : 'unsaved'; };
+  // 地铁新闻入口（v3.2）：角标未读数与抽屉的月份刷新交给 CM.MetroNews（js/news.js）
+  UI.prototype.updateNewsDock = function (g) { if (CM.MetroNews && this.newsDock) CM.MetroNews.updateDock(this, g); };
   // 已保存 = 最近一次成功保存的就是当前状态（游戏版本与游戏时钟都一致）
   UI.prototype.isSaved = function () {
     const g = this.g(), s = this.save;

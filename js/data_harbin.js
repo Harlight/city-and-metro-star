@@ -30,7 +30,7 @@
         grow: { pop: { daoli: 0.95, nangang: 0.9, daowai: 0.85, xiangfang: 1, pingfang: 1.05, songbei: 1.35, qunli: 1.45, hulan: 1.1 }, jobs: { nangang: 1.05, daoli: 1.1, qunli: 1.3, songbei: 1.25 } },
         relocate: { jobs: { daowai: 0.0002 } },
         demand: { sh: 1.05, lz: 1.08, hub: 1.08 }, corridors: [{ a: 'qunli', b: 'nangang', f: 1.15 }, { a: 'xiangfang', b: 'nangang', f: 1.1 }],
-        goals: [{ id: 'hre-g1', type: 'connect', months: 60, reward: 40000, title: '南北大动脉', desc: '哈尔滨西站、南岗老城与香坊在一条南北走廊上。把哈西站、博物馆商圈与会展中心连成不堵车的通道。', anchors: [anchor('哈尔滨西站', 45.7160, 126.5890, 3), anchor('南岗中心', 45.7570, 126.6500, 3), anchor('哈尔滨国际会展中心', 45.7390, 126.6880, 3)] }] },
+        goals: [{ id: 'hre-g1', type: 'connect', months: 60, reward: 40000, title: '南北大动脉', desc: '哈尔滨西站、南岗老城与香坊在一条南北走廊上。把哈西站、博物馆商圈与会展中心连成不堵车的通道。', anchors: [anchor('哈尔滨西站', 45.7038, 126.5745, 3), anchor('南岗中心', 45.7570, 126.6500, 3), anchor('哈尔滨国际会展中心', 45.7390, 126.6880, 3)] }] },
       { id: 'hr-e2', from: 2017, name: '过江与新区', tag: '史实',
         summary: '史实：2017 年地铁 3 号线通车，2018 年哈牡高铁与哈佳铁路开通、哈尔滨站改扩建完成；松北与群力加速开发，哈尔滨大剧院成为新地标。估算：过江通勤显著增加，机场客流稳步上升。',
         grow: { pop: { songbei: 1.45, qunli: 1.35, hulan: 1.2, daowai: 0.8, nangang: 0.85 }, jobs: { songbei: 1.4, qunli: 1.3, nangang: 1.05, daoli: 1.05 } },
@@ -76,7 +76,7 @@
       at(45.7470, 126.6300, { pop: 8000, jobs: 14000, r: 0.9 }),    // 哈工大
       at(45.7390, 126.6880, { pop: 10000, jobs: 16000, r: 1.0 }),   // 会展中心商圈
       at(45.7020, 126.6900, { pop: 12000, jobs: 12000, r: 1.0 }),   // 香坊
-      at(45.7160, 126.5890, { pop: 12000, jobs: 14000, r: 1.0 }),   // 哈西·哈尔滨西站
+      at(45.7038, 126.5745, { pop: 12000, jobs: 14000, r: 1.0 }),   // 哈西·哈尔滨西站
       at(45.7350, 126.5400, { pop: 14000, jobs: 14000, r: 1.1 }),   // 群力新区
       at(45.7950, 126.5600, { pop: 10000, jobs: 12000, r: 1.1 }),   // 松北中心
       at(45.8060, 126.5730, { pop: 3000, jobs: 8000, r: 1.0 }),     // 冰雪大世界
@@ -99,7 +99,7 @@
       Object.assign(at(45.7720, 126.6290), { id: 'hr_sfx', name: '圣索菲亚教堂', w: 110, d: 90, year: 1907, kind: 'church' }),
       Object.assign(at(45.7760, 126.6450), { id: 'hr_zrbk', name: '中华巴洛克街区', w: 320, d: 240, year: 1900, kind: 'traditional' }),
       Object.assign(at(45.7550, 126.6290), { id: 'hr_station', name: '哈尔滨站', w: 340, d: 190, year: 1904, kind: 'rail', h: 38 }),
-      Object.assign(at(45.7160, 126.5890), { id: 'hr_west', name: '哈尔滨西站', w: 380, d: 210, year: 2012, kind: 'rail', h: 45 }),
+      Object.assign(at(45.7038, 126.5745), { id: 'hr_west', name: '哈尔滨西站', w: 380, d: 210, year: 2012, kind: 'rail', h: 45 }),
       Object.assign(at(45.7740, 126.7150), { id: 'hr_east', name: '哈尔滨东站', w: 300, d: 170, year: 1934, kind: 'rail', h: 32 }),
       Object.assign(at(45.7980, 126.5500), { id: 'hr_opera', name: '哈尔滨大剧院', w: 320, d: 240, year: 2015, kind: 'opera' }),
       Object.assign(at(45.8000, 126.5900), { id: 'hr_tydl', name: '太阳岛', w: 1200, d: 900, year: 1950, kind: 'garden' }),
@@ -141,7 +141,7 @@
       { y: 2026, m: 1, tag: '模拟', title: '进入模拟发展阶段', desc: '此后人口、道路与区域变化按模拟规则推演，不代表真实历史。' },
     ],
     histTasks: [
-      { id: 'hr01', appear: [2013, 9], deadline: [2021, 12], type: 'connect', reward: 50000, title: '南北大动脉', desc: '哈西站、南岗老城与会展中心在一条南北走廊上。用轨道把它们连起来。', anchors: [anchor('哈尔滨西站', 45.7160, 126.5890, 3), anchor('南岗中心', 45.7570, 126.6500, 3), anchor('哈尔滨国际会展中心', 45.7390, 126.6880, 3)] },
+      { id: 'hr01', appear: [2013, 9], deadline: [2021, 12], type: 'connect', reward: 50000, title: '南北大动脉', desc: '哈西站、南岗老城与会展中心在一条南北走廊上。用轨道把它们连起来。', anchors: [anchor('哈尔滨西站', 45.7038, 126.5745, 3), anchor('南岗中心', 45.7570, 126.6500, 3), anchor('哈尔滨国际会展中心', 45.7390, 126.6880, 3)] },
       { id: 'hr02', appear: [2015, 12], deadline: [2024, 12], type: 'connect', reward: 55000, title: '跨过松花江', desc: '松北的人口涨得很快。把太阳岛、中央大街与哈尔滨站接进同一张线网。', anchors: [anchor('太阳岛', 45.8000, 126.5900, 4), anchor('中央大街', 45.7740, 126.6170, 3), anchor('哈尔滨站', 45.7550, 126.6290, 3)] },
       { id: 'hr03', appear: [2023, 12], deadline: [2032, 12], type: 'connect', reward: 60000, title: '尔滨的客人', desc: '冰雪旅游季的游客挤满了中央大街。把太平国际机场、中央大街与冰雪大世界接起来。', anchors: [anchor('太平国际机场', 45.6230, 126.2500, 3), anchor('中央大街', 45.7740, 126.6170, 3), anchor('冰雪大世界', 45.8080, 126.5730, 3)] },
       { id: 'hr04', appear: [2013, 9], deadline: [2024, 12], type: 'coverage', target: 0.3, reward: 70000, title: '覆盖三成人口', desc: '2024 年前，步行 15 分钟可到达地铁车站的人口不低于全图人口的 30%。' },

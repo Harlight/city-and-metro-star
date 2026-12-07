@@ -158,3 +158,287 @@
     ]
   }
 ]; })(window.CM);
+
+// ======================== 地铁新闻（v3.2） ========================
+// 右下角「地铁新闻」入口：展示本城（CM.DATA.city）地铁的新闻流。
+// 来源两部分：1) 事件与里程碑（g.events / g.milestones）映射成新闻条目；2) 按城市与月份确定性生成的软新闻。
+// 已读状态存进 g.voices.newsRead（g.voices 整体随存档序列化，无需改动 game.js）；最近 12 个月之外的条目默认已读。
+(function (CM) {
+  'use strict';
+  const U = CM.U, h = U.h;   // 图标 CM.icon 在 icons.js（后于本文件加载），使用时再取
+  const ic = function (name, size) { return CM.icon(name, size); };
+  const WIN = 12;   // 未读统计与已读记录只覆盖最近 12 个月，更早的条目自动视为已读
+
+  const CAT = {
+    open:   { zh: '开通运营', cls: 'cat-open' },
+    proj:   { zh: '工程建设', cls: 'cat-proj' },
+    ops:    { zh: '运营服务', cls: 'cat-ops' },
+    notice: { zh: '新闻公告', cls: 'cat-notice' },
+  };
+
+  // ---------- 已读状态 ----------
+  function state(g) {
+    if (!g.voices) g.voices = { follow: {}, seen: 0 };
+    if (!g.voices.newsRead) g.voices.newsRead = { read: {} };
+    if (!g.voices.newsRead.read) g.voices.newsRead.read = {};
+    return g.voices.newsRead;
+  }
+  function floor(g) { return U.ymIndex(g.clock.y, g.clock.m) - (WIN - 1); }
+  function isRead(g, it) { return it.ym < floor(g) || !!state(g).read[it.id]; }
+  function markRead(g, items) {
+    const R = state(g), f = floor(g);
+    for (const it of items) if (it.ym >= f) R.read[it.id] = 1;
+    for (const k of Object.keys(R.read)) if (+k.slice(1, k.indexOf('-')) < f) delete R.read[k];
+  }
+
+  // ---------- 事件 / 里程碑 → 新闻条目 ----------
+  function hash(s) { let v = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { v ^= s.charCodeAt(i); v = Math.imul(v, 16777619); } return (v >>> 0).toString(36); }
+  function catFrom(title, tag) {
+    if (/开通|通车|贯通|启用|首条|投入运营/.test(title)) return 'open';
+    if (tag === '建设' || /建设|开工|盾构|铺轨|改造|装修|开发|加装/.test(title)) return 'proj';
+    if (tag === '经营' || tag === '任务' || /客流|票价|运营|服务|列车|商业|失物/.test(title)) return 'ops';
+    return 'notice';
+  }
+  function evItem(e) {
+    const ym = U.ymIndex(e.y, e.m);
+    return { id: 'n' + ym + '-e' + hash(e.title), ym: ym, d: e.d || 1, cat: catFrom(e.title, e.tag), title: e.title, body: e.desc || '' };
+  }
+  function msItem(x) {
+    const ym = U.ymIndex(x.y, x.m);
+    const cat = x.cat === 'ride' ? 'ops' : catFrom(x.title, x.tag);
+    return { id: 'n' + ym + '-m' + x.id, ym: ym, d: x.d || 1, cat: cat, title: x.title, body: x.desc || '' };
+  }
+
+  // ---------- 软新闻池：按城市名与月份确定性生成 ----------
+  function rng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const RIDE = [1e5, 2e5, 3e5, 5e5, 8e5, 1e6, 1.5e6, 2e6, 3e6, 5e6, 8e6, 1e7];
+  const wan = v => String(Math.round(v / 1e4));
+  // 每个模板返回 null 表示本月不适用；文案中的数字与站名占位，整体句式固定以便翻译。
+  const SOFT = [
+    function fRecord(ctx) {   // 客流纪录：单日客运量首破关口
+      if (!ctx.hist || !ctx.prev || ctx.hist.riders <= ctx.prev.riders) return null;
+      const t = RIDE.find(k => ctx.prev.riders < k && ctx.hist.riders >= k);
+      if (!t) return null;
+      const n = wan(t);
+      return { title: '线网单日客运量首次突破 ' + n + ' 万人次',
+        body: '据运营统计，' + ctx.city + '地铁线网单日客运量首次突破 ' + n + ' 万人次。早晚高峰的站台渐渐热闹起来，越来越多的市民把地铁当作出行的第一选择。' };
+    },
+    function fMonth(ctx) {    // 月度客流观察
+      if (!ctx.hist || ctx.hist.riders < 1e4) return null;
+      const n = wan(ctx.hist.riders);
+      return { title: '月度客流观察：日均 ' + n + ' 万人次',
+        body: ctx.Y + ' 年 ' + ctx.M + ' 月，' + ctx.city + '地铁线网日均客运量约 ' + n + ' 万人次，分担率达到 ' + Math.round((ctx.hist.share || 0) * 100) + '%。通勤、上学与购物的短途出行，正越来越多地交给轨道。' };
+    },
+    function fSeason(ctx) {   // 节假日 / 季节提示
+      const t = {
+        1: ['春运大幕开启，地铁温暖回家路', '春运拉开序幕，{c}地铁在重点车站增派人手、延时服务，帮助携带大件行李的乘客进站乘车。回家的路再远，也有一盏灯为你亮着。'],
+        2: ['春节假期出行提示', '春节期间走亲访友、逛庙会灯会的市民明显增多，{c}地铁将视客流加开临时列车。出行前记得留意运营时间，把团圆的喜悦带在身上，也把耐心带在身上。'],
+        5: ['五一假期客流提示', '五一假期，景区与商圈沿线车站客流明显上升。{c}地铁提示：错峰出行更从容，换乘时请照顾好同行的老人和孩子。'],
+        7: ['暑运进行时：清凉出行指南', '暑运来临，学生流与旅游流叠加，地铁成为出行首选。{c}地铁提示：车厢内空调较足，早高峰请错峰乘车，雷雨天气请留意站台广播。'],
+        10: ['国庆黄金周出行提示', '国庆假期，交通枢纽与热门景区车站迎来大客流。{c}地铁将在重点车站增开临时通道，请听从现场引导，让每一段旅程都顺心。'],
+        12: ['跨年灯火与冬季运营提示', '年末各大地标将迎来跨年活动，{c}地铁提示：活动散场时段客流集中，请提前规划返程路线；冬季天冷路滑，进出车站请留意脚下。'],
+      }[ctx.M];
+      if (!t) return null;
+      return { title: t[0], body: t[1].replace('{c}', ctx.city) };
+    },
+    function fPlan(ctx) {     // 新线规划公示
+      if (ctx.stations < 6) return null;
+      return { title: '轨道交通新线规划方案公示',
+        body: '新一轮轨道交通线网规划完成初稿并公开征求意见，拟新增的 ' + (ctx.lines + 1) + ' 号线将串联多个居住区与就业中心。公示期内，市民可以通过线上线下渠道提出建议。' };
+    },
+    function fStations(ctx) { // 新站开通
+      if (!ctx.hist || !ctx.prev || ctx.hist.stations <= ctx.prev.stations) return null;
+      const n = ctx.hist.stations - ctx.prev.stations, s = ctx.pick();
+      return { title: n + ' 座新站开通，线网车站达到 ' + ctx.hist.stations + ' 座',
+        body: '「' + s + '」等 ' + n + ' 座车站投入运营。新站周边的居民出门几分钟就能坐上地铁，沿线商铺的生意也跟着热闹起来。' };
+    },
+    function fSafety(ctx, rand) {   // 安全乘车提醒（轮换）
+      return [
+        { title: '安全乘车提示：照顾好随身物品', body: '客流增大，请保管好随身物品，背包放在身前视线可及的位置。如在车站拾到他人物品，可交给站务人员或联系失物招领处。' },
+        { title: '安全乘车提示：先下后上更从容', body: '列车到站时请先下后上，避免在车门处停留。站台候车请站在黄线以内，屏蔽门灯闪铃响时请勿抢上抢下。' },
+        { title: '安全乘车提示：乘梯请握好扶手', body: '乘坐自动扶梯请握好扶手、站稳扶好，携带大件行李与婴儿车的乘客请优先使用无障碍电梯。安全，是回家最近的路。' },
+      ][Math.floor(rand() * 3)];
+    },
+    function fService(ctx, rand) {  // 便民服务
+      const s = ctx.pick();
+      return [
+        { title: '「' + s + '」站上线自助寄存柜', body: '在「' + s + '」站逛完街、看完展，双手空空再回家。车站新装的自助寄存柜已投入使用，扫码即可寄存行李与随手物品。' },
+        { title: '「' + s + '」站内便利店开门迎客', body: '「' + s + '」站站厅的便利店重新装修后开门迎客，早餐、热饮与应急日用品一应俱全，通勤路上顺手带一份。' },
+        { title: '「' + s + '」站卫生间改造完成', body: '「' + s + '」站卫生间完成升级改造并重新开放，新增母婴护理台与第三卫生间，细节之处见温度。' },
+        { title: '「' + s + '」站无障碍电梯投入使用', body: '「' + s + '」站的无障碍电梯完成加装并投入使用，轮椅乘客、携带行李的旅客与推婴儿车的家长出行更方便。' },
+      ][Math.floor(rand() * 4)];
+    },
+    function fWarm(ctx, rand) {     // 失物招领 / 暖心事
+      const n = 3 + Math.floor(rand() * 9);
+      return { title: '失物招领：' + n + ' 件物品回到主人身边',
+        body: '本月车站工作人员共帮助 ' + n + ' 位乘客找回遗失的手机、钱包与背包，一封封感谢信贴满了车站的留言板。拾金不昧的乘客与细心负责的站务员，都是这座城市的温情注脚。' };
+    },
+    function fGreen(ctx) {    // 绿色出行
+      if (!ctx.hist || ctx.hist.share < 0.15) return null;
+      const p = Math.round(ctx.hist.share * 100);
+      return { title: '绿色出行：地铁分担率达到 ' + p + '%',
+        body: '每 ' + Math.max(2, Math.round(100 / p)) + ' 次城市出行，就有 1 次由地铁完成。选择轨道出行，就是在为蓝天与畅通出一份力。' };
+    },
+    function fCrowd(ctx) {    // 大客流车站提示
+      const s = ctx.pick();
+      return { title: '大客流车站出行提示',
+        body: '工作日早高峰，「' + s + '」等车站客流量较大，站台限流时段请听从引导、有序进站。提前几分钟出门，旅程会从容许多。' };
+    },
+    function fCulture(ctx) {  // 站内文化角
+      const s = ctx.pick();
+      return { title: '「' + s + '」站主题文化角上新',
+        body: '「' + s + '」站站厅的文化角上新了城市影像展，通勤间隙驻足片刻，看看这座城市被镜头记住的样子。' };
+    },
+  ];
+  function monthCtx(g, Y, M, rand) {
+    const city = CM.DATA && CM.DATA.city || '城市';
+    const hist = (g.history || []).find(x => x.y === Y && x.m === M);
+    const prev = (g.history || []).find(x => x.y === Y && x.m === M - 1) || (M === 1 ? (g.history || []).find(x => x.y === Y - 1 && x.m === 12) : null);
+    const pool = [];
+    for (const id in g.net.stations) { const s = g.net.stations[id]; if (s && s.name && !s.v) pool.push(s.name); }
+    if (!pool.length) return null;
+    return {
+      Y: Y, M: M, city: city, hist: hist, prev: prev,
+      stations: hist ? hist.stations : g.compiled.stations.length,
+      lines: Object.keys(g.net.lines).length,
+      pick: function () { return pool[Math.floor(rand() * pool.length)]; },
+    };
+  }
+  function softFor(g, Y, M) {
+    const ym = U.ymIndex(Y, M);
+    const rand = rng((U.fnv ? U.fnv(CM.DATA.city || 'city') : 0) + Math.imul(ym + 7, 2654435761));
+    const ctx = monthCtx(g, Y, M, rand);
+    if (!ctx) return [];
+    const out = [];
+    // 客流纪录是头条，命中即收录，不参与抽选
+    const rec = SOFT[0](ctx, rand);
+    if (rec) out.push(Object.assign({ id: 'n' + ym + '-s0', ym: ym, d: Math.min(28, 3 + Math.floor(rand() * 5)), cat: 'ops' }, rec));
+    const idx = SOFT.slice(1).map((f, i) => i);
+    for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+    const want = 2 + (rand() < 0.4 ? 1 : 0) - out.length;
+    for (const k of idx) {
+      if (out.length >= want) break;
+      const it = SOFT[k + 1](ctx, rand);
+      if (it) out.push(Object.assign({ id: 'n' + ym + '-s' + (k + 1), ym: ym, d: Math.min(28, 3 + out.length * 9 + Math.floor(rand() * 5)), cat: catFrom(it.title, '公告') }, it));
+    }
+    return out;
+  }
+
+  // ---------- 汇总与缓存 ----------
+  let cache = null;
+  function cacheKey(g) { return [g.id, g.ym(), (g.events || []).length, g.milestones && g.milestones.list ? g.milestones.list.length : 0].join('|'); }
+  function items(g) {
+    const cur = U.ymIndex(g.clock.y, g.clock.m), map = new Map();
+    const put = function (it) { const key = it.ym + '|' + it.title; if (!map.has(key)) map.set(key, it); };
+    if (g.milestones && Array.isArray(g.milestones.list)) for (const x of g.milestones.list) put(msItem(x));
+    for (const e of g.events || []) put(evItem(e));
+    for (let ym = cur - (WIN - 1); ym <= cur; ym++) for (const it of softFor(g, Math.floor(ym / 12), ym % 12 + 1)) put(it);
+    const list = Array.from(map.values());
+    list.sort(function (a, b) { return b.ym - a.ym || b.d - a.d; });
+    return list;
+  }
+  function cachedItems(g) {
+    const key = cacheKey(g);
+    if (cache && cache.key === key && cache.g === g) return cache.list;
+    cache = { key: key, g: g, list: items(g) };
+    return cache.list;
+  }
+  function newCount(g) {
+    const f = floor(g);
+    let n = 0;
+    for (const it of cachedItems(g)) if (it.ym >= f && !state(g).read[it.id]) n++;
+    return n;
+  }
+
+  // ---------- 抽屉面板 ----------
+  let app = null;   // { ui, g, root, key }
+  function monthText(ym) { return Math.floor(ym / 12) + ' 年 ' + (ym % 12 + 1) + ' 月'; }
+  function whenText(it) { return monthText(it.ym) + ' ' + (it.d || 1) + ' 日'; }
+  function draw(ui, g) {
+    if (!app) return;
+    const list = cachedItems(g);
+    app.key = cacheKey(g);
+    const box = app.list;
+    box.replaceChildren();
+    if (!list.length) { box.appendChild(h('div', { class: 'mn-empty' }, '暂无新闻')); return; }
+    let month = null, group = null;
+    for (const it of list) {
+      if (it.ym !== month) {
+        month = it.ym;
+        group = h('div', null, h('div', { class: 'mn-month' }, monthText(it.ym)));
+        box.appendChild(group);
+      }
+      const body = h('div', { class: 'mn-body hidden' }, it.body || '');
+      const row = h('button', { class: 'mn-item' + (isRead(g, it) ? '' : ' unread'), 'aria-expanded': 'false' },
+        h('span', { class: 'mn-dot', 'aria-hidden': 'true' }),
+        h('span', { class: 'mn-main' },
+          h('span', { class: 'mn-line1' },
+            h('span', { class: 'mn-cat ' + (CAT[it.cat] || CAT.notice).cls }, (CAT[it.cat] || CAT.notice).zh),
+            h('b', { class: 'mn-title' }, it.title)),
+          h('span', { class: 'mn-when' }, whenText(it)),
+          body));
+      row.addEventListener('click', function () {
+        const openNow = body.classList.contains('hidden');
+        body.classList.toggle('hidden', !openNow);
+        row.classList.toggle('open', openNow);
+        row.setAttribute('aria-expanded', openNow ? 'true' : 'false');
+        if (openNow && !isRead(g, it)) {
+          markRead(g, [it]);
+          row.classList.remove('unread');
+          ui.markUnsaved();
+          updateDock(ui, g);
+        }
+      });
+      group.appendChild(row);
+    }
+  }
+  function open(ui) {
+    const g = ui.g();
+    if (!g) return;
+    if (app) { app.close(false); return; }
+    let onKey, onDown;
+    const root = h('div', { class: 'mnews', role: 'dialog', 'aria-label': '地铁新闻' });
+    const allBtn = h('button', { class: 'mn-all' }, '全部已读');
+    allBtn.addEventListener('click', function () {
+      if (ui.g() !== g) return;
+      markRead(g, cachedItems(g)); ui.markUnsaved(); draw(ui, g); updateDock(ui, g);
+    });
+    const head = h('div', { class: 'mn-head' },
+      h('div', { class: 'mn-brand' },
+        h('span', { class: 'mn-logo', 'aria-hidden': 'true' }, ic('megaphone', 18)),
+        h('div', { class: 'mn-tt' }, h('b', null, (CM.DATA.city || '') + '市地铁'), h('small', null, '地铁新闻'))),
+      allBtn,
+      h('button', { class: 'iconbtn', 'data-tip': '收起', 'aria-label': '收起', onclick: function () { close(false); } }, ic('close', 16)));
+    const listBox = h('div', { class: 'mn-list' });
+    root.append(head, listBox);
+    const closeFn = function (force) {
+      if (!app || (app.ui !== ui && !force)) return;
+      document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', onDown, true);
+      root.remove();
+      app = null;
+      ui.newsApp = null;
+    };
+    onKey = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFn(false); } };
+    onDown = function (e) { if (!root.contains(e.target) && !(ui.newsDock && ui.newsDock.contains(e.target))) closeFn(false); };
+    const refreshFn = function () { if (ui.g() !== g) { closeFn(true); return; } draw(ui, g); };
+    app = { ui: ui, g: g, root: root, list: listBox, key: cacheKey(g), close: closeFn, refresh: refreshFn };
+    ui.newsApp = { close: closeFn, refresh: refreshFn };
+    document.getElementById('app').appendChild(root);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onDown, true);
+    draw(ui, g);
+  }
+  function updateDock(ui, g) {
+    if (app && app.ui === ui && app.g !== g) { app.close(true); }
+    const b = ui.newsDock;
+    if (!b || !g) return;
+    if (app && app.ui === ui && app.key !== cacheKey(g)) app.refresh();
+    const n = newCount(g);
+    const dot = b.querySelector('.sd-dot');
+    if (dot._n !== n) { dot._n = n; dot.textContent = n > 9 ? '9+' : (n ? String(n) : ''); dot.style.display = n ? '' : 'none'; }
+    const v = n ? String(n) : '—';
+    if (b._vn !== v) { b._vn = v; const el = b.querySelector('.sd-v'); if (el) el.textContent = v; }
+  }
+  CM.MetroNews = { open: open, updateDock: updateDock, items: items, newCount: newCount, isRead: isRead, markRead: markRead, WIN: WIN };
+})(window.CM);

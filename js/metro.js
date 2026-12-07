@@ -1224,7 +1224,7 @@
         set.add(s);   // 「广州南」「石家庄北」等无「站」字的铁路站短名
       }
     };
-    for (const p of D.places || []) add(p[0], /(火车站|站)$/.test(cleanNameText(p[0])));
+    for (const p of D.places || []) add(p[0], p[3] === 0 || /(火车站|站)$/.test(cleanNameText(p[0])));   // p[3]==0 为铁路车站（贵阳南/贵阳北式短名入表，统一成 xx站）
     for (const lm of D.landmarks || []) if (lm.kind === 'rail') add(lm.name, true);
     for (const f of D.facilities || []) if (f.t === 'rail') add(f.name || f.n, true);
     railBaseCache = { map: CM.mapId, set: set };
@@ -1235,9 +1235,13 @@
   // geo 里没有地名/路名数据，站名全部来自 data 文件的中文，此过滤不影响它们。
   const hasCJK = function (n) { return /[\u4e00-\u9fff]/.test(n); };
   // 规范候选地名：编号站名、行政市名（「xx市」）、含「新区」的名字返回 null（改用其他来源），火车站名统一成「xx站」。
+  // 通行简称归一（v3.3 玩家反馈：哈工大与哈尔滨工业大学并存）：候选名命中表内全称时改写为通行简称，
+  // 两个来源（地标/地名/道路）随即产出同名，不再出现两站。
+  const CANON_ABBR = [['哈尔滨工业大学', '哈工大']];
   M.cleanStationCandidate = function (raw) {
     let n = cleanNameText(raw).replace(/（[^（）]*）$/, '');
     if (!n) return null;
+    for (const [long, abbr] of CANON_ABBR) if (n === long) n = abbr;
     if (n.length < 2) return null;   // 拒绝单字名（玩家反馈：出现过「和」站）
     if (!hasCJK(n)) return null;     // 拒绝纯英文/拼音/编号名
     n = n.replace(/火车站$/, '站');
@@ -1256,8 +1260,18 @@
     if (a === b) return true;
     const s = a.length <= b.length ? a : b, l = a.length <= b.length ? b : a;
     if (s.length < 2) return false;
-    if (l.indexOf(s) >= 0) return true;
-    return s.length >= 3 && isSubseq(s, l);
+    const i = l.indexOf(s);
+    if (i >= 0) {
+      // 方位字修饰对（东中街/中街、南市场/市场）是两个不同的真实地名，不算重复；
+      // 只豁免 1–2 个方位字的纯前缀/后缀差。
+      const rest = l.slice(0, i) + l.slice(i + s.length);
+      if (/^[东西南北]{1,2}$/.test(rest)) return false;
+      return true;
+    }
+    // 单字插入对（沈阳站/沈阳北站、太原街/太原南街）是不同的真实地名，不算重复；
+    // 多字插入的简称（哈工大 ⊂ 哈尔滨工业大学）仍判重。
+    if (s.length >= 3 && isSubseq(s, l) && l.length - s.length > 1) return true;
+    return false;
   };
   // 650 m（2.6 格）半径内、尚未被占用且有名字的道路（玩家反馈：是固定半径，不是「最近的道路」——
   // 半径内没有合格道路时返回 null，由调用方落到区域兜底名，不会抓到几百格外的路）。
@@ -1314,9 +1328,9 @@
       D.places.map(function (p) { return { n: ADMIN_PLACE.test(p[0]) ? null : M.cleanStationCandidate(p[0]), d: U.dist(x, y, p[1], p[2]), px: p[1], py: p[2] }; })
         .filter(function (c) { return c.n && !badAutoName(c.n); })
         .sort(function (a, b) { return a.d - b.d; })
-        .forEach(function (c) { cands.push(c); });
+        .forEach(function (c) { if (c.d <= 5.2) cands.push(c); });   // 1.3 km 内的近期地名，远的宁缺勿滥
     }
-    const r = city && city.roadNear ? city.roadNear(x, y, 999, function (gr) {
+    const r = city && city.roadNear ? city.roadNear(x, y, 3.2, function (gr) {
       const n = cleanNameText(gr.name);
       return !!n && hasCJK(n) && !DIGIT_STATION.test(n) && !badAutoName(n) && !usedNames.has(n);
     }) : null;
@@ -1329,7 +1343,14 @@
       return true;
     };
     for (const c of cands) if (freeOfDup(c.n)) return c.n;
-    return cands.length ? cands[0].n + '口' : '无名站';
+    // 兜底（v3.3 玩家反馈：不要「xx口」「无名站」）：用所在区片名（去行政区后缀），重名时加序号
+    const c0 = city && city.cellAt ? city.cellAt(x, y) : -1;
+    if (c0 >= 0 && city.regions && city.regions[city.region[c0]]) {
+      const rn = (city.regions[city.region[c0]].name || '').replace(/（[^）]*）$/, '').replace(/[区县市]$/, '').trim();
+      if (rn && hasCJK(rn) && !DIGIT_STATION.test(rn)) for (let k = 0; k < 40; k++) { const nm = k ? rn + (k + 1) + '站' : rn + '站'; if (freeOfDup(nm)) return nm; }
+    }
+    for (let k = 1; k < 40; k++) { const nm = '新城站' + (k > 1 ? k : ''); if (freeOfDup(nm)) return nm; }
+    return '新城站';
   };
   M.fixStationName = function (raw, x, y, city, used) {
     const n = M.cleanStationCandidate(raw);
