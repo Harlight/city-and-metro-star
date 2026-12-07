@@ -3045,9 +3045,56 @@
     const fileIn = h('input', { type: 'file', accept: '.msmf,.json,.cmsave,.cmsave.json,application/json,application/octet-stream', style: { display: 'none' }, onchange: function (e) { const f = e.target.files[0]; if (f) self.importFile(f, true); e.target.value = ''; } });
     const list = h('div');
     const editing = new Set();
-    const draw = function () {
-      // 保存、导入等后台操作可能要求刷新列表；编辑结束前保留原输入框，避免丢字、焦点或打断中文输入。
+    // 一键删除全部存档（两步确认）：第一次点击只提示数量，再次点击才真正删除；6 秒未确认自动复位。
+    let wipeArmed = false, wipeTimer = null, wipeBtn = null;
+    const wipeReset = function () {
+      wipeArmed = false; if (wipeTimer) { clearTimeout(wipeTimer); wipeTimer = null; }
+      if (wipeBtn) wipeBtn.textContent = '删除全部存档';
+    };
+    // 槽位重命名：在存档行上追加铅笔按钮，行内输入框（默认当前名），回车 / 失焦保存，Esc 取消。
+    const slotNameOf = function (sl) { return (typeof sl.slotName === 'string' && sl.slotName) ? sl.slotName : null; };
+    const addSlotRename = function (row, sl) {
+      const info = row.querySelector('.info'), t = info && info.querySelector('.t');
+      if (!t) return;
+      const named = slotNameOf(sl);
+      if (named) t.textContent = named;
+      const btn = h('button', { class: 'btn sm ghost', 'data-tip': '重命名存档', 'aria-label': '重命名存档', onclick: function () {
+        if (row.querySelector('.slot-name-input') || editing.has('slot:' + sl.slotId)) return;
+        const original = slotNameOf(sl) || sl.label;
+        const inputId = U.uid('slot-name-');
+        const input = h('input', { id: inputId, class: 'save-name-input slot-name-input', type: 'text', value: original, maxlength: 40, autocomplete: 'off', 'aria-label': '存档名称' });
+        let closed = false;
+        const end = function (commit) {
+          if (closed) return; closed = true;
+          editing.delete('slot:' + sl.slotId);
+          const name = input.value.trim();
+          if (commit && name !== original) {
+            try {
+              CM.Save.renameSlot(sl.slotId, name);
+              sl.slotName = name || null;
+              if (name) self.toast('存档名称已保存', 'good');
+            } catch (e) { self.toast('重命名失败：' + (e && e.message || e), 'bad'); }
+          }
+          const display = slotNameOf(sl) || sl.label;
+          t.textContent = display;
+          input.replaceWith(t);
+          btn.disabled = false;
+          btn.focus();
+        };
+        editing.add('slot:' + sl.slotId); btn.disabled = true;
+        t.replaceWith(input); input.focus(); input.select();
+        input.addEventListener('keydown', function (e) {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); end(true); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); }
+        });
+        input.addEventListener('blur', function () { end(true); });
+      } }, ic('pencil'));
+      row.appendChild(btn);
+    };
+    const draw = function () {      // 保存、导入等后台操作可能要求刷新列表；编辑结束前保留原输入框，避免丢字、焦点或打断中文输入。
       if (editing.size) return;
+      wipeReset();
       list.innerHTML = '';
       const games = CM.Save.list(mapId);
       if (!games.length) list.appendChild(h('div', { class: 'note' }, mapId ? '该地图暂无存档。' : '暂无存档。'));
@@ -3112,17 +3159,35 @@
         grp.appendChild(h('div', { class: 'h save-name-heading' }, ic(gm.mode === 'free' ? 'sparkle' : 'trophy'), title, h('span', { class: 'tag' }, gm.mode === 'free' ? '自由建造' : '经营挑战'), mapId && gm.map !== 'gf' ? null : h('span', { class: 'tag info' }, CM.mapDisplayName(gm.map || 'gz')),
           h('div', { class: 'save-name-actions' }, rename,
             h('button', { class: 'btn sm ghost danger', onclick: function () { self.confirm('删除整个进度？', '「' + gm.name + '」的全部 ' + gm.slots.length + ' 个存档将被永久删除。', '删除', function () { try { CM.Save.removeGame(gm.gameId); self.showSaveManager(inGame, mapId); } catch (e) { self.toast('删除失败：' + e.message, 'bad'); } }, true, 'trash'); } }, ic('trash'), '删除进度'))));
-        for (const sl of gm.slots) grp.appendChild(self.slotRow(sl, inGame));
+        for (const sl of gm.slots) { const row = self.slotRow(sl, inGame); addSlotRename(row, sl); grp.appendChild(row); }
         list.appendChild(grp);
       }
     };
     draw();
     this.screenRefresh = draw;
     const back = function () { if (onBack) onBack(); else if (inGame) self.closeScreen(); else if (mapId) self.showMapSelect(mapId); else self.showStart(); };
+    const wipeCount = function () { return CM.Save.list().reduce(function (n, g) { return n + g.slots.length; }, 0); };
+    wipeBtn = h('button', { class: 'btn ghost danger', onclick: function () {
+      if (!wipeArmed) {
+        const n = wipeCount();
+        if (!n) { self.toast('暂无存档', 'info'); return; }
+        wipeArmed = true;
+        wipeBtn.textContent = '将删除 ' + n + ' 个存档，不可恢复。再点一次确认删除';
+        wipeTimer = setTimeout(wipeReset, 6000);
+        return;
+      }
+      wipeReset();
+      try {
+        const n = CM.Save.removeAll();
+        self.toast('已删除全部存档（共 ' + n + ' 个）', 'info');
+        if (self.screenRefresh) self.screenRefresh();
+        self.rerenderPage();
+      } catch (e) { self.toast('删除失败：' + (e && e.message || e), 'bad'); }
+    } }, '删除全部存档');
     const card = h('div', { class: 'card wide' }, this.cardHead('folder', 'b-blue', '读取存档' + (mapId && CM.MAPS[mapId] ? ' · ' + CM.mapDisplayName(mapId) : '')),
       h('div', { class: 'note' }, '存档保存在当前浏览器、当前网址的站点数据中。每个进度相互独立；自动保存使用两个轮换槽位，手动存档最多 ' + CFG.saves.maxManual + ' 个。导入存档会新增槽位；同一进度已存在时创建独立副本。更换网址、浏览器或设备前请先导出备份。'),
       list, fileIn,
-      h('div', { class: 'modal-actions' }, h('button', { class: 'btn', onclick: function () { fileIn.click(); } }, ic('import'), '导入存档文件'), h('button', { class: 'btn primary', onclick: back }, inGame ? '关闭' : '返回')));
+      h('div', { class: 'modal-actions' }, h('button', { class: 'btn', onclick: function () { fileIn.click(); } }, ic('import'), '导入存档文件'), wipeBtn, h('button', { class: 'btn primary', onclick: back }, inGame ? '关闭' : '返回')));
     this.openScreen(card, back);
   };
   UI.prototype.importFile = function (file, keepScreen) {
@@ -3270,9 +3335,36 @@
     });
     return this.saving;
   };
-  UI.prototype.manualSave = function (slotId, label) {
+  // 新建手动存档前询问可选的存档名称；留空则使用默认标签。
+  UI.prototype.promptSaveName = function (g) {
+    const self = this;
+    const prevCls = this.screen.className;
+    const prev = prevCls.indexOf('hidden') >= 0 ? null : Array.from(this.screen.childNodes);
+    const prevEsc = this.screenEsc;
+    const restore = function () { if (prev) { self.screen.innerHTML = ''; self.screen.className = prevCls + ' noanim'; prev.forEach(function (n) { self.screen.appendChild(n); }); self.screenEsc = prevEsc; } else self.closeScreen(); };
+    const inputId = U.uid('manual-save-name-');
+    const input = h('input', { id: inputId, class: 'save-name-input', type: 'text', value: '', placeholder: '手动存档 ' + g.clock.y + '年' + g.clock.m + '月', maxlength: 40, autocomplete: 'off', 'aria-label': '存档名称（可选）' });
+    const go = function () {
+      const name = input.value.trim();
+      restore();
+      self.manualSave(null, name || undefined, true);
+    };
+    const card = h('div', { class: 'card' }, this.cardHead('save', 'b-blue', '保存存档'),
+      h('div', { class: 'note', style: { fontSize: '13px' } }, '为这次存档起一个名称，便于以后在存档列表中辨认；留空则使用默认名称。'),
+      h('div', { class: 'save-name-editor' }, h('label', { class: 'save-name-label', for: inputId }, '存档名称（可选）'), input),
+      h('div', { class: 'modal-actions' }, h('button', { class: 'btn', onclick: restore }, '取消'), h('button', { class: 'btn primary', onclick: go }, '保存存档')));
+    this.openScreen(card, restore);
+    input.addEventListener('keydown', function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); restore(); }
+    });
+    input.focus();
+  };
+  UI.prototype.manualSave = function (slotId, label, skipPrompt) {
     if (CM.isLoading && CM.isLoading()) return Promise.resolve({ ok: false, error: '正在载入游戏，请稍后保存' });
     const g = this.g(); if (!g) return Promise.resolve();
+    if (!slotId && !label && !skipPrompt) return this.promptSaveName(g);
     if (g.pending || g.jumping) { this.toast('正在进行月度结算，请稍候再保存', 'info'); return Promise.resolve({ ok: false, error: '正在结算' }); }
     const self = this, snap = this.saveSnap(g);
     const pending = CM.Save.save(g, 'manual', { slotId: slotId, label: label || ('手动存档 ' + g.clock.y + '年' + g.clock.m + '月') }).then(function (r) {

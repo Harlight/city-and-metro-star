@@ -2368,6 +2368,9 @@
   };
 
   Tasks.prototype.serialize = function () { return { active: this.active, done: this.done, failed: this.failed, issued: this.issued, nextDyn: this.nextDyn, seq: this.seq, cool: this.cool || {}, adjusted:this.adjusted||[], offers: this.offers || [], nextOffer: this.nextOffer || 0, lineHist: this.lineHist || {}, startYM: this.startYM }; };
+  // 月结检查点用：只深拷可序列化状态（serialize 排除 _trafficReview 等挂着 net/od 的瞬态缓存，整只 JSON 深拷会把
+  // 百 MB 级的交通模型引用也序列化，v30 玩家反馈的时间推进卡顿即由此而来）
+  Tasks.prototype.clone = function () { return Tasks.restore(JSON.parse(JSON.stringify(this.serialize()))); };
   Tasks.restore = function (s) {
     const t = Object.assign(new Tasks(), s);
     if (Array.isArray(t.offers)) t.offers = t.offers.filter(function (o) { return o.type !== 'lineCars'; });

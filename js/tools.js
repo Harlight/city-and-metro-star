@@ -544,7 +544,8 @@
       name = CM.Fac.shortName(f); if (used.has(name)) name += '接驳';
     } else {
       let px = x, py = y;
-      if (seg) { const pts = M.segGeom(net, seg, g.city).pts; U.distToPoly(x, y, pts); const i = U._i, t = U._t; if (pts[i + 1]) { px = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t; py = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t; } }
+      if (seg) { // 与 M.splitSegment 相同的控制几何（含站台点），投影点一致才保证预览站名 = 实际站名
+        const gpts = M.geomFromControl(M.segControl(net, seg), seg.type, g.city).pts; U.distToPoly(x, y, gpts); const i = U._i, t = U._t; if (gpts[i + 1]) { px = gpts[i][0] + (gpts[i + 1][0] - gpts[i][0]) * t; py = gpts[i][1] + (gpts[i + 1][1] - gpts[i][1]) * t; } }
       name = (!seg && CM.Twin.previewName(this, px, py)) || M.suggestName(net, px, py, g.city);
     }
     this._pvName = { key: key, name: name };

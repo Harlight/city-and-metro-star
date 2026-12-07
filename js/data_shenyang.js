@@ -39,13 +39,13 @@
         relocate: { jobs: { tiexi: 0.0003 }, pop: { tiexi: 0.0002 } },
         demand: { sh: 1.08, lz: 1.12, hub: 1.08 },
         corridors: [{ a: 'hunnan', b: 'shenhe', f: 1.25 }, { a: 'hunnan', b: 'heping', f: 1.2 }, { a: 'shenbei', b: 'huanggu', f: 1.15 }],
-        goals: [{ id: 'sye-g2', type: 'connect', months: 60, reward: 45000, title: '跨过浑河', desc: '奥体中心和浑南新城的人口快速增长。用地铁把人民广场、奥体中心与浑南新城接起来。', anchors: [anchor('人民广场', 41.8035, 123.4315, 3), anchor('奥体中心', 41.7540, 123.4480, 3), anchor('浑南新城', 41.7350, 123.4450, 4)] }] },
+        goals: [{ id: 'sye-g2', type: 'connect', months: 60, reward: 45000, title: '跨过浑河', desc: '奥体中心和浑南新城的人口快速增长。用地铁把人民广场、奥体中心与浑南新城接起来。', anchors: [anchor('人民广场', 41.8035, 123.4315, 3), anchor('奥体中心', 41.7405, 123.4638, 3), anchor('浑南新城', 41.7350, 123.4450, 4)] }] },
       { id: 'sy-e3', from: 2013, name: '全运会之后', tag: '史实',
         summary: '史实：2013 年 8 月第十二届全运会在沈阳举行，奥体中心与全运村迎来大量客流；此后地铁 9 号线、10 号线陆续建成。估算：体育场馆周边转为居住与商业区，机场、高铁站与市中心的接驳需求持续增加。',
         grow: { pop: { hunnan: 1.6, yuhong: 1.3, shenbei: 1.4, sujiatun: 1.3, heping: 0.7, dongling: 1.2 }, jobs: { hunnan: 1.8, heping: 1.1, shenhe: 1.1, shenbei: 1.2, dongling: 1.2 } },
         relocate: { jobs: { tiexi: 0.0004 }, pop: { tiexi: 0.0003 } },
         demand: { sh: 1.1, lz: 1.15 }, corridors: [{ a: 'hunnan', b: 'heping', f: 1.25 }, { a: 'sujiatun', b: 'hunnan', f: 1.1 }],
-        goals: [{ id: 'sye-g3', type: 'connect', months: 60, reward: 45000, title: '环线与机场', desc: '把桃仙机场、奥体中心、沈阳北站和铁西放进同一张线网，减少绕行市中心换乘。', anchors: [anchor('桃仙机场', 41.6393, 123.4828, 3), anchor('奥体中心', 41.7540, 123.4480, 3), anchor('沈阳北站', 41.8161, 123.4287, 3)] }] },
+        goals: [{ id: 'sye-g3', type: 'connect', months: 60, reward: 45000, title: '环线与机场', desc: '把桃仙机场、奥体中心、沈阳北站和铁西放进同一张线网，减少绕行市中心换乘。', anchors: [anchor('桃仙机场', 41.6393, 123.4828, 3), anchor('奥体中心', 41.7405, 123.4638, 3), anchor('沈阳北站', 41.8161, 123.4287, 3)] }] },
       { id: 'sy-e4', from: 2021, name: '模拟未来', tag: '模拟',
         summary: '模拟：此后的发展按模型推演，不代表真实历史。估算：浑南、沈北与于洪继续吸纳新增人口，老城保持稳定，机场与高铁的接驳比重上升。',
         grow: { pop: { hunnan: 1.4, shenbei: 1.3, yuhong: 1.2, heping: 0.7, sujiatun: 1.1, dongling: 1.1 }, jobs: { hunnan: 1.5, shenbei: 1.2, heping: 0.9, dongling: 1.1 } },
@@ -86,7 +86,7 @@
       at(41.8160, 123.4010, { pop: 16000, jobs: 18000, r: 1.2 }),   // 东北大学
       at(41.8030, 123.4060, { pop: 12000, jobs: 14000, r: 1.0 }),   // 中国医科大学
       at(41.8540, 123.4550, { pop: 12000, jobs: 9000, r: 1.5 }),    // 沈北大学城
-      at(41.7540, 123.4480, { pop: 18000, jobs: 22000, r: 1.3 }),   // 奥体中心
+      at(41.7405, 123.4638, { pop: 18000, jobs: 22000, r: 1.3 }),   // 奥体中心
       at(41.7350, 123.4450, { pop: 14000, jobs: 16000, r: 1.5 }),   // 浑南新城
       at(41.7850, 123.4360, { pop: 16000, jobs: 28000, r: 0.8 }),   // 青年大街走廊（市府以南的商务带，沈阳最繁华的地段）
       at(41.6393, 123.4828, { pop: 2000, jobs: 12000, r: 1.2 }),    // 桃仙机场
@@ -108,7 +108,7 @@
       Object.assign(at(41.7924, 123.3879), { id: 'sy_station', name: '沈阳站', w: 350, d: 180, year: 1910, kind: 'rail', h: 40 }),
       Object.assign(at(41.8161, 123.4287), { id: 'sy_north', name: '沈阳北站', w: 380, d: 220, year: 1990, kind: 'rail', h: 45 }),
       Object.assign(at(41.8035, 123.4315), { id: 'sy_cityhall', name: '人民广场', w: 240, d: 180, year: 1996, kind: 'hall', h: 60 }),
-      Object.assign(at(41.7540, 123.4480), { id: 'sy_olympic', name: '奥体中心', w: 520, d: 480, year: 2007, kind: 'stadium', h: 60 }),
+      Object.assign(at(41.7405, 123.4638), { id: 'sy_olympic', name: '奥体中心', w: 520, d: 480, year: 2007, kind: 'stadium', h: 60 }),
       Object.assign(at(41.7804, 123.4280), { id: 'sy_tvtower', name: '辽宁广播电视塔', w: 60, d: 60, year: 1985, kind: 'tvtower', h: 305 }),
       Object.assign(at(41.8170, 123.4030), { id: 'sy_neu', name: '东北大学', w: 900, d: 700, year: 1923, kind: 'campus' }),
       Object.assign(at(41.8520, 123.4550), { id: 'sy_uni_town', name: '沈北大学城', w: 1200, d: 900, year: 2006, kind: 'campus' }),
@@ -150,9 +150,9 @@
     histTasks: [
       { id: 'sy01', appear: [2000, 1], deadline: [2012, 12], type: 'connect', reward: 50000, title: '连接老城两中心', desc: '太原街与中街之间的中华路常年拥堵，用地铁把两处商圈和人民广场连起来。', anchors: [anchor('太原街', 41.7980, 123.3860, 3), anchor('中街', 41.8014, 123.4550, 3), anchor('人民广场', 41.8035, 123.4315, 3)] },
       { id: 'sy02', appear: [2001, 6], deadline: [2013, 12], type: 'connect', reward: 50000, title: '铁西进城', desc: '铁西区到市中心的东西向通勤量很大。把铁西广场、沈阳站和中街接到同一张线网。', anchors: [anchor('铁西广场', 41.8060, 123.3540, 3), anchor('沈阳站', 41.7924, 123.3879, 3), anchor('中街', 41.8014, 123.4550, 3)] },
-      { id: 'sy03', appear: [2003, 1], deadline: [2015, 12], type: 'connect', reward: 60000, title: '跨过浑河', desc: '浑南新城和奥体中心在河对岸成长起来。把人民广场、奥体中心与浑南新城接起来。', anchors: [anchor('人民广场', 41.8035, 123.4315, 3), anchor('奥体中心', 41.7540, 123.4480, 3), anchor('浑南新城', 41.7350, 123.4450, 4)] },
+      { id: 'sy03', appear: [2003, 1], deadline: [2015, 12], type: 'connect', reward: 60000, title: '跨过浑河', desc: '浑南新城和奥体中心在河对岸成长起来。把人民广场、奥体中心与浑南新城接起来。', anchors: [anchor('人民广场', 41.8035, 123.4315, 3), anchor('奥体中心', 41.7405, 123.4638, 3), anchor('浑南新城', 41.7350, 123.4450, 4)] },
       { id: 'sy04', appear: [2006, 1], deadline: [2018, 12], type: 'connect', reward: 60000, title: '沈北大学城', desc: '沈北新区的人口增长很快，大学城的学生进城只能换乘多次公交。连接沈阳北站、北陵与沈北大学城。', anchors: [anchor('沈阳北站', 41.8161, 123.4287, 3), anchor('北陵公园', 41.8380, 123.4260, 3), anchor('沈北大学城', 41.8540, 123.4550, 3)] },
-      { id: 'sy05', appear: [2010, 1], deadline: [2020, 12], type: 'connect', reward: 70000, title: '桃仙机场接驳', desc: '桃仙机场的客流逐年增长。把机场、奥体中心与沈阳北站接进同一张线网。', anchors: [anchor('桃仙机场', 41.6393, 123.4828, 3), anchor('奥体中心', 41.7540, 123.4480, 3), anchor('沈阳北站', 41.8161, 123.4287, 3)] },
+      { id: 'sy05', appear: [2010, 1], deadline: [2020, 12], type: 'connect', reward: 70000, title: '桃仙机场接驳', desc: '桃仙机场的客流逐年增长。把机场、奥体中心与沈阳北站接进同一张线网。', anchors: [anchor('桃仙机场', 41.6393, 123.4828, 3), anchor('奥体中心', 41.7405, 123.4638, 3), anchor('沈阳北站', 41.8161, 123.4287, 3)] },
       { id: 'sy06', appear: [2012, 1], deadline: [2022, 12], type: 'coverage', target: 0.3, reward: 70000, title: '覆盖三成人口', desc: '2022 年前，步行 15 分钟可到达地铁站的人口不低于全图人口的 30%。' },
       { id: 'sy10', appear: [2014, 1], deadline: [2030, 12], type: 'coverage', target: 0.34, reward: 120000, title: '网络化运营', desc: '2030 年前，步行 15 分钟可到达地铁站的人口不低于全图人口的 34%。' },
     ],
@@ -163,7 +163,7 @@
         desc: '浑南新城与奥体中心的人口和岗位都在增长，跨河通道却只有几座桥。让浑南一半以上的居民步行就能到地铁站。',
         tips: ['跨浑河的隧道造价较高，尽量选河面较窄的位置', '奥体中心和浑南新城是人口最密的地方', '用支线接入比另起一条长线更省钱'] },
       { id: 'sy-sc2', theme: '沈阳：机场快线', title: '用有限预算修机场快线', type: 'budgetConnect', from: [2010, 1], to: [2025, 12], months: 96, rewardMonths: 4, budgetX: 1.25,
-        anchors: [anchor('桃仙机场', 41.6393, 123.4828, 3), anchor('奥体中心', 41.7540, 123.4480, 3), anchor('人民广场', 41.8035, 123.4315, 3)],
+        anchors: [anchor('桃仙机场', 41.6393, 123.4828, 3), anchor('奥体中心', 41.7405, 123.4638, 3), anchor('人民广场', 41.8035, 123.4315, 3)],
         desc: '机场客流增长很快，但市区到桃仙机场只有一条高速路。用有限的预算把机场、奥体中心与人民广场接起来。',
         tips: ['机场段可以走地面或高架省钱', '在奥体中心换乘，避免继续向北修昂贵的隧道', '提前修到机场能拿到长期客流'] },
       { id: 'sy-sc3', theme: '沈阳：金廊', title: '点亮青年大街', type: 'regionCov', from: [2006, 1], to: [2022, 12], months: 120, rewardMonths: 4,

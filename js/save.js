@@ -169,7 +169,7 @@
     // 请求时即冻结快照及索引摘要；排队期间时间推进、切图或改名不改写本次快照。
     const snap = { id: game.id, name: game.name, mode: game.mode, map: game.mapId || 'gz', createdAt: game.createdAt,
       date: [game.clock.y, game.clock.m, game.clock.d], stations: game.compiled.stations.length, funds: game.econ.isFree() ? null : game.econ.funds };
-    const pending = { gameId: snap.id, slotId: opts.slotId, cancelled: false, name: null };
+    const pending = { gameId: snap.id, slotId: opts.slotId, cancelled: false, name: null, slotLabel: null };
     pendingWrites.add(pending);
     return queueWrite(function () {
       if (pending.cancelled) return { ok: false, error: '该进度或存档已被删除，本次写入已取消' };
@@ -202,6 +202,8 @@
         const name = pending.name !== null ? pending.name : (idx.games[snap.id] && idx2.games[snap.id] && idx.games[snap.id].name !== idx2.games[snap.id].name ? idx2.games[snap.id].name : snap.name);
         idx2.games[snap.id] = { gameId: snap.id, name: name, mode: snap.mode, map: snap.map, createdAt: snap.createdAt, updatedAt: env.savedAt };
         meta.name = name;
+        // 重命名发生在本次写入排队期间时，把最新槽位名一并写入，避免被保存结果覆盖。
+        if (pending.slotLabel != null) meta.slotName = pending.slotLabel;
         meta.store = where; idx2.slots[slotId] = meta;
         try { writeIndex(idx2); } catch (e) { store.del(key, where); throw e; }
         if (old && old.key && old.key !== key) store.del(old.key, old.store);
@@ -454,6 +456,26 @@
     writeIndex(idx);
     for (const pending of pendingWrites) if (pending.gameId === gameId) pending.cancelled = true;
     for(const s of removed)store.del(s.key,s.store);
+  };
+  // 一键删除全部存档：清空索引（进度与槽位）并删除所有存储键，返回删除的存档数。
+  Save.removeAll = function () {
+    const idx = readIndex(true), removed = Object.values(idx.slots);
+    idx.slots = {}; idx.games = {};
+    writeIndex(idx);
+    for (const pending of pendingWrites) pending.cancelled = true;
+    for (const s of removed) store.del(s.key, s.store);
+    return removed.length;
+  };
+  // 单个存档槽位改名：自定义名保存在槽位元数据的 slotName（name 仍为进度名）；空名表示恢复默认标签。
+  Save.renameSlot = function (slotId, name) {
+    const idx = readIndex(true);
+    const meta = idx.slots[slotId];
+    if (!meta) return;
+    name = String(name == null ? '' : name).trim();
+    if (name) meta.slotName = name; else delete meta.slotName;
+    writeIndex(idx);
+    // 仍在排队的同槽位写入按最新名称提交。
+    for (const pending of pendingWrites) if (pending.slotId === slotId) pending.slotLabel = name || null;
   };
   Save.rename = function (gameId, name) {
     const idx = readIndex(true);

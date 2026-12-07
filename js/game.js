@@ -321,7 +321,7 @@
       lastDay.partnerXc = this.twin.state.twinXc;
       state.twinXc = this.twinXc;
     }
-    state.tasks = Object.assign(new CM.Tasks(), this.tasks, M.clone(this.tasks));
+    state.tasks = this.tasks.clone();
     for (const key of ['firedEvents', 'foresight', 'macro', 'corp', 'fleet', 'milestones', 'bgBase', 'eraLog', 'plan']) {
       state[key] = this[key] && M.clone(this[key]);
     }

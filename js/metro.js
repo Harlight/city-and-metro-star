@@ -11,7 +11,6 @@
     return net;
   };
   M.clone = function (n) { return JSON.parse(JSON.stringify(n)); };
-  M.clone = function (n) { return JSON.parse(JSON.stringify(n)); };
   M.newId = function (net, p) { return p + (net.nextId++); };
   M.idNum = function (id) { return parseInt(id.slice(1), 10); };
   M.sortIds = function (ids) { return ids.sort(function (a, b) { return M.idNum(a) - M.idNum(b); }); };
