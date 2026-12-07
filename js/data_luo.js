@@ -181,7 +181,11 @@
     id: 'luoyang', name: '洛阳', title: '洛阳 · 2016', sub: '真实地理 · 2016 年起 · 人民币 · 从一期获批到洛河两岸',
     desc: '2016 年的洛阳：一期建设规划刚刚获批，中西部非省会城市里第一个即将拥有地铁的古都。洛河把城市分为河北老城与河南新城——应天门、洛邑古城与关林在等你，龙门石窟在南端守望，白马寺在东郊打坐。这一局由你决定这张线网先修到哪里。',
     facts: [['范围', '约 29 km × 28 km'], ['起始', '2016 年'], ['人口', '约 700 万（全市）'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 168, oldH: 160, newW: 136, newH: 124,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["xigong","laocheng","jianxi","chanhe","luolong","yibin","ly_air"],
+      oldLandmarkIds: ["ly_station","ly_longmen_st","ly_air","ly_ytm","ly_mttt","ly_ljm","ly_lygc","ly_wcpark","ly_museum","ly_stgb","ly_mdgc","ly_guanlin","ly_dxc","ly_lmsk","ly_bms"] }],
     scenario: 'luoyang-2016',
     region: '中国内地', tagline: '十三朝古都的洛河线网，从一期获批开始', difficulty: 1, tags: ['洛河两岸', '千年古都', '牡丹花城', '老工业基地'],
     intro: '2016 年的洛阳正站在轨道时代的起点：国务院刚批复一期建设规划，中西部非省会城市中第一个吃螃蟹的。洛河两岸夹着十三朝古都——涧西的老工业区、老城的丽景门与洛南的新区，龙门石窟、白马寺与邙山上的机场都在等你。用一条条线路，把牡丹花城串成网，再跨过洛河，一路修到龙门山脚下。',
@@ -190,7 +194,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 168, H: 160, ZONE: 4, START: { y: 2016, m: 9, d: 1, minute: 360 },
+      W: 136, H: 124, ZONE: 4, START: { y: 2016, m: 9, d: 1, minute: 360 },
       // ZONE=4（交通小区约 0.7 km）：168 × 160 格（约 29 km × 28 km）的城市幅面，交通小区 42 × 40 = 1680 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 6.38e6], [2010, 6.55e6], [2015, 6.68e6], [2020, 7.06e6], [2030, 7.4e6], [2050, 7.3e6], [2300, 7.2e6]], histEnd: 2020, jobsRatio: [[2005, 0.44], [2010, 0.46], [2015, 0.48], [2020, 0.5], [2040, 0.54]] }),

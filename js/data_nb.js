@@ -204,7 +204,11 @@
     id: 'ningbo', name: '宁波', title: '宁波 · 2010', sub: '真实地理 · 2010 年起 · 人民币 · 从三江口到东海之滨',
     desc: '2010 年的宁波：1 号线刚刚开工，地铁时代还有四年才来。姚江与奉化江在三江口汇成甬江东流入海——天一广场的老城、东部新城的雏形与城西南的栎社机场都在等你。这一局由你决定这张线网先修到哪里。',
     facts: [['范围', '约 40 km × 34 km'], ['起始', '2010 年'], ['人口', '约 940 万（全市常住）'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 160, oldH: 136, newW: 132, newH: 116,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["haishu","jiangbei","yinzhou","zhenhai","nb_air"],
+      oldLandmarkIds: ["nb_tygc","nb_gl","nb_tyge","nb_yh","nb_wbt","nb_station","nb_edong","nb_hz","nb_whgc","nb_zx","nb_nbu","nb_ati","nb_bwg","nb_dqh","nb_zbs","nb_nt","nb_cc","nb_airport"] }],
     scenario: 'ningbo-2010',
     region: '中国内地', tagline: '三江交汇、书藏古今的港城线网', difficulty: 1, tags: ['三江口', '港口城市', '东部新城', '书藏古今'],
     intro: '2010 年的宁波正站在轨道时代的起点：1 号线刚刚开工，宁波站正在改建，甬台温铁路刚刚结束铁路末梢的历史。三江把城市分为海曙、江北与鄞州三块——用一条条线路，把港城串成网，再跨过甬江，一路修到东钱湖的山脚下。',
@@ -213,7 +217,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 160, H: 136, ZONE: 4, START: { y: 2010, m: 6, d: 1, minute: 360 },
+      W: 132, H: 116, ZONE: 4, START: { y: 2010, m: 6, d: 1, minute: 360 },
       // ZONE=4（交通小区约 1.0 km）：160 × 136 格（约 40 km × 34 km）的城市幅面，交通小区 40 × 34 = 1360 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 6.4e6], [2010, 7.61e6], [2015, 8.0e6], [2020, 9.4e6], [2030, 10.6e6], [2050, 11.2e6], [2300, 11.0e6]], histEnd: 2010, jobsRatio: [[2005, 0.46], [2010, 0.48], [2015, 0.5], [2020, 0.52], [2040, 0.56]] }),

@@ -191,7 +191,11 @@
     id: 'suzhou', name: '苏州', title: '苏州 · 2010', sub: '真实地理 · 2010 年起 · 人民币 · 从沪宁城际到全国首个地级市地铁',
     desc: '2010 年的苏州：沪宁城际刚刚通车，1 号线正在地下掘进，两年后这里将成为全国首个开通轨道交通的地级市。护城河环抱的古城、金鸡湖畔的园区 CBD、狮山脚下的大道都在等你。这一局由你决定这张线网先修到哪里。',
     facts: [['范围', '约 40 km × 40 km'], ['起始', '2010 年'], ['人口', '市区约 520 万（全市约 1275 万）'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 160, oldH: 160, newW: 132, newH: 132,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["gusu","sip","snd","wuzhong","xiangcheng"],
+      oldLandmarkIds: ["sz_station","sz_north","sz_yqz","sz_xqz","sz_dfzm","sz_ifs","sz_188","sz_gq","sz_pjl","sz_zzy","sz_hq","sz_stj","sz_pm","sz_szdx","sz_dsh","sz_ty","sz_at","sz_wx","sz_szzx"] }],
     scenario: 'suzhou-2010',
     region: '中国内地', tagline: '水乡古城与园区双核的大运河线网', difficulty: 2, tags: ['水乡古城', '园区模式', '园林文旅', '沪苏同城'],
     intro: '2010 年的苏州正站在轨道时代的起点：沪宁城际通车，1 号线在建，全国首个开通轨道交通的地级市的头衔只差两年。京杭大运河与护城河环抱古城，金鸡湖与独墅湖托起园区——用一条条线路，把水乡古城串成网，再跨过大运河，一路修到金鸡湖东岸。',
@@ -200,7 +204,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 160, H: 160, ZONE: 4, START: { y: 2010, m: 7, d: 1, minute: 360 },
+      W: 132, H: 132, ZONE: 4, START: { y: 2010, m: 7, d: 1, minute: 360 },
       // ZONE=4（交通小区约 1.0 km）：160 × 160 格（约 40 km × 40 km）的城市幅面，交通小区 40 × 40 = 1600 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 3.7e6], [2010, 4.1e6], [2015, 4.7e6], [2020, 5.2e6], [2024, 5.4e6], [2030, 5.8e6], [2050, 6.2e6], [2300, 6.1e6]], histEnd: 2024, jobsRatio: [[2005, 0.5], [2010, 0.52], [2015, 0.55], [2020, 0.58], [2040, 0.6]] }),

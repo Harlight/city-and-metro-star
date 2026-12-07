@@ -198,7 +198,11 @@
     id: 'xiamen', name: '厦门', title: '厦门 · 2014', sub: '真实地理 · 2014 年起 · 人民币 · 跨着海串起鹭岛',
     desc: '2014 年的厦门：地铁 1 号线全面开工，鹭岛第一次要挖地铁。本岛被大海环抱——中山路与厦大挤着游客，翔安隧道刚通车，集美新城、海沧新城正要起势，高崎机场就在岛东北端。这一局由你决定这张跨海线网先修到哪里。',
     facts: [['范围', '约 44 km × 42 km'], ['起始', '2014 年'], ['人口', '约 520 万'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 176, oldH: 168, newW: 160, newH: 132,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["siming","huli","haicang","jimei","xiangan","xm_air"],
+      oldLandmarkIds: ["xm_tw0","xm_tw1","xm_zsl","xm_gly","xm_xd","xm_npt","xm_station","xm_north","xm_jmx","xm_sm","xm_hz","xm_rj","xm_yby","xm_wywp","xm_stadium","xm_air"] }],
     scenario: 'xiamen-2014',
     region: '中国内地', tagline: '海湾城市、跨海通道与跨岛发展的鹭岛线网', difficulty: 2, tags: ['海湾城市', '跨海通道', '跨岛发展', '经济特区'],
     intro: '2014 年的厦门正站在轨道时代的起点：1 号线全面开工，嘉禾路沿线的围挡后面是这座城市的第一条地铁。本岛被大海环抱，出岛通道只有几座桥、堤和隧道——用一条条线路，把鹭岛串成网，再跨过大海，一路修到集美、海沧与翔安。',
@@ -207,7 +211,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 176, H: 168, ZONE: 4, START: { y: 2014, m: 4, d: 1, minute: 360 },
+      W: 160, H: 132, ZONE: 4, START: { y: 2014, m: 4, d: 1, minute: 360 },
       // ZONE=4（交通小区约 1 km）：176 × 168 格（约 44 km × 42 km）的城市幅面，交通小区 44 × 42 = 1848 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 2.6e6], [2010, 3.53e6], [2015, 3.9e6], [2020, 5.18e6], [2030, 5.8e6], [2050, 6.3e6], [2300, 6.2e6]], histEnd: 2020, jobsRatio: [[2005, 0.48], [2010, 0.5], [2015, 0.53], [2020, 0.56], [2040, 0.59]] }),

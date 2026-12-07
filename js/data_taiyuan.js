@@ -180,7 +180,11 @@
     id: 'taiyuan', name: '太原', title: '太原 · 2020', sub: '真实地理 · 2020 年起 · 人民币 · 从首条地铁到汾河两岸',
     desc: '2020 年的太原：地铁 2 号线刚刚通车，龙城第一次有了地铁，而且一开就是全自动运行。汾河把城市分为东西两岸——五一广场的老城、长风商务区的新城与武宿机场都在等你。这一局由你决定这张线网先修到哪里。',
     facts: [['范围', '约 21 km × 25 km'], ['起始', '2020 年'], ['人口', '约 530 万'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 120, oldH: 144, newW: 84, newH: 112,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["yingze","xinghualing","jiancaoping","wanbailin","xiaodian","jinyuan","ty_air"],
+      oldLandmarkIds: ["taiyuan_tw0","taiyuan_tw1","ty_wyg","ty_lx","ty_station","ty_south","ty_xy","ty_cf","ty_gxq","ty_sxu","ty_fhp","ty_fxj","ty_jcp","ty_zbdx","ty_gc","ty_jc","ty_air"] }],
     scenario: 'taiyuan-2020',
     region: '中国内地', tagline: '两山夹一谷、2500 年晋阳的汾河线网', difficulty: 1, tags: ['河谷城市', '全自动运行', '晋阳文旅', '龙城'],
     intro: '2020 年的太原正站在轨道时代的起点：2 号线刚通车，全国首条 FAO 全自动运行线路；迎泽大街即将下穿太原站，太原古县城正要出圈。东西两山夹着汾河谷地——用一条条线路，把龙城串成网，再跨过河去，一路修到晋祠的山脚下。',
@@ -189,7 +193,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 120, H: 144, ZONE: 4, START: { y: 2020, m: 12, d: 26, minute: 360 },
+      W: 84, H: 112, ZONE: 4, START: { y: 2020, m: 12, d: 26, minute: 360 },
       // ZONE=4（交通小区约 0.7 km）：120 × 144 格（约 21 km × 26 km）的城市幅面，交通小区 30 × 36 = 1080 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 3.44e6], [2010, 4.2e6], [2015, 4.32e6], [2020, 5.3e6], [2030, 5.9e6], [2050, 6.4e6], [2300, 6.3e6]], histEnd: 2020, jobsRatio: [[2005, 0.46], [2010, 0.48], [2015, 0.5], [2020, 0.53], [2040, 0.57]] }),

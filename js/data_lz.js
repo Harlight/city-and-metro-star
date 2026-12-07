@@ -170,7 +170,11 @@
     id: 'lanzhou', name: '兰州', title: '兰州 · 2014', sub: '真实地理 · 2014 年起 · 人民币 · 从黄河两岸到两山夹河的线网',
     desc: '2014 年的兰州：地铁 1 号线正在黄河下掘进，兰州西站将在年底随兰新高铁启用。两山夹一河，黄河把金城串成三十公里的河谷走廊——中山桥、五泉山与兰州石化一东一西等你。这一局由你决定这张线网先修到哪里。',
     facts: [['范围', '约 29 km × 22 km'], ['起始', '2014 年'], ['人口', '约 440 万'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 168, oldH: 128, newW: 140, newH: 96,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["chengguan","qilihe","anning","xigu","lz_gxq"],
+      oldLandmarkIds: ["lz_zsj","lz_bts","lz_wqs","lz_hhm","lz_scg","lz_bwg","lz_station","lz_west","lz_dfh","lz_lzc","lz_xg","lz_lzu","lz_nwnu","lz_lut","lz_gxq"] }],
     scenario: 'lanzhou-2014',
     region: '中国内地', tagline: '两山夹一河、金城关外的黄河线网', difficulty: 1, tags: ['河谷城市', '黄河', '丝路名城', '金城'],
     intro: '2014 年的兰州正站在轨道时代的起点：1 号线全线四下穿黄河施工，兰州西站年底随兰新高铁启用。皋兰山与白塔山夹着黄河，城市沿河谷东西展开三十公里——用一条条线路，把金城串成网，再跨过河去，把黄河北岸与西固老工业带接进同一张线网。',
@@ -179,7 +183,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 168, H: 128, ZONE: 4, START: { y: 2014, m: 7, d: 1, minute: 360 },
+      W: 140, H: 96, ZONE: 4, START: { y: 2014, m: 7, d: 1, minute: 360 },
       // ZONE=4（交通小区约 0.7 km）：168 × 128 格（约 29 km × 22 km）的城市幅面，交通小区 42 × 32 = 1344 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 3.17e6], [2010, 3.62e6], [2015, 3.73e6], [2020, 4.36e6], [2030, 4.6e6], [2050, 4.9e6], [2300, 4.8e6]], histEnd: 2020, jobsRatio: [[2005, 0.45], [2010, 0.47], [2015, 0.49], [2020, 0.52], [2040, 0.56]] }),

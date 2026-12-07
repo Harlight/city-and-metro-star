@@ -195,7 +195,11 @@
     id: 'changsha', name: '长沙', title: '长沙 · 2014', sub: '真实地理 · 2014 年起 · 人民币 · 从湘江两岸到黄花机场',
     desc: '2014 年的长沙：地铁 2 号线一期刚刚通车，湘江把城市分成河东与河西。五一商圈仍是绝对的中心，岳麓山下的大学城与梅溪湖正在崛起——两年后磁浮快线就要直通黄花机场。这一局由你决定这张线网先修到哪里。',
     facts: [['范围', '约 39 km × 38 km'], ['起始', '2014 年'], ['人口', '约 1000 万'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 168, oldH: 168, newW: 152, newH: 112,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["furong","kaifu","tianxin","yuelu","yuhua","wangcheng","xingsha","cs_air"],
+      oldLandmarkIds: ["changsha_tw0","changsha_tw1","cs_wygc","cs_jzz","cs_yls","cs_hnu","cs_csu","cs_tianxinge","cs_air","cs_south","cs_station","cs_mch","cs_bjxc","cs_yh","cs_sjzc","cs_mwd","cs_ss","cs_zf"] }],
     scenario: 'changsha-2014',
     region: '中国内地', tagline: '跨江主轴、湘江新区与山水洲城的线网', difficulty: 2, tags: ['跨江通勤', '湘江新区', '磁浮', '山水洲城'],
     intro: '2014 年的长沙正站在轨道时代的起点：2 号线一期刚刚通车，五一广场将来是全网的十字换乘中心。橘子洲头、岳麓山下的大学城、正在开挖的梅溪湖与湘江东岸的老城都在等你——用一条条线路，把山水洲城串成网。',
@@ -204,7 +208,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 168, H: 168, ZONE: 4, START: { y: 2014, m: 4, d: 29, minute: 360 },
+      W: 152, H: 112, ZONE: 4, START: { y: 2014, m: 4, d: 29, minute: 360 },
       // ZONE=4（交通小区约 1 km）：168 × 168 格（约 39 km × 38 km）的城市幅面，交通小区 42 × 42 = 1764 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 6.4e6], [2010, 7.04e6], [2015, 7.6e6], [2020, 10.04e6], [2030, 11.2e6], [2050, 11.8e6], [2300, 11.6e6]], histEnd: 2020, jobsRatio: [[2005, 0.48], [2010, 0.5], [2015, 0.53], [2020, 0.56], [2040, 0.59]] }),

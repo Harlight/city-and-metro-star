@@ -191,8 +191,12 @@
   (CM.MAP_LIST = CM.MAP_LIST || []).push({
     id: 'qingdao', name: '青岛', title: '青岛 · 2011', sub: '真实地理 · 2011 年起 · 人民币 · 从首条地铁到胶州湾两岸',
     desc: '2011 年的青岛：胶州湾大桥与隧道刚刚通车，跨海不再靠轮渡；3 号线正在掘进，山东的第一条地铁即将开出来。栈桥与八大关在南海岸，金家岭与李村在东岸，薛家岛隔着大海等你。这一局由你决定这张线网先修到哪里。',
-    facts: [['范围', '约 38 km × 34 km'], ['起始', '2011 年'], ['人口', '约 500 万（图内）'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    facts: [['范围', '约 31 km × 28 km'], ['起始', '2011 年'], ['人口', '约 500 万（图内）'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 152, oldH: 136, newW: 124, newH: 112,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带（约 7 km × 6 km），线网与地标位置不变',
+      oldRegionIds: ['shinan', 'shibei', 'licang', 'laoshan', 'chengyang', 'huangdao', 'outer'],
+      oldLandmarkIds: ['qd_station', 'qd_north', 'qd_zq', 'qd_church', 'qd_badaguan', 'qd_zgl', 'qd_td', 'qd_wusi', 'qd_aofan', 'qd_haitian', 'qd_jjl', 'qd_lc', 'qd_guoxin', 'qd_beer', 'qd_hd'] }],
     scenario: 'qingdao-2011',
     region: '中国内地', tagline: '红瓦绿树、碧海蓝天的跨海线网', difficulty: 1, tags: ['跨海城市', '山海城市', '奥帆之都', '品牌之都'],
     intro: '2011 年的青岛正站在轨道时代的起点：桥隧刚刚通车，3 号线在建，山东的第一条地铁将于 2015 年底首通。胶州湾把东岸主城与西海岸新区隔开——栈桥、八大关、五四广场的老城与金家岭、李村的新城都在等你。用一条条线路，把琴岛串成网，再潜入海底，一路修到薛家岛的金沙滩。',
@@ -201,8 +205,9 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 152, H: 136, ZONE: 4, START: { y: 2011, m: 6, d: 30, minute: 360 },
-      // ZONE=4（交通小区约 1.1 km）：152 × 136 格（约 38 km × 34 km，含大片海域）的城市幅面，交通小区 38 × 34 = 1292 个。
+      W: 124, H: 112, ZONE: 4, START: { y: 2011, m: 6, d: 30, minute: 360 },
+      // ZONE=4（交通小区约 1.1 km）：124 × 112 格（约 31 km × 28 km，含大片海域）的城市幅面，交通小区 31 × 28 = 868 个。
+      // v31 裁边：原 152×136 图幅比 OSM 抓取范围大一圈，边缘出现无数据空带（画面缺口）；投影原点与系数不变，地标坐标不变。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 3.5e6], [2010, 4.25e6], [2015, 4.65e6], [2020, 5.0e6], [2024, 5.2e6], [2030, 5.7e6], [2050, 6.2e6], [2300, 6.1e6]], histEnd: 2024, jobsRatio: [[2005, 0.46], [2010, 0.48], [2015, 0.5], [2020, 0.52], [2040, 0.56]] }),
       money: { code: 'CNY', unit: '元', wan: '万元', yi: '亿元', sym: '¥' },

@@ -177,7 +177,11 @@
     id: 'hohhot', name: '呼和浩特', title: '呼和浩特 · 2016', sub: '真实地理 · 2016 年起 · 人民币 · 从地铁开工到大青山下的十字线网',
     desc: '2016 年的呼和浩特正站在轨道时代的起点：建设规划已获批，1、2 号线刚刚开工。大青山下的青城——回民区的中山路商圈、玉泉区的大召、新城区的将军衙署、赛罕区的如意新区与白塔国际机场都在等你。这一局由你决定这张线网先修到哪里。',
     facts: [['范围', '约 38 km × 42 km'], ['起始', '2016 年'], ['人口', '约 345 万'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 152, oldH: 168, newW: 112, newH: 132,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["huimin","yuquan","xincheng","saihan","hh_air"],
+      oldLandmarkIds: ["hh_station","hh_east","hh_air","hh_dazhao","hh_wuta","hh_laoshi","hh_yashu","hh_museum","hh_neida","hh_nongda","hh_shida","hh_gongda","hh_zhaojun","hh_tyc","hh_cjslp"] }],
     scenario: 'hohhot-2016',
     region: '中国内地', tagline: '大青山下、草原首府的十字线网', difficulty: 1, tags: ['草原首府', '中国乳都', '大青山', '青城'],
     intro: '2016 年的呼和浩特正站在轨道时代的起点：建设规划刚获批，1、2 号线同时开工，内蒙古的地铁梦从这里起步。北面是大青山的生态屏障，南面是大黑河谷，老城与东部新城之间等着一张十字线网——修到白塔机场的航站楼，再一路铺向敕勒川。',
@@ -186,7 +190,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 152, H: 168, ZONE: 4, START: { y: 2016, m: 8, d: 20, minute: 360 },
+      W: 112, H: 132, ZONE: 4, START: { y: 2016, m: 8, d: 20, minute: 360 },
       // ZONE=4（交通小区约 1 km）：152 × 168 格（约 38 km × 42 km）的城市幅面，交通小区 38 × 42 = 1596 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 2.65e6], [2010, 2.87e6], [2015, 3.02e6], [2020, 3.45e6], [2030, 3.9e6], [2050, 4.2e6], [2300, 4.1e6]], histEnd: 2020, jobsRatio: [[2005, 0.45], [2010, 0.47], [2015, 0.49], [2020, 0.52], [2040, 0.56]] }),

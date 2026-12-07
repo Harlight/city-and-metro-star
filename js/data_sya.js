@@ -168,7 +168,11 @@
     id: 'sanya', name: '三亚', title: '三亚 · 2015', sub: '真实地理 · 2015 年起 · 人民币 · 从有轨电车开工到自贸港封关',
     desc: '2015 年的三亚：环岛高铁即将成环，有轨电车 T1 正在立项，海棠湾免税城开业一年就人山人海。三亚河把主城分成两岸——解放路老城、大东海、亚龙湾与海棠湾从河口岸边一路铺到图边，凤凰国际机场守在西侧。这一局由你决定这张「城市轨道」网先修到哪里。',
     facts: [['范围', '约 28 km × 25 km'], ['起始', '2015 年'], ['人口', '约 76 万'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 160, oldH: 144, newW: 156, newH: 104,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["tianya","jiyang","haitang","sy_air"],
+      oldLandmarkIds: ["sy_station","sy_air","sy_fhd","sy_mkt","sy_hyg","sy_ymc","sy_bl","sy_lht","sy_dhs","sy_ylw","sy_cdf"] }],
     scenario: 'sanya-2015',
     region: '中国内地', tagline: '两河三岸、国家海岸的热带滨海轨道网', difficulty: 2, tags: ['旅游城市', '有轨电车', '离岛免税', '国家海岸'],
     intro: '2015 年的三亚正站在城市轨道的起点：没有地铁，但海南省首条城市轨道交通——有轨电车示范线 T1 已在立项（2016 年开工、2019 年首通）。三亚河与临春河把主城分成两岸，大东海、亚龙湾与海棠湾从东南沿海一路排开，凤凰国际机场守在西侧海岸，天涯海角与南山在图外的西边。用一条条线路，把这座四季客流起伏的旅游城市串成网，再一路修到海棠湾的免税城门口。',
@@ -177,7 +181,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 160, H: 144, ZONE: 4, START: { y: 2015, m: 7, d: 1, minute: 360 },
+      W: 156, H: 104, ZONE: 4, START: { y: 2015, m: 7, d: 1, minute: 360 },
       // ZONE=4（交通小区约 0.7 km）：160 × 144 格（约 28 km × 25 km）的城市幅面，交通小区 40 × 36 = 1440 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2010, 6.9e5], [2015, 7.6e5], [2020, 1.03e6], [2030, 1.25e6], [2050, 1.45e6], [2300, 1.4e6]], histEnd: 2020, jobsRatio: [[2010, 0.5], [2015, 0.51], [2020, 0.52], [2040, 0.55]] }),

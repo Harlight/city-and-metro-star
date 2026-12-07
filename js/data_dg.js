@@ -220,7 +220,11 @@
     id: 'dongguan', name: '东莞', title: '东莞 · 2013', sub: '真实地理 · 2013 年起 · 人民币 · 从广深走廊到松山湖与滨海湾',
     desc: '2013 年的东莞：轨道建设规划刚刚获批，世界工厂即将迎来自己的地铁。不设区的东莞由 20 多个镇街组团而成——鸿福路的新中心、莞城的老街、松山湖的湖畔园区、虎门的商贸与高铁枢纽，东江两岸还有水乡片。深圳与广州分列两端，这张线网由你决定先修到哪里。',
     facts: [['范围', '约 30 km × 23 km'], ['起始', '2013 年'], ['人口', '约 1050 万（全市）'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 176, oldH: 144, newW: 164, newH: 144,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["guancheng","dongcheng","nancheng","wanjiang","shijie","gaobu","zhongtang","shilong","chashan","liaobu","songshanhu","dalang","dalingshan","huangjiang","changping","houjie","humen","shatian","daojiao","wangniudun","hongmei","changan","binhaiwan"],
+      oldLandmarkIds: ["dg_station","dg_humen","dg_west","dg_guomao","dg_center","dg_yulan","dg_yem","dg_keyuan","dg_qifeng","dg_tongsha","dg_basket","dg_expo","dg_ssl","dg_hw","dg_gdmc","dg_haizhan"] }],
     scenario: 'dongguan-2013',
     region: '中国内地', tagline: '镇街连珠、双万之城的广深走廊线网', difficulty: 2, tags: ['镇街城市', '世界工厂', '松山湖', '大湾区'],
     intro: '2013 年的东莞正站在轨道时代的起点：国家发改委刚刚批复建设规划，2 号线即将开工。这是一座不设区的直筒子市，人口与产业散落在二十多个镇街——鸿福路 CBD、松山湖科学城、虎门商贸城与水乡片各有各的脾气。广深铁路贯穿石龙与常平，广深港高铁虎门站已是湾区枢纽，南边的深圳、北边的广州都在等你对接。用一条条线路，把散落的镇街明珠串成网。',
@@ -229,7 +233,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 176, H: 144, ZONE: 4, START: { y: 2013, m: 12, d: 18, minute: 360 },
+      W: 164, H: 144, ZONE: 4, START: { y: 2013, m: 12, d: 18, minute: 360 },
       // ZONE=4（交通小区约 1.0 km）：176 × 144 格（约 30 km × 23 km）的城市幅面，交通小区 44 × 36 = 1584 个。
       workWeek: { sat: [[2000, 0.14], [2020, 0.12]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 6.5e6], [2010, 8.22e6], [2015, 8.25e6], [2020, 10.47e6], [2030, 11.2e6], [2050, 11.8e6], [2300, 11.5e6]], histEnd: 2020, jobsRatio: [[2005, 0.55], [2010, 0.58], [2015, 0.6], [2020, 0.62], [2040, 0.64]] }),

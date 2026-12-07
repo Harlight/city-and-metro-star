@@ -189,7 +189,11 @@
     id: 'dalian', name: '大连', title: '大连 · 2010', sub: '真实地理 · 2010 年起 · 人民币 · 从地铁开工到跨过大连湾',
     desc: '2010 年的大连：地铁 1、2 号线全线开工，而快轨 3 号线早已把主城和开发区连在一起。丘陵与海湾把城市切成条带——中山广场的老城、东港的填海新区与周水子机场都在等你。这一局由你决定这张线网先修到哪里。',
     facts: [['范围', '约 48 km × 44 km'], ['起始', '2010 年'], ['人口', '约 745 万（全市）'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 192, oldH: 176, newW: 172, newH: 140,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["zhongshan","xigang","shahekou","ganjingzi","jinzhou","kaifaqu","dl_air"],
+      oldLandmarkIds: ["dl_station","dl_north","dl_zsgc","dl_qnw","dl_rm","dl_xal","dl_xhgc","dl_dg","dl_ldgy","dl_lht","dl_syw","dl_dut","dl_dmu","dl_tv","dl_air"] }],
     scenario: 'dalian-2010',
     region: '中国内地', tagline: '丘陵海岸、北方明珠的大连湾线网', difficulty: 2, tags: ['海滨丘陵', '跨海通道', '足球城', '港口'],
     intro: '2010 年的大连正站在轨道时代的起点：主城地铁全线开工，快轨 3 号线通达开发区，大连北站即将随哈大高铁启用。丘陵与海湾把城市切成条带——用一条条线路，把北方明珠串成网，再跨过大连湾，一路修到开发区的海边。',
@@ -198,7 +202,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 192, H: 176, ZONE: 4, START: { y: 2010, m: 3, d: 5, minute: 360 },
+      W: 172, H: 140, ZONE: 4, START: { y: 2010, m: 3, d: 5, minute: 360 },
       // ZONE=4（交通小区约 0.7 km）：192 × 176 格（约 48 km × 44 km）的城市幅面，交通小区 48 × 44 = 2112 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2000, 5.89e6], [2005, 6.1e6], [2010, 6.69e6], [2015, 6.93e6], [2020, 7.45e6], [2030, 7.7e6], [2050, 7.8e6], [2300, 7.7e6]], histEnd: 2020, jobsRatio: [[2005, 0.47], [2010, 0.5], [2015, 0.52], [2020, 0.53], [2040, 0.57]] }),

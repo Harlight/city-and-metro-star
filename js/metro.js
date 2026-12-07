@@ -1342,14 +1342,33 @@
       return true;
     };
     for (const c of cands) if (freeOfDup(c.n)) return c.n;
-    // 兜底（v3.3 玩家反馈：不要「xx口」「无名站」）：用所在区片名（去行政区后缀），重名时加序号
+    // 兜底（v3.3 玩家反馈：不要「xx口」「无名站」）：用所在区片名（去行政区后缀）。
+    // v31 玩家反馈：不要「xx2站」「新城站2」这类数字序号——扩大就近地名/道路的搜索半径，
+    // 重名时依次尝试邻近真实地名；确实都没有时用一个不含数字的通用站名（重复也比编号好）。
     const c0 = city && city.cellAt ? city.cellAt(x, y) : -1;
-    if (c0 >= 0 && city.regions && city.regions[city.region[c0]]) {
-      const rn = (city.regions[city.region[c0]].name || '').replace(/（[^）]*）$/, '').replace(/[区县市]$/, '').trim();
-      if (rn && hasCJK(rn) && !DIGIT_STATION.test(rn)) for (let k = 0; k < 40; k++) { const nm = k ? rn + (k + 1) + '站' : rn + '站'; if (freeOfDup(nm)) return nm; }
+    const rn = c0 >= 0 && city.regions && city.regions[city.region[c0]]
+      ? (city.regions[city.region[c0]].name || '').replace(/（[^）]*）$/, '').replace(/[区县市]$/, '').trim() : '';
+    if (rn && hasCJK(rn) && !DIGIT_STATION.test(rn) && freeOfDup(rn + '站')) return rn + '站';
+    // 扩大半径就近找真实地名/道路（不含数字），优先近的。
+    // v31 玩家反馈：不要「新城站」「xx近郊1站」这类占位/编号名，宁可放宽到 5 km 找真实地名。
+    for (const r of [5.2, 8, 14, 20]) {
+      if (D.places && D.places.length) {
+        const near = D.places.map(function (p) { return { n: ADMIN_PLACE.test(p[0]) ? null : M.cleanStationCandidate(p[0]), d: U.dist(x, y, p[1], p[2]) }; })
+          .filter(function (c) { return c.n && c.d <= r; }).sort(function (a, b) { return a.d - b.d; });
+        for (const c of near) if (freeOfDup(c.n)) return c.n;
+      }
+      if (city && city.roadNear) {
+        const rd = city.roadNear(x, y, r, function (gr) { const n = cleanNameText(gr.name); return !!n && hasCJK(n) && !DIGIT_STATION.test(n) && !badAutoName(n); });
+        if (rd && rd.name) { const n = cleanNameText(rd.name); if (n && freeOfDup(n)) return n; }
+      }
     }
-    for (let k = 1; k < 40; k++) { const nm = '新城站' + (k > 1 ? k : ''); if (freeOfDup(nm)) return nm; }
-    return '新城站';
+    // 最后兜底：使用城市名/区片名本身（不含「新城」「近郊」等占位词、不含数字）。
+    // 仍与已有站名冲突时退回区片名 + 站（重复也比编号/占位名好），不再生成任何数字后缀。
+    if (D.city && hasCJK(D.city)) { const nm = D.city + '站'; if (freeOfDup(nm)) return nm; }
+    if (rn && freeOfDup(rn + '站')) return rn + '站';
+    for (const nm of ['中心站', '城北站', '城南站', '城东站', '城西站', '新区站'])
+      if (freeOfDup(nm)) return nm;
+    return '中心站';
   };
   M.fixStationName = function (raw, x, y, city, used) {
     const n = M.cleanStationCandidate(raw);

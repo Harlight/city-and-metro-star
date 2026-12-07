@@ -59,7 +59,7 @@ const CFGS = {
     rename: {},
   },
   cs: {
-    cache: 'changsha', key: 'changsha', W: 168, H: 168, LON0: 112.840, LAT0: 28.320,
+    cache: 'changsha', key: 'changsha', W: 152, H: 112, LON0: 112.840, LAT0: 28.320,
     latMid: 28.190, title: '长沙（主城五区、望城、星沙与黄花国际机场）',
     rename: {},
   },
@@ -84,32 +84,32 @@ const CFGS = {
     rename: {},
   },
   ty: {
-    cache: 'taiyuan', key: 'taiyuan', W: 120, H: 144, LON0: 112.440, LAT0: 37.950,
+    cache: 'taiyuan', key: 'taiyuan', W: 84, H: 112, LON0: 112.440, LAT0: 37.950,
     latMid: 37.835, title: '太原（主城六区、汾河两岸与武宿国际机场）',
     rename: {},
   },
   dl: {
-    cache: 'dalian', key: 'dalian', W: 192, H: 176, LON0: 121.450, LAT0: 39.120,
+    cache: 'dalian', key: 'dalian', W: 172, H: 140, LON0: 121.450, LAT0: 39.120,
     latMid: 38.960, title: '大连（主城四区、金普新区与黄海海岸）',
     rename: {},
   },
   xm: {
-    cache: 'xiamen', key: 'xiamen', W: 176, H: 168, LON0: 117.900, LAT0: 24.680,
+    cache: 'xiamen', key: 'xiamen', W: 160, H: 132, LON0: 117.900, LAT0: 24.680,
     latMid: 24.530, title: '厦门（本岛、集美、海沧与翔安）',
     rename: {},
   },
   wlq: {
-    cache: 'urumqi', key: 'urumqi', W: 160, H: 176, LON0: 87.380, LAT0: 44.020,
+    cache: 'urumqi', key: 'urumqi', W: 128, H: 148, LON0: 87.380, LAT0: 44.020,
     latMid: 43.850, title: '乌鲁木齐（天山安区、头屯河两岸）',
     rename: {},
   },
   hhht: {
-    cache: 'hohhot', key: 'hohhot', W: 152, H: 168, LON0: 111.520, LAT0: 40.980,
+    cache: 'hohhot', key: 'hohhot', W: 112, H: 132, LON0: 111.520, LAT0: 40.980,
     latMid: 40.830, title: '呼和浩特（回民区、赛罕区与草原新城）',
     rename: {},
   },
   luo: {
-    cache: 'luoyang', key: 'luoyang', W: 168, H: 160, LON0: 112.300, LAT0: 34.800,
+    cache: 'luoyang', key: 'luoyang', W: 136, H: 124, LON0: 112.300, LAT0: 34.800,
     latMid: 34.660, title: '洛阳（洛河两岸、老城与伊滨）',
     rename: {},
   },
@@ -119,7 +119,7 @@ const CFGS = {
     rename: {},
   },
   sya: {
-    cache: 'sanya', key: 'sanya', W: 160, H: 144, LON0: 109.380, LAT0: 18.420,
+    cache: 'sanya', key: 'sanya', W: 156, H: 104, LON0: 109.380, LAT0: 18.420,
     latMid: 18.300, title: '三亚（三亚河两岸、海棠湾与天涯海角）',
     rename: {},
   },
@@ -129,32 +129,34 @@ const CFGS = {
     rename: {},
   },
   nc: {
-    cache: 'nanchang', key: 'nanchang', W: 152, H: 136, LON0: 115.780, LAT0: 28.820,
+    cache: 'nanchang', key: 'nanchang', W: 124, H: 124, LON0: 115.780, LAT0: 28.820,
     latMid: 28.700, title: '南昌（赣江两岸、红谷滩与高新区）',
     rename: {},
   },
   su: {
-    cache: 'suzhou', key: 'suzhou', W: 160, H: 160, LON0: 120.450, LAT0: 31.450,
+    cache: 'suzhou', key: 'suzhou', W: 132, H: 132, LON0: 120.450, LAT0: 31.450,
     latMid: 31.300, title: '苏州（古城、园区与太湖东岸）',
     rename: {},
   },
   lz: {
-    cache: 'lanzhou', key: 'lanzhou', W: 168, H: 128, LON0: 103.550, LAT0: 36.200,
+    cache: 'lanzhou', key: 'lanzhou', W: 140, H: 96, LON0: 103.550, LAT0: 36.200,
     latMid: 36.090, title: '兰州（黄河谷地、城关与新区）',
     rename: {},
   },
   nb: {
-    cache: 'ningbo', key: 'ningbo', W: 160, H: 136, LON0: 121.380, LAT0: 30.040,
+    cache: 'ningbo', key: 'ningbo', W: 132, H: 116, LON0: 121.380, LAT0: 30.040,
     latMid: 29.910, title: '宁波（三江口、东部新城与鄞州）',
     rename: {},
   },
   dg: {
-    cache: 'dongguan', key: 'dongguan', W: 176, H: 144, LON0: 113.600, LAT0: 23.120,
+    cache: 'dongguan', key: 'dongguan', W: 164, H: 144, LON0: 113.600, LAT0: 23.120,
     latMid: 23.010, title: '东莞（莞城、松山湖与滨海湾）',
     rename: {},
   },
   qd: {
-    cache: 'qingdao', key: 'qingdao', W: 152, H: 136, LON0: 120.200, LAT0: 36.200,
+    // v31 裁边：原 152×136 比 OSM 抓取范围（东 120.550/南 35.950）多出一圈无数据空带（画面缺口），
+    // 裁到 124×112；投影原点/系数不变，地标坐标不变，存档经 extent 裁边迁移（见 data_qingdao.js）。
+    cache: 'qingdao', key: 'qingdao', W: 124, H: 112, LON0: 120.200, LAT0: 36.200,
     latMid: 36.075, title: '青岛（胶州湾东岸、崂山与黄岛）',
     rename: {},
   },
@@ -164,7 +166,7 @@ const CFGS = {
     rename: {},
   },
   hf: {
-    cache: 'hefei', key: 'hefei', W: 144, H: 144, LON0: 117.120, LAT0: 31.920,
+    cache: 'hefei', key: 'hefei', W: 112, H: 112, LON0: 117.120, LAT0: 31.920,
     latMid: 31.790, title: '合肥（主城四区、滨湖新区与三大开发区）',
     rename: {},
   },

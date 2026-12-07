@@ -1056,6 +1056,9 @@
     const paths = new Map();
     const P = function (col) { let p = paths.get(col); if (!p) { p = new Path2D(); paths.set(col, p); } return p; };
     let anyHill = false;
+    // 远郊农田：v31 玩家反馈「大片点状纹理像缺口」。改为大尺度连续色带（田块），
+    // 不再每 2×2 格随机跳色形成噪点；田块边界画淡田埂，读起来像真实田野。
+    const farmNoise = function (i, j) { return U.fbm(i * 0.085, j * 0.085, 17) * 3; };
     for (let j = j0; j < j1; j++) {
       for (let i = i0; i < i1; i++) {
         const c = j * W + i, L = city.lu[c];
@@ -1064,12 +1067,32 @@
         else if (L === LU.HILL) { col = GROUND.farm[0]; anyHill = true; }   // 山体另行平滑绘制（见下）
         else if (L === LU.AIRPORT) col = GROUND.airport;
         else if (city.street[c] && L !== LU.PARK) col = GROUND.urban[L] || GROUND.urban[0];
-        else col = GROUND.farm[Math.floor(U.hash2(i >> 1, j >> 1, 3) * 3)];
+        else { const t = farmNoise(i, j), k = Math.min(1, Math.floor(t)); col = GROUND.farm[Math.min(2, k)]; }
         P(col).rect(i - px, j - px, 1 + 2 * px, 1 + 2 * px);
       }
     }
     // 按颜色固定顺序填充：各格向外多画 1 像素，相邻不同颜色的重叠处取决于先后，顺序固定后相邻地图块、分条绘制的结果一致
     Array.from(paths.keys()).sort().forEach(function (col) { ctx.fillStyle = col; ctx.fill(paths.get(col)); });
+    // 田埂：在农田色带交界处画极淡的短线，给出田野肌理而非噪点（按格对齐，跨块连续）
+    if (lvl >= 8) {
+      const fur = new Path2D();
+      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+        const c = j * W + i, L = city.lu[c];
+        if (L === LU.WATER || L === LU.HILL || L === LU.PARK || L === LU.AIRPORT || city.street[c]) continue;
+        if (farmNoise(i, j) >= 1 && farmNoise(i + 1, j) < 1) { fur.moveTo(i + 1, j - px); fur.lineTo(i + 1, j + 1 + px); }
+        if (farmNoise(i, j) >= 1 && farmNoise(i, j + 1) < 1) { fur.moveTo(i - px, j + 1); fur.lineTo(i + 1 + px, j + 1); }
+      }
+      ctx.strokeStyle = GROUND.parkEdge; ctx.lineWidth = px * 0.8; ctx.stroke(fur);
+      // 远郊乡道：每 4 格一条的淡色土路（纯视觉，不参与模拟），给空旷图幅角落以乡村肌理
+      const lanes = new Path2D();
+      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+        const c = j * W + i, L = city.lu[c];
+        if (L === LU.WATER || L === LU.HILL || L === LU.AIRPORT || city.street[c]) continue;
+        if (i % 4 === 0 && j % 4 !== 3) { lanes.moveTo(i - px, j); lanes.lineTo(i + px, j + 1); }
+        if (j % 4 === 0 && i % 4 !== 3) { lanes.moveTo(i, j - px); lanes.lineTo(i + 1, j + px); }
+      }
+      ctx.strokeStyle = 'rgba(150,170,160,0.22)'; ctx.lineWidth = px * 1.4; ctx.stroke(lanes);
+    }
     // 山体：按格的掩膜先做 3×3 平均（零散的单格淡出、成片的连成整体），再双线性放大，边缘柔和、不再是一格一格的方块；
     // 四周多取一格，跨块连续；颜色随平滑噪声略有深浅
     if (anyHill) {
@@ -1213,14 +1236,20 @@
       ctx.strokeStyle = TH.bldStroke; ctx.lineWidth = px;
       fills.forEach(function (p, col) { ctx.fillStyle = col; ctx.fill(p); if (lvl >= 32) ctx.stroke(p); });
     }
-    // 公园树木（2D）
+    // 树木（2D）：v31 玩家反馈远郊均匀密集的圆点像「缺口」。改为低频噪声聚成片林，
+    // 林内密、林间疏，空隙露出田野；公园/山头保持原有密度。
     if (lvl >= 32) {
-      ctx.fillStyle = TH.parkTree;
+      ctx.fillStyle = '#ff0000';
       ctx.beginPath();
       for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
         const c = j * W + i, L = city.lu[c];
-        if (L !== LU.PARK && L !== LU.HILL && city.wood[c] < 0.5) continue;
-        for (let k = 0; k < 4; k++) {
+        const parkish = L === LU.PARK || L === LU.HILL;
+        if (!parkish && city.wood[c] < 0.5) continue;
+        // 非公园的林地：按大尺度噪声决定疏密（0..1），低于阈值整格不画
+        const density = parkish ? 1 : U.fbm(i * 0.075, j * 0.075, 29);
+        if (density < 0.42) continue;
+        const n = density < 0.62 ? 1 : density < 0.8 ? 2 : 4;
+        for (let k = 0; k < n; k++) {
           const x = i + 0.12 + U.hash2(c, k, 61) * 0.76, y = j + 0.12 + U.hash2(c, k, 62) * 0.76;
           if (city.waterAt(x, y) || city.bmask[Math.floor(y * city.BS) * city.BW + Math.floor(x * city.BS)] >= 2) continue;
           ctx.moveTo(x + 0.06, y); ctx.arc(x, y, 0.06, 0, Math.PI * 2);
@@ -1624,8 +1653,25 @@
           const relief = city.regions[city.region[c]].relief;
           drew += relief === 0 ? this.isoTrees(ctx, pj, c, i, j, coarse ? 1 : 3, s) : this.isoPeak(ctx, pj, c, i, j, s); continue;
         }
-        if (L === LU.PARK || (city.wood[c] > 0.5 && !city.street[c])) { drew += this.isoTrees(ctx, pj, c, i, j, coarse ? 1 : 3, s); continue; }
-        if (L === LU.RURAL && !city.street[c] && city.pop[c] < 12) { if (U.hash2(c, 1, 77) < 0.2) drew += this.isoTrees(ctx, pj, c, i, j, 1, s); }
+        // v31：林地/远郊的树按低频噪声聚成片林，避免图幅角落出现均匀点阵「缺口」；
+        // 公园与山头保持原密度（那里本来就该茂密）。
+        const woodland = !city.street[c] && city.wood[c] > 0.5;
+        if (L === LU.PARK || woodland) {
+          const grove = L === LU.PARK ? 1 : U.fbm(i * 0.06, j * 0.06, 53);
+          if (grove >= 0.44) {
+            const n = L === LU.PARK ? (coarse ? 1 : 3) : (grove > 0.7 ? 2 : 1);
+            drew += this.isoTrees(ctx, pj, c, i, j, n, s);
+          }
+          continue;
+        }
+        if (L === LU.RURAL && !city.street[c] && city.pop[c] < 12) {
+          const grove = U.fbm(i * 0.055, j * 0.055, 53);
+          if (grove > 0.58 && U.hash2(c, 1, 77) < 0.72) drew += this.isoTrees(ctx, pj, c, i, j, grove > 0.72 ? 2 : 1, s);
+          else if (grove < 0.34 && U.hash2(c, 2, 91) < 0.22 && lvl >= 16) {   // 稀疏村舍：开阔处小片村落
+            const h = 2.2 + U.hash2(c, 3, 12) * 2.2;
+            drew += this.isoBox(ctx, pj, i, j, [0.3, 0.32, 0.7, 0.68, h, L], c, 0, s);
+          }
+        }
         if (this.isLmCenter(c)) continue;
         const bl = this.cellBuildings(c, coarse);
         if (!bl) continue;

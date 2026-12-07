@@ -205,7 +205,11 @@
     id: 'nanchang', name: '南昌', title: '南昌 · 2011', sub: '真实地理 · 2011 年起 · 人民币 · 从地铁奠基到赣江两岸',
     desc: '2011 年的南昌：1 号线刚刚奠基，江西的地铁时代近在眼前。赣江把英雄城分为两岸——八一广场与滕王阁守着老城，绿地双子塔正在红谷滩长成，西站与九龙湖在西南等你。这一局由你决定这张线网先修到哪里。',
     facts: [['范围', '约 26 km × 24 km'], ['起始', '2011 年'], ['人口', '约 625 万（全市）'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 152, oldH: 136, newW: 124, newH: 124,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["donghu","xihu","qingyunpu","qingshanhu","honggutan","xinjian","ncx","wanli"],
+      oldLandmarkIds: ["nc_tw0","nc_byg","nc_twg","nc_qy","nc_station","nc_west","nc_east","nc_sjt","nc_wsg","nc_qsq","nc_gt","nc_at","nc_ncu","nc_jxsd","nc_jcu","nc_gxq","nc_wheel","nc_qsh"] }],
     scenario: 'nanchang-2011',
     region: '中国内地', tagline: '军旗升起的地方、一城两岸的赣江线网', difficulty: 1, tags: ['跨江城市', '英雄城', '红谷滩新城', '滕王阁'],
     intro: '2011 年的南昌正站在轨道时代的起点：1 号线 2009 年开工，再过四年江西将第一次迎来地铁。赣江一城两岸——老城的八一广场、滕王阁与万寿宫，西岸的红谷滩 CBD 与九龙湖西站，东边还有瑶湖大学城。用一条条线路，把军旗升起的地方串成网，再跨过赣江去。',
@@ -214,7 +218,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 152, H: 136, ZONE: 4, START: { y: 2011, m: 1, d: 1, minute: 360 },
+      W: 124, H: 124, ZONE: 4, START: { y: 2011, m: 1, d: 1, minute: 360 },
       // ZONE=4（交通小区约 0.7 km）：152 × 136 格（约 26 km × 24 km）的城市幅面，交通小区 30 × 27 = 810 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 4.6e6], [2010, 5.04e6], [2015, 5.6e6], [2020, 6.25e6], [2030, 6.9e6], [2050, 7.3e6], [2300, 7.2e6]], histEnd: 2020, jobsRatio: [[2005, 0.46], [2010, 0.48], [2015, 0.5], [2020, 0.53], [2040, 0.57]] }),

@@ -194,7 +194,11 @@
     id: 'urumqi', name: '乌鲁木齐', title: '乌鲁木齐 · 2015', sub: '真实地理 · 2015 年起 · 人民币 · 从兰新高铁到亚欧大陆桥的河谷线网',
     desc: '2015 年的乌鲁木齐：兰新高铁刚通车，地铁 1 号线正在掘进，乌鲁木齐站还脚手架林立。南门老城、铁路局商圈与城西北的机场都在等你——这一局由你决定这张线网先修到哪里。',
     facts: [['范围', '约 28 km × 31 km'], ['起始', '2015 年'], ['人口', '约 405 万'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 160, oldH: 176, newW: 128, newH: 148,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["tianshan","shayibake","gaoxin","shuimogou","toutunhe","midong","wlq_air","hongshan"],
+      oldLandmarkIds: ["wlq_tw0","wlq_hs","wlq_rmz","wlq_dbz","wlq_station","wlq_south","wlq_hz","wlq_sports","wlq_xjdx","wlq_ykdx","wlq_nddx","wlq_tlj","wlq_smg","wlq_hmq","wlq_air"] }],
     scenario: 'urumqi-2015',
     region: '中国内地', tagline: '天山脚下的河谷名城、亚欧大陆桥的线网棋局', difficulty: 1, tags: ['河谷城市', '丝路名城', '亚欧大陆桥', '大巴扎'],
     intro: '2015 年的乌鲁木齐正站在轨道时代的起点：兰新高铁刚把新疆拉进全国高铁网，地铁 1、2 号线都在河谷里掘进。南门的老城与铁路局的新商圈隔着河滩路相望，雅玛里克山与红山把河谷收紧，城西北的地窝堡机场等着 2025 年那座天山造型的 T4。用一条条线路，把亚欧大陆桥上的这座名城串成网。',
@@ -203,7 +207,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 160, H: 176, ZONE: 4, START: { y: 2015, m: 1, d: 1, minute: 360 },
+      W: 128, H: 148, ZONE: 4, START: { y: 2015, m: 1, d: 1, minute: 360 },
       // ZONE=4（交通小区约 0.7 km）：160 × 176 格（约 28 km × 31 km）的城市幅面，交通小区 40 × 44 = 1760 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2000, 2.08e6], [2005, 2.4e6], [2010, 3.11e6], [2015, 3.55e6], [2020, 4.05e6], [2030, 4.5e6], [2050, 5.0e6], [2300, 4.9e6]], histEnd: 2020, jobsRatio: [[2000, 0.44], [2005, 0.46], [2010, 0.48], [2015, 0.5], [2020, 0.52], [2040, 0.56]] }),

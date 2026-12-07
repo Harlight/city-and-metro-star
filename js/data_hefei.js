@@ -188,7 +188,11 @@
     id: 'hefei', name: '合肥', title: '合肥 · 2016', sub: '真实地理 · 2016 年起 · 人民币 · 从 1 号线到大湖名城',
     desc: '2016 年的合肥：地铁 1 号线刚刚通车，庐州第一次听见了地铁的声音。环抱巢湖的大湖名城正往南生长——省政务中心搬到了滨湖，国家科学中心落在了城西。这一局由你决定这张线网先修到哪里。',
     facts: [['范围', '约 29 km × 29 km'], ['起始', '2016 年'], ['人口', '约 790 万'], ['货币', '人民币（元）'], ['模式', '经营挑战 / 自由建造']],
-    modes: ['challenge', 'free'], kind: 'real', mapVersion: 1,
+    modes: ['challenge', 'free'], kind: 'real', mapVersion: 2,
+    extent: [{ from: 1, dx: 0, dy: 0, oldW: 144, oldH: 144, newW: 112, newH: 112,
+      note: 'v31 裁掉图幅右侧/下方无 OSM 数据的空带，线网与地标位置不变',
+      oldRegionIds: ["shushan","luyang","yaohai","baohe","binhu","gaoxin","jingkai","xinzhan"],
+      oldLandmarkIds: ["hefei_tw0","hefei_tw1","hf_sxk","hf_station","hf_south","hf_swe","hf_bh","hf_gxq","hf_jkq","hf_dxc","hf_xz","hf_db","hf_ustc","hf_dss","hf_lg","hf_wd"] }],
     scenario: 'hefei-2016',
     region: '中国内地', tagline: '大湖名城、创新高地的环湖线网', difficulty: 2, tags: ['环湖城市', '国家科学中心', '滨湖新区', '科教名城'],
     intro: '2016 年的合肥正站在轨道时代的起点：1 号线刚通车，综合性国家科学中心即将获批，滨湖新区一天一个样。巢湖、南淝河与大蜀山都在等你——用一条条线路，把庐州串成网，再一路修到巢湖岸边。',
@@ -197,7 +201,7 @@
     geo: G, data: data,
     econ: { devOffset: 4, money: 1 },
     cfg: {
-      W: 144, H: 144, ZONE: 4, START: { y: 2016, m: 12, d: 26, minute: 360 },
+      W: 112, H: 112, ZONE: 4, START: { y: 2016, m: 12, d: 26, minute: 360 },
       // ZONE=4（交通小区约 1 km）：144 × 144 格（约 29 km × 29 km）的城市幅面，交通小区 36 × 36 = 1296 个。
       workWeek: { sat: [[2000, 0.12], [2020, 0.1]], school: [[2000, 0]] },
       growth: Object.assign({}, CM.CFG.growth, { popCurve: [[2005, 5.2e6], [2010, 6.57e6], [2015, 7.8e6], [2016, 7.9e6], [2020, 9.37e6], [2030, 10.2e6], [2050, 11.0e6], [2300, 10.8e6]], histEnd: 2020, jobsRatio: [[2005, 0.46], [2010, 0.48], [2015, 0.5], [2020, 0.53], [2040, 0.57]] }),

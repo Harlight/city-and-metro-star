@@ -18,7 +18,7 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': MIME[extname(p)] || 'application/octet-stream' }); res.end(data);
   } catch (e) { res.writeHead(404); res.end(); }
 }).listen(port);
-spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--remote-debugging-port=9231', '--user-data-dir=C:/Users/Administrator/AppData/Local/Temp/edge-audit', '--window-size=1400,900', 'about:blank'], { detached: true, stdio: 'ignore' });
+spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--remote-debugging-port=9231', '--user-data-dir=C:/Users/Administrator/AppData/Local/Temp/edge-audit-' + Date.now(), '--disable-cache', '--disk-cache-size=1', '--window-size=1400,900', 'about:blank'], { detached: true, stdio: 'ignore' });
 await delay(6000);
 const list = await (await fetch('http://127.0.0.1:9231/json')).json();
 const page = list.find(t => t.type === 'page');
